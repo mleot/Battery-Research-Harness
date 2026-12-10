@@ -44,7 +44,20 @@ For example, science stays independent of repository adapters. The owner is the 
 | --- | --- |
 | Question and status | **Open.** Can the method report a value when a dataset has only 0.4 s of pre-pulse measurements for a 1.0 s baseline window? |
 | Options | Require full time coverage and return a diagnostic when it is missing, or allow a shorter window under explicit coverage and stability criteria. Full coverage keeps the recorded window consistent across runs. A shorter window may make more archived pulses usable and introduces additional method settings. |
-| Counterexample and evidence | Compare the complete synthetic pulse with one that has only 0.4 s of baseline and one with a drifting baseline. The existing reference fixture establishes the nominal result. The short and drifting baseline cases are pending. |
+| Counterexample and evidence | The synthetic comparison below shows that a short, flat baseline can recover the reference, and that a drifting baseline can bias the result even with full time coverage. |
 | Owner and resolution | The research maintainer sets the coverage and stability requirements. Record the chosen policy in the versioned DCR method and add a regression test for each affected case. |
+
+### Synthetic baseline comparison
+
+Use `synthetic-pulse` revision 1 at 10 Hz, with pulse onset at 5.0 s and the 10 s measurement at 15.0 s. Use the samples in `[4.0, 5.0)` s for the full baseline or `[4.6, 5.0)` s for the shortened baseline. For each drift case, ramp the pre-pulse voltage offset from −6 mV on the first available baseline sample to zero on the last. Compute the mean pre-pulse voltage and current and divide the voltage change by the current change.
+
+| Available baseline | Samples | Voltage span | Estimate |
+| --- | ---: | ---: | ---: |
+| Full, flat | 10 | 0 mV | 44.787 mΩ |
+| Short, flat | 4 | 0 mV | 44.787 mΩ |
+| Full, drifting | 10 | 6 mV | 42.787 mΩ |
+| Short, drifting | 4 | 6 mV | 42.787 mΩ |
+
+The proposed first implementation requires the configured window and checks baseline stability separately. A valid stability threshold still needs a measurement requirement or representative traces. The four estimates above come directly from the synthetic fixture and the stated calculation. Regression tests against the production DCR function are pending.
 
 This pilot adapts Ankit Jain’s discussion of pre-PR review, intent, standing rules, evidence, and decision ownership. [Fighting Slop at AI Engineer Code Summit](https://ai.engineer/talks/Hs6nyeN5-bw-fighting-slop)
