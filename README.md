@@ -26,6 +26,10 @@ python -m pip install -e .
 python -c "import battery"
 ```
 
+## Repository quality
+
+See the [engineering rules](docs/engineering-rules.md) for local checks, CI, and import boundaries.
+
 ## First implementation
 
 The modules are placeholders for an end-to-end cycling analysis. Add Pydantic v2 domain records and Polars-backed Parquet access with immutable dataset revisions. Use shared cycle and pulse segments for capacity and DCR calculations. Keep BDF charging-positive current in stored cycling data and make the sign conversion explicit at the PyBaMM boundary.
