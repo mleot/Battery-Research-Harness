@@ -42,10 +42,10 @@ For example, science stays independent of repository adapters. The owner is the 
 
 | Field | Pilot record |
 | --- | --- |
-| Question and status | **Open.** Can the method report a value when a dataset has only 0.4 s of pre-pulse measurements for a 1.0 s baseline window? |
+| Question and status | **Decided.** Can the method report a value when a dataset has only 0.4 s of pre-pulse measurements for a 1.0 s baseline window? |
 | Options | Require full time coverage and return a diagnostic when it is missing, or allow a shorter window under explicit coverage and stability criteria. Full coverage keeps the recorded window consistent across runs. A shorter window may make more archived pulses usable and introduces additional method settings. |
 | Counterexample and evidence | The synthetic comparison below shows that a short, flat baseline can recover the reference, and that a drifting baseline can bias the result even with full time coverage. |
-| Owner and resolution | The research maintainer sets the coverage and stability requirements. Record the chosen policy in the versioned DCR method and add a regression test for each affected case. |
+| Owner and resolution | **Decided** by the research maintainer for DCR v1: require full `baseline_window_s` coverage and return a diagnostic when coverage is incomplete; track baseline stability checks separately once a threshold is established from representative traces. |
 
 ### Synthetic baseline comparison
 
