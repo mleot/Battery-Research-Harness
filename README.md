@@ -30,6 +30,8 @@ python -c "import battery"
 
 See the [engineering rules](docs/engineering-rules.md) for local checks, CI, and import boundaries.
 
+For pull requests, use the [review framework](docs/review-framework.md) and [PR template](.github/pull_request_template.md) to record intent, evidence, and decisions.
+
 ## Local cycling data
 
 Generate and verify the synthetic dataset from the repository root after installation.

@@ -2,6 +2,8 @@
 
 These rules govern implementation and review for the repository's scientific and application layers.
 
+See the [pull request review framework](review-framework.md) for recording intent, evidence, and decisions.
+
 ## Dependencies
 
 The AST check enforces the import directions below. Code may import within its own layer, subject to the narrower tool and adapter boundaries.

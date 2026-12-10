@@ -1,0 +1,50 @@
+# Pull request review
+
+Start review with the reason for the change, the behavior a reviewer can verify, and the choices that need judgment. The [pull request template](../.github/pull_request_template.md) keeps these together. A small change may need only a sentence and one evidence link.
+
+## Six stages
+
+| Stage | What we do | Output |
+| --- | --- | --- |
+| **1. Argue** | Before opening the PR, ask an independent reviewer to challenge changes to calculations, units, applicability, or shared contracts. The author explains the rationale and the reviewer tries to find a counterexample. The reviewer can be a person or a separate agent. | Disagreements with a counterexample and a disposition. |
+| **2. Capture** | Record why the change exists and what should happen in normal and boundary cases. Update the acceptance criteria as clarifications arrive. | Intent and observable acceptance criteria in the PR draft. |
+| **3. Codify** | Link standing rules that apply. When a review concern recurs, consider a rule and a check that can catch it on future changes. | Scoped invariant with a source, verification method, and owner. |
+| **4. Prove** | Run a check for each criterion. For calculations, record the fixture or dataset revision, method settings, expected and observed results, and tolerance where applicable. | A test, run, or reproducible observation for each criterion, with gaps marked pending. |
+| **5. Debate** | A human reviewer skims settled decisions, resolves open ones or names a follow-up, and can reopen a settled choice. Discuss changes to scientific meaning explicitly. | Decision with rationale, status, evidence, and a person responsible for the outcome. |
+| **6. Own** | The maintainer keeps the rules and checks current. Record choices that affect future work in a method document or an architecture decision record (ADR). | A linked durable decision and maintained checks or follow-up work. |
+
+## Record the decision
+
+Capture decisions when a requirement is clarified, when author and reviewer disagree, or when verification fails. In the PR, record the question, the options and their consequences, the current outcome and rationale, and the evidence. Use **Open**, **Decided**, **Accepted risk**, or **Deferred** to show the disposition. Name who can resolve an open call and link any deferred work. Keep method choices that govern future results with the versioned method documentation and cross-package choices in an ADR.
+
+For a failed check, record the original expectation, the observation, and which part changed. A baseline bug can lead to an implementation fix. A revised definition of a valid baseline changes the requirement and needs a recorded rationale even after CI passes.
+
+## Maintain standing rules
+
+Use the [engineering rules](engineering-rules.md) for invariants that apply across changes. When review exposes a recurring issue, record the rule, its scope, its source, how it is verified, and who owns it. Use an AST check for a structural rule and a validator or regression test for runtime behavior. Compare a new check with human review before relying on it to block changes. The repository maintainer owns the review process and resolves open decisions about scientific meaning.
+
+For example, science stays independent of repository adapters. The owner is the repository maintainer, the scope is `battery/science/`, and the [architecture checker](../scripts/check_architecture.py) enforces the import boundary in CI. The engineering rules explain the reason for the boundary.
+
+## Pilot on the first DCR calculation
+
+**Intent.** Estimate DC resistance at a requested elapsed time after pulse onset so a result can be compared with another measurement made using the same method.
+
+| Expected behavior | Evidence |
+| --- | --- |
+| The 10 s estimate on the synthetic single-RC discharge is approximately 0.04479 Ω. | The [synthetic pulse generator](../examples/synthetic_cycling.py) defines the fixture. A regression test that calls the DCR calculation and checks the result against the analytic RC response is pending. |
+| A 10 s request on a pulse ending at 8 s returns a structured diagnostic for that time. | Pending regression test with a truncated pulse. |
+| For the default linear method, interpolation across a sampling gap larger than the method limit produces a diagnostic. | Pending regression test with samples on both sides of the requested time and a gap above the configured maximum. |
+| Equivalent charge and discharge pulses on the symmetric synthetic circuit produce the same positive resistance. | Pending regression test reversing the signs of both current and voltage change. |
+
+**Invariants.** Cycling current is charging-positive. The calculation takes measured values and a versioned method configuration as explicit inputs. The `DCRSpec` configuration tests cover the request settings. [Engineering rules](engineering-rules.md) · [Configuration tests](../tests/test_resistance.py)
+
+### Decision example · Incomplete pre-pulse baseline
+
+| Field | Pilot record |
+| --- | --- |
+| Question and status | **Open.** Can the method report a value when a dataset has only 0.4 s of pre-pulse measurements for a 1.0 s baseline window? |
+| Options | Require full time coverage and return a diagnostic when it is missing, or allow a shorter window under explicit coverage and stability criteria. Full coverage keeps the recorded window consistent across runs. A shorter window may make more archived pulses usable and introduces additional method settings. |
+| Counterexample and evidence | Compare the complete synthetic pulse with one that has only 0.4 s of baseline and one with a drifting baseline. The existing reference fixture establishes the nominal result. The short and drifting baseline cases are pending. |
+| Owner and resolution | The research maintainer sets the coverage and stability requirements. Record the chosen policy in the versioned DCR method and add a regression test for each affected case. |
+
+This pilot adapts Ankit Jain’s discussion of pre-PR review, intent, standing rules, evidence, and decision ownership. [Fighting Slop at AI Engineer Code Summit](https://ai.engineer/talks/Hs6nyeN5-bw-fighting-slop)
