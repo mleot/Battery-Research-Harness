@@ -15,6 +15,8 @@ A Python platform for battery measurements, electrochemical analysis, and reprod
 | `battery/workflows/` | Workflow graphs, execution, and provenance |
 | `tests/`, `benchmarks/`, `examples/` | Automated checks, benchmark cases, and usage examples |
 
+See the [class shape draft](docs/class-shapes.md) for the proposed contracts and how they connect across layers.
+
 ## Local setup
 
 Requires Python 3.11 or later.
