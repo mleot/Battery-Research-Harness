@@ -15,12 +15,16 @@ SHA256Hex = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 RunStatus = Literal["running", "completed", "failed"]
 
 
+def canonical_config_sha256(payload: dict[str, JsonValue]) -> str:
+    """Compute the canonical SHA-256 digest of a JSON-compatible config mapping."""
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def serialize_resolved_config(config: DomainModel) -> tuple[dict[str, JsonValue], str]:
     """Return JSON-compatible settings and a canonical SHA-256 digest for a config model."""
     payload: dict[str, JsonValue] = config.model_dump(mode="json")
-    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False)
-    digest = sha256(canonical.encode("utf-8")).hexdigest()
-    return payload, digest
+    return payload, canonical_config_sha256(payload)
 
 
 class ArtifactRef(DomainModel):
@@ -52,9 +56,12 @@ class AnalysisProvenance(DomainModel):
     random_seed: int | None = Field(default=None, strict=True)
 
     @model_validator(mode="after")
-    def _validate_tool_fields(self) -> Self:
+    def _validate_provenance(self) -> Self:
         if (self.tool_name is None) != (self.tool_version is None):
             raise ValueError("tool_name and tool_version must be specified together")
+        expected_digest = canonical_config_sha256(self.resolved_config)
+        if self.resolved_config_sha256 != expected_digest:
+            raise ValueError("resolved_config_sha256 does not match resolved_config")
         return self
 
 

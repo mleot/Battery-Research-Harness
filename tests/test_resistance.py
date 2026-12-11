@@ -319,3 +319,141 @@ class DCRCalculationTests(unittest.TestCase):
         _, digest_1s = serialize_resolved_config(spec_1s)
         _, digest_10s = serialize_resolved_config(spec_10s)
         self.assertNotEqual(digest_1s, digest_10s)
+
+    def test_non_positive_resistance_is_flagged_suspect(self) -> None:
+        baseline, pulse = _synthetic_pulse_frames(current_a=-1.5)
+        # Flip voltage sign while keeping discharge current so delta_V / delta_I < 0.
+        inverted = pulse.with_columns((2.0 * _OCV_V - pl.col("voltage_volt")).alias("voltage_volt"))
+        attempt = calculate_dcr(
+            inverted, baseline_samples=baseline, spec=DCRSpec(measurement_times_s=(1.0,))
+        )[0]
+        self.assertIsInstance(attempt, DCREstimate)
+        assert isinstance(attempt, DCREstimate)
+        self.assertLess(attempt.resistance_ohm, 0.0)
+        self.assertEqual(attempt.quality, "suspect")
+        self.assertEqual(attempt.diagnostics[0].code, "non_positive_resistance")
+        self.assertEqual(attempt.diagnostics[0].severity, "warning")
+
+    def test_empty_pulse_and_invalid_inputs_are_handled(self) -> None:
+        baseline, pulse = _synthetic_pulse_frames()
+        empty = pulse.head(0)
+        empty_outcomes = calculate_dcr(empty, baseline_samples=baseline, spec=DCRSpec())
+        self.assertEqual(len(empty_outcomes), 3)
+        self.assertTrue(
+            all(
+                isinstance(item, DCRUnavailable) and item.diagnostics[0].code == "empty_pulse"
+                for item in empty_outcomes
+            )
+        )
+
+        with self.assertRaises(ValueError):
+            calculate_dcr(pulse, baseline_samples=baseline, spec=DCRSpec(), active_area_cm2=0.0)
+        with self.assertRaises(ValueError):
+            calculate_dcr(
+                pulse, baseline_samples=baseline, spec=DCRSpec(), active_area_cm2=float("nan")
+            )
+        with self.assertRaises(ValueError):
+            calculate_dcr(pulse.drop("voltage_volt"), baseline_samples=baseline, spec=DCRSpec())
+        with self.assertRaises(ValueError):
+            calculate_dcr(
+                pulse.with_columns(
+                    pl.when(pl.col("test_time_second") == 5.0)
+                    .then(None)
+                    .otherwise(pl.col("voltage_volt"))
+                    .alias("voltage_volt")
+                ),
+                baseline_samples=baseline,
+                spec=DCRSpec(),
+            )
+        with self.assertRaises(ValueError):
+            calculate_dcr(
+                pulse.sort("test_time_second", descending=True),
+                baseline_samples=baseline,
+                spec=DCRSpec(),
+            )
+
+    def test_jittered_sampling_interpolates_within_gap_limit(self) -> None:
+        # Irregular timestamps around 10 Hz (+23 ms jitter on pulse) so 10.0 s is interpolated.
+        baseline, _ = _synthetic_pulse_frames(pulse_duration_s=12.0)
+        onset_s = PULSE_START / _SAMPLE_HZ
+        jittered_elapsed = [0.0] + [index / _SAMPLE_HZ + 0.023 for index in range(1, 120)]
+        pulse = pl.DataFrame(
+            {
+                "test_time_second": [onset_s + dt for dt in jittered_elapsed],
+                "voltage_volt": [
+                    _OCV_V + _CURRENT_A * _analytic_rc_resistance(dt) for dt in jittered_elapsed
+                ],
+                "current_ampere": [_CURRENT_A] * len(jittered_elapsed),
+                "ambient_temperature_celsius": [25.0] * len(jittered_elapsed),
+            }
+        )
+        attempt = calculate_dcr(
+            pulse, baseline_samples=baseline, spec=DCRSpec(measurement_times_s=(1.0, 10.0))
+        )
+        for elapsed_s, item in zip((1.0, 10.0), attempt, strict=True):
+            self.assertIsInstance(item, DCREstimate)
+            assert isinstance(item, DCREstimate)
+            self.assertAlmostEqual(
+                item.resistance_ohm, _analytic_rc_resistance(elapsed_s), places=4
+            )
+
+    def test_boundary_tolerance_large_timestamps_and_internal_baseline_dropout(self) -> None:
+        # 1. Exact endpoint tolerance boundary must never raise IndexError.
+        baseline = pl.DataFrame(
+            {
+                "test_time_second": [0.0, 0.2, 0.4, 0.6, 0.8],
+                "voltage_volt": [3.75] * 5,
+                "current_ampere": [0.0] * 5,
+            }
+        )
+        pulse = pl.DataFrame(
+            {
+                "test_time_second": [1.0, 2.0],
+                "voltage_volt": [3.72, 3.70],
+                "current_ampere": [-1.5, -1.5],
+            }
+        )
+        boundary = calculate_dcr(
+            pulse,
+            baseline_samples=baseline,
+            spec=DCRSpec(measurement_times_s=(1.000000001,), baseline_window_s=1.0),
+        )[0]
+        self.assertIsInstance(boundary, (DCREstimate, DCRUnavailable))
+
+        # 2. Large cumulative timestamps (~231 days) must not falsely truncate.
+        t0 = 20_000_000.0
+        old_baseline, old_pulse = _synthetic_pulse_frames(pulse_duration_s=12.0)
+        shifted_baseline = old_baseline.with_columns(
+            (pl.col("test_time_second") + t0 - 5.0).alias("test_time_second")
+        )
+        shifted_pulse = old_pulse.with_columns(
+            (pl.col("test_time_second") + t0 - 5.0).alias("test_time_second")
+        )
+        aged = calculate_dcr(
+            shifted_pulse,
+            baseline_samples=shifted_baseline,
+            spec=DCRSpec(measurement_times_s=(0.1, 1.0, 10.0)),
+        )
+        self.assertTrue(all(isinstance(item, DCREstimate) for item in aged))
+        assert isinstance(aged[2], DCREstimate)
+        self.assertAlmostEqual(aged[2].resistance_ohm, _analytic_rc_resistance(10.0), places=9)
+
+        # 3. Internal dropout inside baseline window [5.0, 10.0) must be rejected.
+        sparse_baseline = pl.DataFrame(
+            {
+                "test_time_second": [5.0, 9.9],
+                "voltage_volt": [3.75, 3.75],
+                "current_ampere": [0.0, 0.0],
+            }
+        )
+        shifted_pulse_10 = old_pulse.with_columns(
+            (pl.col("test_time_second") + 5.0).alias("test_time_second")
+        )
+        dropout = calculate_dcr(
+            shifted_pulse_10,
+            baseline_samples=sparse_baseline,
+            spec=DCRSpec(measurement_times_s=(1.0,), baseline_window_s=5.0),
+        )[0]
+        self.assertIsInstance(dropout, DCRUnavailable)
+        assert isinstance(dropout, DCRUnavailable)
+        self.assertEqual(dropout.diagnostics[0].code, "incomplete_baseline")

@@ -1,7 +1,7 @@
 """DC resistance method configuration and pure pulse calculation kernel."""
 
 from bisect import bisect_left
-from math import isfinite
+from math import isfinite, ulp
 from typing import Literal
 
 import polars as pl
@@ -118,6 +118,10 @@ def _unavailable_for_all(spec: DCRSpec, warning: AnalysisWarning) -> tuple[DCRUn
     )
 
 
+def _time_tolerance(reference_s: float) -> float:
+    return max(_TIME_TOLERANCE_S, 4.0 * ulp(max(1.0, abs(reference_s))))
+
+
 def _compute_baseline(
     baseline_samples: pl.DataFrame | None,
     *,
@@ -132,13 +136,14 @@ def _compute_baseline(
         )
 
     times, voltages, currents, _ = _extract_columns(baseline_samples, label="baseline_samples")
+    tol_s = _time_tolerance(onset_time_s)
     window_start_s = onset_time_s - spec.baseline_window_s
 
-    # Use half-open [t_0 - baseline_window_s, t_0) with small tolerance on the lower bound.
+    # Use half-open [t_0 - baseline_window_s, t_0) with ULP-scaled tolerance for large timestamps.
     window_indices = [
         index
         for index, timestamp in enumerate(times)
-        if window_start_s - _TIME_TOLERANCE_S <= timestamp < onset_time_s - _TIME_TOLERANCE_S
+        if window_start_s - tol_s <= timestamp < onset_time_s - tol_s
     ]
     if not window_indices:
         return AnalysisWarning(
@@ -154,14 +159,20 @@ def _compute_baseline(
     latest_s = times[window_indices[-1]]
     leading_gap_s = earliest_s - window_start_s
     trailing_gap_s = onset_time_s - latest_s
-    max_gap_s = spec.maximum_interpolation_gap_s + _TIME_TOLERANCE_S
-    if leading_gap_s > max_gap_s or trailing_gap_s > max_gap_s:
+    internal_gaps = [
+        times[right] - times[left]
+        for left, right in zip(window_indices, window_indices[1:], strict=False)
+    ]
+    max_internal_gap_s = max(internal_gaps, default=0.0)
+    max_gap_s = spec.maximum_interpolation_gap_s + tol_s
+    if leading_gap_s > max_gap_s or trailing_gap_s > max_gap_s or max_internal_gap_s > max_gap_s:
         return AnalysisWarning(
             code="incomplete_baseline",
             severity="error",
             message=(
                 f"Baseline window [{window_start_s:.6g}, {onset_time_s:.6g}) s is incompletely "
-                f"covered (available [{earliest_s:.6g}, {latest_s:.6g}] s)."
+                f"covered (available [{earliest_s:.6g}, {latest_s:.6g}] s, "
+                f"max internal gap {max_internal_gap_s:.6g} s)."
             ),
         )
 
@@ -195,7 +206,8 @@ def _sample_at_target(
     target_time_s: float,
     spec: DCRSpec,
 ) -> tuple[float, float, float | None] | AnalysisWarning:
-    if target_time_s > times[-1] + _TIME_TOLERANCE_S:
+    tol_s = _time_tolerance(max(abs(target_time_s), abs(times[-1])))
+    if target_time_s - times[-1] > tol_s:
         return AnalysisWarning(
             code="truncated_pulse",
             severity="error",
@@ -206,10 +218,10 @@ def _sample_at_target(
         )
 
     index = bisect_left(times, target_time_s)
-    if index < len(times) and abs(times[index] - target_time_s) <= _TIME_TOLERANCE_S:
+    if index < len(times) and abs(times[index] - target_time_s) <= tol_s:
         temp = temperatures[index] if temperatures is not None else None
         return voltages[index], currents[index], temp
-    if index > 0 and abs(times[index - 1] - target_time_s) <= _TIME_TOLERANCE_S:
+    if index > 0 and abs(times[index - 1] - target_time_s) <= tol_s:
         temp = temperatures[index - 1] if temperatures is not None else None
         return voltages[index - 1], currents[index - 1], temp
 
@@ -218,7 +230,7 @@ def _sample_at_target(
     gap_s = times[right] - times[left]
 
     if spec.interpolation == "linear":
-        if gap_s > spec.maximum_interpolation_gap_s + _TIME_TOLERANCE_S:
+        if gap_s - spec.maximum_interpolation_gap_s > tol_s:
             return AnalysisWarning(
                 code="excessive_interpolation_gap",
                 severity="error",
@@ -237,7 +249,7 @@ def _sample_at_target(
     right_distance_s = times[right] - target_time_s
     nearest = left if left_distance_s <= right_distance_s else right
     nearest_distance_s = min(left_distance_s, right_distance_s)
-    if nearest_distance_s > spec.maximum_interpolation_gap_s + _TIME_TOLERANCE_S:
+    if nearest_distance_s - spec.maximum_interpolation_gap_s > tol_s:
         return AnalysisWarning(
             code="excessive_interpolation_gap",
             severity="error",
@@ -373,6 +385,8 @@ def attach_dcr_provenance(
     soc: float | None = None,
 ) -> tuple[DCRProvenanceOutcome, ...]:
     """Wrap pure DCR attempts with PulseSegments provenance for downstream reporting."""
+    if soc is not None and (not isfinite(soc) or not 0.0 <= soc <= 1.0):
+        raise ValueError("soc must be a finite value in [0, 1]")
     wrapped: list[DCRProvenanceOutcome] = []
     for attempt in attempts:
         if isinstance(attempt, DCREstimate):

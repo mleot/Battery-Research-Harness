@@ -166,3 +166,16 @@ class ProvenanceAndSegmentationTests(unittest.TestCase):
                 status="completed",
                 provenance=provenance,
             )
+
+        # Mismatched resolved_config_sha256 is rejected.
+        with self.assertRaises(ValidationError):
+            AnalysisProvenance(
+                analysis_id="run-3",
+                method_name="dcr",
+                method_version="1.0",
+                code_revision="abc1234",
+                resolved_config=payload,
+                resolved_config_sha256="0" * 64,
+                environment_sha256="c" * 64,
+                executed_at=now,
+            )
