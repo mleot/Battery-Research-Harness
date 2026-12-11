@@ -31,10 +31,10 @@ For example, science stays independent of repository adapters. The owner is the 
 
 | Expected behavior | Evidence |
 | --- | --- |
-| The 10 s estimate on the synthetic single-RC discharge is approximately 0.04479 Ω. | The [synthetic pulse generator](../examples/synthetic_cycling.py) defines the fixture. A regression test that calls the DCR calculation and checks the result against the analytic RC response is pending. |
-| A 10 s request on a pulse ending at 8 s returns a structured diagnostic for that time. | Pending regression test with a truncated pulse. |
-| For the default linear method, interpolation across a sampling gap larger than the method limit produces a diagnostic. | Pending regression test with samples on both sides of the requested time and a gap above the configured maximum. |
-| Equivalent charge and discharge pulses on the symmetric synthetic circuit produce the same positive resistance. | Pending regression test reversing the signs of both current and voltage change. |
+| The 10 s estimate on the synthetic single-RC discharge is approximately 0.04479 Ω. | Verified by `DCRCalculationTests.test_synthetic_single_rc_discharge_matches_analytic_response` in [tests/test_resistance.py](../tests/test_resistance.py) against the [synthetic pulse generator](../examples/synthetic_cycling.py). |
+| A 10 s request on a pulse ending at 8 s returns a structured diagnostic for that time. | Verified by `DCRCalculationTests.test_truncated_pulse_returns_structured_diagnostic_for_exceeded_time` in [tests/test_resistance.py](../tests/test_resistance.py). |
+| For the default linear method, interpolation across a sampling gap larger than the method limit produces a diagnostic. | Verified by `DCRCalculationTests.test_interpolation_gap_limit_linear_and_nearest` in [tests/test_resistance.py](../tests/test_resistance.py). |
+| Equivalent charge and discharge pulses on the symmetric synthetic circuit produce the same positive resistance. | Verified by `DCRCalculationTests.test_symmetric_charge_and_discharge_pulses_produce_identical_positive_resistance` in [tests/test_resistance.py](../tests/test_resistance.py). |
 
 **Invariants.** Cycling current is charging-positive. The calculation takes measured values and a versioned method configuration as explicit inputs. The `DCRSpec` configuration tests cover the request settings. [Engineering rules](engineering-rules.md) · [Configuration tests](../tests/test_resistance.py)
 
