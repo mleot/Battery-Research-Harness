@@ -4,8 +4,8 @@ from typing import Annotated, Literal, Self
 
 from pydantic import Field, PositiveFloat, model_validator
 
-from battery.domain.base import DomainModel, NonBlankText
-from battery.domain.dataset import DatasetOrigin, DatasetRef
+from battery.domain.base import DomainModel, NonBlankText, Revision
+from battery.domain.dataset import DatasetKey, DatasetOrigin, DatasetRef, RemoteDatasetRef
 from battery.domain.diagnostics import AnalysisWarning
 from battery.domain.protocol import ProtocolFamily
 from battery.domain.provenance import AnalysisProvenance, ArtifactRef
@@ -146,6 +146,7 @@ class CapacityRequest(DatasetSelectionRequest):
     """Select per-cycle aging observations or per-discharge rate observations."""
 
     lens: CapacityLens
+    dataset: DatasetKey | None = None
     method: CapacitySpec = Field(default_factory=CapacitySpec)
     nominal_capacity_ah: PositiveFloat | None = None
 
@@ -187,8 +188,30 @@ class DatasetCatalogEntry(DomainModel):
     protocol_family: ProtocolFamily | None = None
 
 
+class RemoteDatasetCatalogEntry(DomainModel):
+    """Discovery metadata for an operator-configured source."""
+
+    dataset: RemoteDatasetRef
+    status: Literal["remote", "cached"]
+
+
+class PrepareDatasetRequest(ToolRequest):
+    """Prepare the exact dataset identity in the configured catalog."""
+
+    dataset_id: NonBlankText
+    revision: Revision
+
+
+class PrepareDatasetResult(ToolResult):
+    """A verified dataset reference or a structured explanation of failure."""
+
+    status: Literal["ready", "not_found", "unavailable"]
+    dataset: DatasetRef | None = None
+    diagnostics: tuple[AnalysisWarning, ...] = ()
+
+
 class DatasetCatalogResult(ToolResult):
     """Typed response listing cataloged datasets matching a selection."""
 
-    datasets: tuple[DatasetCatalogEntry, ...] = ()
+    datasets: tuple[DatasetCatalogEntry | RemoteDatasetCatalogEntry, ...] = ()
     total_count: int = Field(ge=0, strict=True)

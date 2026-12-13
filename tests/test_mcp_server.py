@@ -39,7 +39,7 @@ class MCPServerTests(unittest.TestCase):
             tools = list_mcp_tools(registry)
             self.assertEqual(
                 [t["name"] for t in tools],
-                ["list_datasets", "analyze_dcr", "analyze_cycle_capacity"],
+                ["list_datasets", "analyze_dcr", "analyze_cycle_capacity", "prepare_dataset"],
             )
             for tool_def in tools:
                 self.assertIn("inputSchema", tool_def)
@@ -136,7 +136,7 @@ class MCPServerTests(unittest.TestCase):
                 self.assertEqual(server.name, "test-battery")  # type: ignore[attr-defined]
                 self.assertEqual(
                     set(registered.keys()),
-                    {"list_datasets", "analyze_dcr", "analyze_cycle_capacity"},
+                    {"list_datasets", "analyze_dcr", "analyze_cycle_capacity", "prepare_dataset"},
                 )
 
                 dcr_fn, _ = registered["analyze_dcr"]

@@ -8,19 +8,20 @@ from tempfile import TemporaryDirectory
 from typing import NamedTuple
 from urllib.parse import quote
 
-import polars as pl
-
+from battery.data.adapters.bda import (
+    FARADAY_RATE_FILENAME,
+    FARADAY_RATE_RECIPE,
+    FARADAY_RATE_SHA256,
+    RECORD_URL,
+    RELEASE_DOI,
+    faraday_upstream,
+    normalize_faraday_current,
+)
 from battery.data.adapters.bdf import scan_bdf_cycling
 from battery.data.adapters.parquet import LocalParquetRepository, ParquetCatalog
-from battery.data.validation import CURRENT_COLUMN, CYCLING_SCHEMA_VERSION, validate_cycling_data
+from battery.data.validation import CYCLING_SCHEMA_VERSION, validate_cycling_data
 from battery.domain.dataset import DatasetRef, DatasetSource, DatasetStorage
 from battery.domain.protocol import Protocol, ProtocolFamily, TestRun
-
-RELEASE_DOI = "10.5281/zenodo.22230066"
-RECORD_URL = "https://zenodo.org/records/22230066"
-FARADAY_RATE_SHA256 = "1c89d3d71da8359e7789cc274ff1874cc4a691c9212051a26e321721d0941d8f"
-FARADAY_RAW_SHA256 = "650e7f9ac5217b4db158047e50b6b464100b13f4859002421114edebca629b35"
-_FARADAY_DISCHARGE_STEPS = (2, 7, 12, 17, 22)
 
 
 class _Source(NamedTuple):
@@ -34,8 +35,8 @@ _STARTER_SOURCES = (
     _Source(
         "bda-faraday-rate",
         "rate_capability",
-        "faraday__lg-INR21700M50-2019-002__2019-06-02__rate__25degC__maccor.bdf.csv",
-        "Rate-capability cycling on an LG INR21700-M50 cell at 25 °C.",
+        FARADAY_RATE_FILENAME,
+        FARADAY_RATE_RECIPE,
     ),
     _Source(
         "bda-fzj-hppc",
@@ -140,20 +141,12 @@ def write_bda_starter(
             frame = scan_bdf_cycling(source).collect()
             revision = 1
             normalization = "Stored as Parquet with canonical cycling dtypes."
+            upstream = None
             if dataset_id == "bda-faraday-rate" and source_digest == FARADAY_RATE_SHA256:
-                # The raw Maccor Md column identifies which unsigned BDF currents are discharge.
-                frame = frame.with_columns(
-                    pl.when(pl.col("step_count").is_in(_FARADAY_DISCHARGE_STEPS))
-                    .then(-pl.col(CURRENT_COLUMN))
-                    .otherwise(pl.col(CURRENT_COLUMN))
-                    .alias(CURRENT_COLUMN)
-                )
+                frame = normalize_faraday_current(frame)
+                upstream = faraday_upstream(source_digest)
                 revision = 2
-                normalization = (
-                    f"Restored negative discharge current for steps {_FARADAY_DISCHARGE_STEPS} "
-                    f"using raw Maccor Md in Zenodo 18986774, SHA-256 {FARADAY_RAW_SHA256}. "
-                    "Presence of the exact BDF release digest is required for this correction."
-                )
+                normalization = upstream.normalization
             row_count = validate_cycling_data(frame.lazy())
             if row_count != record["rows"]:
                 raise ValueError(f"published row count does not match {filename}")
@@ -188,6 +181,7 @@ def write_bda_starter(
                     test_run_id=run.run_id,
                     protocol_id=protocol.protocol_id,
                     protocol_revision=protocol.revision,
+                    upstream=upstream,
                 ),
                 storage=DatasetStorage(
                     uri=parquet.relative_to(root).as_posix(),

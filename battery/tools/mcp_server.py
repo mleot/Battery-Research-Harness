@@ -9,8 +9,9 @@ from typing import Protocol as Interface
 from pydantic import JsonValue
 from pydantic_core import PydanticUndefined
 
+from battery.data.adapters.bda import BdaFaradaySource
 from battery.data.adapters.parquet import LocalArtifactStore, LocalParquetRepository
-from battery.data.repository import ArtifactStore, BatteryRepository
+from battery.data.repository import ArtifactStore, BatteryRepository, RemoteDatasetSource
 from battery.tools.registry import RegisteredTool, ToolRegistry
 from battery.tools.runtime import build_default_registry
 from battery.tools.schemas import ToolResult
@@ -109,6 +110,7 @@ def create_mcp_server(
     repo: BatteryRepository | None = None,
     artifact_store: ArtifactStore | None = None,
     code_revision: str = "0.1.0",
+    remote: RemoteDatasetSource | None = None,
     name: str = "battery-research",
 ) -> _RunnableServer:
     """Create an MCP server exposing every tool in the given or default registry."""
@@ -119,6 +121,7 @@ def create_mcp_server(
             repo=repo,
             artifact_store=artifact_store,
             code_revision=code_revision,
+            remote=remote,
         )
 
     try:
@@ -153,10 +156,14 @@ def main() -> None:
         default=None,
         help="Optional directory for persisting detailed analysis artifacts",
     )
+    parser.add_argument(
+        "--bda-cache", type=Path, help="Enable the pinned Faraday BDA dataset in this cache"
+    )
     args = parser.parse_args()
     repo = LocalParquetRepository(args.catalog)
     store = LocalArtifactStore(args.artifacts) if args.artifacts is not None else None
-    server = create_mcp_server(repo=repo, artifact_store=store)
+    remote = BdaFaradaySource(args.bda_cache) if args.bda_cache is not None else None
+    server = create_mcp_server(repo=repo, artifact_store=store, remote=remote)
     server.run()
 
 
