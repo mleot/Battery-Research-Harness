@@ -23,15 +23,25 @@ from battery.domain.provenance import (
     ArtifactRef,
     serialize_resolved_config,
 )
+from battery.science.capacity import calculate_cycle_capacity
 from battery.science.resistance import (
     DCRMeasurement,
     DCRUnavailable,
     attach_dcr_provenance,
     calculate_dcr,
 )
-from battery.science.segmentation import PulseSegments, detect_pulses
-from battery.tools.capabilities import DCR_TOOL_CAPABILITY
+from battery.science.segmentation import (
+    PulseSegments,
+    SegmentationSpec,
+    detect_cycles,
+    detect_pulses,
+)
+from battery.tools.capabilities import CYCLE_CAPACITY_CAPABILITY, DCR_TOOL_CAPABILITY
 from battery.tools.schemas import (
+    AnalysisResultStatus,
+    CapacityRequest,
+    CapacityResult,
+    CycleCapacityRecord,
     DatasetCatalogEntry,
     DatasetCatalogRequest,
     DatasetCatalogResult,
@@ -45,6 +55,7 @@ from battery.tools.schemas import (
 )
 
 _TEMPERATURE_COLUMN = "ambient_temperature_celsius"
+_CURRENT_COLUMN = "current_ampere"
 _DCR_MEASUREMENTS_SCHEMA_VERSION = "dcr_measurements.v1"
 
 
@@ -145,10 +156,10 @@ def _select_datasets(
     return selected, diagnostics
 
 
-def _pulse_mean_temperature_c(pulse_samples: pl.DataFrame) -> float | None:
-    if _TEMPERATURE_COLUMN not in pulse_samples.columns:
+def _mean_temperature_c(samples: pl.DataFrame) -> float | None:
+    if _TEMPERATURE_COLUMN not in samples.columns:
         return None
-    raw = pulse_samples.get_column(_TEMPERATURE_COLUMN).to_list()
+    raw = samples.get_column(_TEMPERATURE_COLUMN).to_list()
     finite_values = [float(v) for v in raw if v is not None and isfinite(v)]
     if not finite_values:
         return None
@@ -403,7 +414,7 @@ def analyze_dcr(
                 seg.pulse.start_row, seg.pulse.stop_row_exclusive - seg.pulse.start_row
             )
             if request.selection.temperature_range_c is not None:
-                mean_temp_c = _pulse_mean_temperature_c(pulse_df)
+                mean_temp_c = _mean_temperature_c(pulse_df)
                 if mean_temp_c is None:
                     had_dataset_gap = True
                     diagnostics.append(
@@ -507,6 +518,133 @@ def analyze_dcr(
         ),
         artifacts=artifacts,
         provenance=provenance,
+    )
+
+
+def _capacity_diagnostic(code: str, message: str, affected_id: str) -> AnalysisWarning:
+    return AnalysisWarning(
+        code=code, severity="warning", message=message, affected_ids=(affected_id,)
+    )
+
+
+def _capacity_for_dataset(
+    request: CapacityRequest, *, ctx: _DatasetContext, repo: BatteryRepository
+) -> tuple[list[CycleCapacityRecord], list[AnalysisWarning]]:
+    dataset = ctx.dataset
+    if dataset.modality != "cycling":
+        return [], [
+            _capacity_diagnostic(
+                "unsupported_modality", "Capacity requires cycling data.", dataset.dataset_id
+            )
+        ]
+
+    try:
+        samples = repo.scan(dataset).collect()
+        segments = detect_cycles(
+            samples,
+            dataset=dataset,
+            spec=SegmentationSpec(current_threshold_a=request.method.current_threshold_a),
+        )
+    except (ValueError, pl.exceptions.PolarsError) as error:
+        return [], [_capacity_diagnostic("invalid_cycling_data", str(error), dataset.dataset_id)]
+    if not segments:
+        return [], [
+            _capacity_diagnostic("no_cycles", "No cycling intervals detected.", dataset.dataset_id)
+        ]
+
+    nominal_capacity_ah = request.nominal_capacity_ah
+    if request.lens == "rate_capability" and nominal_capacity_ah is None and ctx.design:
+        nominal_capacity_ah = ctx.design.nominal_capacity_ah
+    currents = samples.get_column(_CURRENT_COLUMN)
+    cycle_range = request.selection.cycle_range
+    temperature_range = request.selection.temperature_range_c
+    records = []
+    diagnostics = []
+    for segment in segments:
+        if cycle_range is not None and (
+            segment.cycle_index is None
+            or not cycle_range.minimum <= segment.cycle_index <= cycle_range.maximum
+        ):
+            continue
+        start, stop = segment.start_row, segment.stop_row_exclusive
+        cycle_samples = samples.slice(start, stop - start)
+        if temperature_range is not None:
+            temperature_c = _mean_temperature_c(cycle_samples)
+            if temperature_c is None:
+                diagnostics.append(
+                    _capacity_diagnostic(
+                        "temperature_filter_unavailable",
+                        "Cycle has no ambient temperature data.",
+                        segment.segment_id,
+                    )
+                )
+                continue
+            if not temperature_range.minimum <= temperature_c <= temperature_range.maximum:
+                continue
+        metrics = calculate_cycle_capacity(
+            cycle_samples,
+            spec=request.method,
+            at_trace_start=start == 0,
+            at_trace_end=stop == samples.height,
+            previous_current_a=currents[start - 1] if start > 0 else None,
+            next_current_a=currents[stop] if stop < samples.height else None,
+            nominal_capacity_ah=nominal_capacity_ah,
+        )
+        usable = metrics.discharge_capacity_ah is not None and (
+            request.lens == "rate_capability" or metrics.charge_capacity_ah is not None
+        )
+        records.append(CycleCapacityRecord(segment=segment, metrics=metrics, usable=usable))
+    return records, diagnostics
+
+
+def analyze_cycle_capacity(
+    request: CapacityRequest, *, repo: BatteryRepository, code_revision: str = "0.1.0"
+) -> CapacityResult:
+    """Report one row per selected cycle, with lens-specific applicability."""
+    selection = request.selection.model_copy(update={"protocol_family": request.lens})
+    resolved_config, config_sha256 = serialize_resolved_config(
+        request.model_copy(update={"selection": selection})
+    )
+    contexts = _filter_catalog_datasets(selection, repo)
+    cycles: list[CycleCapacityRecord] = []
+    diagnostics: list[AnalysisWarning] = []
+    for ctx in contexts:
+        records, dataset_diagnostics = _capacity_for_dataset(request, ctx=ctx, repo=repo)
+        cycles.extend(records)
+        diagnostics.extend(dataset_diagnostics)
+    if not cycles and not diagnostics:
+        diagnostics.append(
+            _capacity_diagnostic(
+                "no_matching_cycles", "No cycles matched the selection.", request.lens
+            )
+        )
+
+    status: AnalysisResultStatus
+    if not any(cycle.usable for cycle in cycles):
+        status = "not_applicable"
+    elif diagnostics or not all(cycle.usable for cycle in cycles):
+        status = "partial"
+    else:
+        status = "success"
+
+    return CapacityResult(
+        lens=request.lens,
+        status=status,
+        cycles=tuple(cycles),
+        diagnostics=tuple(diagnostics),
+        provenance=AnalysisProvenance(
+            analysis_id=f"capacity-{uuid4().hex[:12]}",
+            tool_name=CYCLE_CAPACITY_CAPABILITY.name,
+            tool_version=CYCLE_CAPACITY_CAPABILITY.version,
+            method_name="cycle_capacity",
+            method_version=request.method.method_version,
+            code_revision=code_revision,
+            input_datasets=tuple(ctx.dataset for ctx in contexts),
+            resolved_config=resolved_config,
+            resolved_config_sha256=config_sha256,
+            environment_sha256=_environment_digest(),
+            executed_at=datetime.now(UTC),
+        ),
     )
 
 

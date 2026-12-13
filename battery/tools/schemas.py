@@ -9,6 +9,8 @@ from battery.domain.dataset import DatasetOrigin, DatasetRef
 from battery.domain.diagnostics import AnalysisWarning
 from battery.domain.protocol import ProtocolFamily
 from battery.domain.provenance import AnalysisProvenance, ArtifactRef
+from battery.domain.segment import DataSegment
+from battery.science.capacity import CapacitySpec, CycleCapacity
 from battery.science.resistance import DCRSpec
 from battery.science.segmentation import SegmentationSpec
 
@@ -135,6 +137,40 @@ class DCRResult(AnalysisToolResult):
     """Typed response from DC resistance analysis including diagnostics and provenance."""
 
     summaries: tuple[DCRSummary, ...] = ()
+
+
+CapacityLens = Literal["aging", "rate_capability"]
+
+
+class CapacityRequest(DatasetSelectionRequest):
+    """Select per-cycle aging observations or per-discharge rate observations."""
+
+    lens: CapacityLens
+    method: CapacitySpec = Field(default_factory=CapacitySpec)
+    nominal_capacity_ah: PositiveFloat | None = None
+
+    @model_validator(mode="after")
+    def _validate_lens(self) -> Self:
+        if self.selection.protocol_family not in (None, self.lens):
+            raise ValueError("selection.protocol_family must match the capacity lens")
+        if self.lens == "aging" and self.nominal_capacity_ah is not None:
+            raise ValueError("nominal_capacity_ah applies only to the rate_capability lens")
+        return self
+
+
+class CycleCapacityRecord(DomainModel):
+    """A capacity observation and its exact source cycle interval."""
+
+    segment: DataSegment
+    metrics: CycleCapacity
+    usable: bool
+
+
+class CapacityResult(AnalysisToolResult):
+    """Per-cycle capacity records and the lens used to judge applicability."""
+
+    lens: CapacityLens
+    cycles: tuple[CycleCapacityRecord, ...] = ()
 
 
 class DatasetCatalogRequest(DatasetSelectionRequest):

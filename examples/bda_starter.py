@@ -8,14 +8,19 @@ from tempfile import TemporaryDirectory
 from typing import NamedTuple
 from urllib.parse import quote
 
+import polars as pl
+
 from battery.data.adapters.bdf import scan_bdf_cycling
 from battery.data.adapters.parquet import LocalParquetRepository, ParquetCatalog
-from battery.data.validation import CYCLING_SCHEMA_VERSION, validate_cycling_data
+from battery.data.validation import CURRENT_COLUMN, CYCLING_SCHEMA_VERSION, validate_cycling_data
 from battery.domain.dataset import DatasetRef, DatasetSource, DatasetStorage
 from battery.domain.protocol import Protocol, ProtocolFamily, TestRun
 
 RELEASE_DOI = "10.5281/zenodo.22230066"
 RECORD_URL = "https://zenodo.org/records/22230066"
+FARADAY_RATE_SHA256 = "1c89d3d71da8359e7789cc274ff1874cc4a691c9212051a26e321721d0941d8f"
+FARADAY_RAW_SHA256 = "650e7f9ac5217b4db158047e50b6b464100b13f4859002421114edebca629b35"
+_FARADAY_DISCHARGE_STEPS = (2, 7, 12, 17, 22)
 
 
 class _Source(NamedTuple):
@@ -133,6 +138,22 @@ def write_bda_starter(
             if source_digest != record["bdf_sha256"]:
                 raise ValueError(f"SHA-256 mismatch for {filename}")
             frame = scan_bdf_cycling(source).collect()
+            revision = 1
+            normalization = "Stored as Parquet with canonical cycling dtypes."
+            if dataset_id == "bda-faraday-rate" and source_digest == FARADAY_RATE_SHA256:
+                # The raw Maccor Md column identifies which unsigned BDF currents are discharge.
+                frame = frame.with_columns(
+                    pl.when(pl.col("step_count").is_in(_FARADAY_DISCHARGE_STEPS))
+                    .then(-pl.col(CURRENT_COLUMN))
+                    .otherwise(pl.col(CURRENT_COLUMN))
+                    .alias(CURRENT_COLUMN)
+                )
+                revision = 2
+                normalization = (
+                    f"Restored negative discharge current for steps {_FARADAY_DISCHARGE_STEPS} "
+                    f"using raw Maccor Md in Zenodo 18986774, SHA-256 {FARADAY_RAW_SHA256}. "
+                    "Presence of the exact BDF release digest is required for this correction."
+                )
             row_count = validate_cycling_data(frame.lazy())
             if row_count != record["rows"]:
                 raise ValueError(f"published row count does not match {filename}")
@@ -160,7 +181,7 @@ def write_bda_starter(
             frame.write_parquet(parquet, compression="zstd")
             dataset = DatasetRef(
                 dataset_id=dataset_id,
-                revision=1,
+                revision=revision,
                 modality="cycling",
                 origin="experimental",
                 source=DatasetSource(
@@ -188,7 +209,7 @@ def write_bda_starter(
                     "source_sha256": source_digest,
                     "source_notes": record["notes"],
                     "output_sha256": dataset.storage.content_sha256,
-                    "normalization": "Stored as Parquet with canonical cycling dtypes.",
+                    "normalization": normalization,
                 }
             )
 

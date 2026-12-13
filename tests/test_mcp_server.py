@@ -37,7 +37,10 @@ class MCPServerTests(unittest.TestCase):
 
             registry = build_default_registry(repo=repo, artifact_store=store)
             tools = list_mcp_tools(registry)
-            self.assertEqual([t["name"] for t in tools], ["list_datasets", "analyze_dcr"])
+            self.assertEqual(
+                [t["name"] for t in tools],
+                ["list_datasets", "analyze_dcr", "analyze_cycle_capacity"],
+            )
             for tool_def in tools:
                 self.assertIn("inputSchema", tool_def)
                 self.assertIn("outputSchema", tool_def)
@@ -131,7 +134,10 @@ class MCPServerTests(unittest.TestCase):
             ):
                 server = create_mcp_server(repo=repo, name="test-battery")
                 self.assertEqual(server.name, "test-battery")  # type: ignore[attr-defined]
-                self.assertEqual(set(registered.keys()), {"list_datasets", "analyze_dcr"})
+                self.assertEqual(
+                    set(registered.keys()),
+                    {"list_datasets", "analyze_dcr", "analyze_cycle_capacity"},
+                )
 
                 dcr_fn, _ = registered["analyze_dcr"]
                 assert callable(dcr_fn)

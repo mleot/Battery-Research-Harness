@@ -1,10 +1,16 @@
 """Default runtime wiring of registered scientific and discovery tool handlers."""
 
 from battery.data.repository import ArtifactStore, BatteryRepository
-from battery.tools.capabilities import DCR_TOOL_CAPABILITY, LIST_DATASETS_CAPABILITY
-from battery.tools.handlers import analyze_dcr, list_datasets
+from battery.tools.capabilities import (
+    CYCLE_CAPACITY_CAPABILITY,
+    DCR_TOOL_CAPABILITY,
+    LIST_DATASETS_CAPABILITY,
+)
+from battery.tools.handlers import analyze_cycle_capacity, analyze_dcr, list_datasets
 from battery.tools.registry import RegisteredTool, ToolRegistry
 from battery.tools.schemas import (
+    CapacityRequest,
+    CapacityResult,
     DatasetCatalogRequest,
     DatasetCatalogResult,
     DCRRequest,
@@ -38,6 +44,16 @@ def build_default_registry(
                 repo=repo,
                 artifact_store=artifact_store,
                 code_revision=code_revision,
+            ),
+        )
+    )
+    registry.register(
+        RegisteredTool(
+            capability=CYCLE_CAPACITY_CAPABILITY,
+            request_type=CapacityRequest,
+            result_type=CapacityResult,
+            handler=lambda request: analyze_cycle_capacity(
+                request, repo=repo, code_revision=code_revision
             ),
         )
     )
