@@ -111,7 +111,7 @@ def create_mcp_server(
     code_revision: str = "0.1.0",
     name: str = "battery-research",
 ) -> _RunnableServer:
-    """Create a FastMCP server exposing every tool registered in the given or default registry."""
+    """Create an MCP server exposing every tool in the given or default registry."""
     if registry is None:
         if repo is None:
             raise ValueError("either registry or repo must be provided")
@@ -122,14 +122,17 @@ def create_mcp_server(
         )
 
     try:
-        from mcp.server.fastmcp import FastMCP
-    except ImportError as error:
-        raise ImportError(
-            "The optional 'mcp' package is required to run the MCP server. "
-            "Install it with: python -m pip install -e '.[mcp]'"
-        ) from error
+        from mcp.server.mcpserver import MCPServer
+    except ModuleNotFoundError:
+        try:
+            from mcp.server.fastmcp import FastMCP as MCPServer
+        except ImportError as error:
+            raise ImportError(
+                "The optional 'mcp' package is required to run the MCP server. "
+                "Install it with: python -m pip install -e '.[mcp]'"
+            ) from error
 
-    server = FastMCP(name)
+    server = MCPServer(name)
     for capability in registry.list_capabilities():
         tool = registry.get(capability.name, capability.version)
         server.add_tool(

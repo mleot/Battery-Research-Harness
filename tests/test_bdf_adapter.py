@@ -5,6 +5,7 @@ import unittest
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 import polars as pl
 
@@ -111,3 +112,51 @@ class BDFAdapterTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
             write_bda_starter(release, failed)
         self.assertFalse(failed.exists())
+
+    def test_verified_faraday_release_gets_new_charging_positive_revision(self) -> None:
+        release = self.root / "release"
+        release.mkdir()
+        rate = (
+            b"test_time_second,voltage_volt,current_ampere,step_count\n"
+            b"0,4.1,0.5,7\n"
+            b"1,4.0,0,8\n"
+            b"2,4.2,1.5,9\n"
+        )
+        digest = sha256(rate).hexdigest()
+        payloads = (rate, _CSV)
+        records = []
+        for filename, payload in zip(_FILES, payloads, strict=True):
+            (release / filename).write_bytes(payload)
+            records.append(
+                {
+                    "bdf_file": filename,
+                    "bdf_sha256": sha256(payload).hexdigest(),
+                    "rows": 3,
+                    "provider": "Test input",
+                    "notes": "Sign normalization fixture",
+                }
+            )
+        (release / "datasets.json").write_text(
+            json.dumps(
+                {
+                    "artifact_record": {"doi": RELEASE_DOI},
+                    "license": "CC-BY-4.0",
+                    "datasets": records,
+                }
+            ),
+            encoding="utf-8",
+        )
+        destination = self.root / "corrected"
+        with patch("examples.bda_starter.FARADAY_RATE_SHA256", digest):
+            write_bda_starter(release, destination)
+        repo = LocalParquetRepository(destination)
+        self.assertEqual(
+            repo.scan(repo.get_dataset("bda-faraday-rate", 2)).collect()[CURRENT_COLUMN].to_list(),
+            [-0.5, 0.0, 1.5],
+        )
+        self.assertEqual(
+            repo.scan(repo.get_dataset("bda-fzj-hppc", 1)).collect()[CURRENT_COLUMN].to_list(),
+            [0.0, -2.0, -2.0],
+        )
+        receipt = json.loads((destination / "sources.json").read_text(encoding="utf-8"))
+        self.assertIn("18986774", receipt["datasets"][0]["normalization"])

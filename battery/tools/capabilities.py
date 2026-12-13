@@ -66,6 +66,15 @@ DCR_TOOL_CAPABILITY = ToolCapability(
     produces=("dcr_summary", "dcr_measurements_parquet"),
 )
 
+CYCLE_CAPACITY_CAPABILITY = ToolCapability(
+    name="analyze_cycle_capacity",
+    version="1.0",
+    description="Analyze cycle capacity by aging cycle or observed discharge current.",
+    accepted_modalities=("cycling",),
+    required_columns=("test_time_second", "current_ampere"),
+    produces=("cycle_capacity_records",),
+)
+
 LIST_DATASETS_CAPABILITY = ToolCapability(
     name="list_datasets",
     version="1.0",

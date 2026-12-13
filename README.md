@@ -156,8 +156,9 @@ Omit `--all` to import just the rate and HPPC starter files.
 
 ## Next implementation
 
-Build cycle capacity analysis on top of the shared cycle segmentation, then benchmark DCR and
-capacity against validated manual analyses (including missing channels, insufficient sampling,
-current sign errors, truncated pulses, unit mismatches, and scientifically inapplicable requests).
-Next, exercise workflow compilation and execution (`WorkflowSpec` / `compile_workflow`) and the
-PyBaMM model-options introspection catalog (`inspect_pybamm_model`).
+Run the [cycle capacity checks](docs/cycle-capacity.md) for both aging and rate-capability use
+cases. The capacity tool reports charge and discharge Ah by cycle, with measured discharge current
+and an optional C-rate for rate tests.
+
+Next, exercise workflow compilation and execution (`WorkflowSpec` / `compile_workflow`) with
+DCR and capacity, then the PyBaMM model-options introspection catalog (`inspect_pybamm_model`).

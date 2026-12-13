@@ -89,7 +89,7 @@ These extensions sketch the inputs and results for the other scientific modules 
 | Module | Specification → result |
 | --- | --- |
 | `science.segmentation` | `SegmentationSpec(method_version, current_threshold_a, minimum_duration_s)` → `DataSegment` or `PulseSegments` collections linked to source rows. |
-| `science.capacity` | `CapacitySpec(method_version, integration_rule, maximum_gap_s)` → `CycleMetrics(cycle_index, charge_capacity_ah?, discharge_capacity_ah?, charge_energy_wh?, discharge_energy_wh?, coulombic_efficiency?, diagnostics)` with source cycle segments. |
+| `science.capacity` | `CapacitySpec` and `calculate_cycle_capacity` produce charge and discharge Ah, mean discharge current, optional C-rate, and diagnostics. `analyze_cycle_capacity` attaches source segments and applies the aging or rate-capability lens. See [cycle capacity](cycle-capacity.md). |
 | `science.thermodynamics` | `OCPSpec(method_version, electrode, temperature_c?)` → `OCPCurveResult(stoichiometry, potential_v, conditions, diagnostics)`. Balancing or hysteresis methods would have their own specs and curve results. |
 | `science.transport` | `GITTSpec(method_version, pulse_window_s, relaxation_window_s)` → `TransportEstimate(segments, diffusivity_m2_per_s?, fit_quality?, diagnostics)`. Geometry and any needed thermodynamic inputs are supplied explicitly. ICI would have a separate spec. |
 | `science.impedance` | `ImpedanceFitSpec(method_version, circuit, frequency_range_hz, weighting)` → `ImpedanceFitResult(parameter_estimates, residuals, fit_quality, diagnostics)`. Specify the impedance sign convention in the input schema. DRT would have its own output dimensions and settings. |
