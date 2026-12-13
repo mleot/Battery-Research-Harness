@@ -5,9 +5,27 @@ from typing import Literal, Self
 from pydantic import Field, model_validator
 
 from battery.domain.base import DomainModel, NonBlankText, Revision
+from battery.domain.protocol import ProtocolFamily
 
 DatasetModality = Literal["cycling", "impedance", "microscopy", "mechanical", "simulation"]
 DatasetOrigin = Literal["experimental", "simulated"]
+
+
+class DatasetKey(DomainModel):
+    """An exact catalog identity supplied independently of artifact metadata."""
+
+    dataset_id: NonBlankText
+    revision: Revision
+
+
+class DatasetUpstream(DomainModel):
+    """The pinned source bytes and normalization behind a prepared dataset."""
+
+    url: NonBlankText
+    release_doi: NonBlankText
+    format: Literal["bdf_csv"]
+    content_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    normalization: NonBlankText
 
 
 class DatasetSource(DomainModel):
@@ -17,12 +35,25 @@ class DatasetSource(DomainModel):
     test_run_id: NonBlankText | None = None
     protocol_id: NonBlankText | None = None
     protocol_revision: Revision | None = None
+    upstream: DatasetUpstream | None = None
 
     @model_validator(mode="after")
     def _validate_protocol_pair(self) -> Self:
         if (self.protocol_id is None) != (self.protocol_revision is None):
             raise ValueError("protocol_id and protocol_revision must be specified together")
         return self
+
+
+class RemoteDatasetRef(DatasetKey):
+    """Catalog metadata available before a canonical artifact exists."""
+
+    modality: DatasetModality
+    origin: DatasetOrigin
+    protocol_family: ProtocolFamily
+    protocol_id: NonBlankText
+    protocol_revision: Revision
+    test_run_id: NonBlankText
+    upstream: DatasetUpstream
 
 
 class DatasetStorage(DomainModel):

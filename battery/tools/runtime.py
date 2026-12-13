@@ -1,12 +1,18 @@
 """Default runtime wiring of registered scientific and discovery tool handlers."""
 
-from battery.data.repository import ArtifactStore, BatteryRepository
+from battery.data.repository import ArtifactStore, BatteryRepository, RemoteDatasetSource
 from battery.tools.capabilities import (
     CYCLE_CAPACITY_CAPABILITY,
     DCR_TOOL_CAPABILITY,
     LIST_DATASETS_CAPABILITY,
+    PREPARE_DATASET_CAPABILITY,
 )
-from battery.tools.handlers import analyze_cycle_capacity, analyze_dcr, list_datasets
+from battery.tools.handlers import (
+    analyze_cycle_capacity,
+    analyze_dcr,
+    list_datasets,
+    prepare_dataset,
+)
 from battery.tools.registry import RegisteredTool, ToolRegistry
 from battery.tools.schemas import (
     CapacityRequest,
@@ -15,6 +21,8 @@ from battery.tools.schemas import (
     DatasetCatalogResult,
     DCRRequest,
     DCRResult,
+    PrepareDatasetRequest,
+    PrepareDatasetResult,
 )
 
 
@@ -23,6 +31,7 @@ def build_default_registry(
     repo: BatteryRepository,
     artifact_store: ArtifactStore | None = None,
     code_revision: str = "0.1.0",
+    remote: RemoteDatasetSource | None = None,
 ) -> ToolRegistry:
     """Create a ToolRegistry wired to the default discovery and analysis handlers."""
     registry = ToolRegistry()
@@ -31,7 +40,7 @@ def build_default_registry(
             capability=LIST_DATASETS_CAPABILITY,
             request_type=DatasetCatalogRequest,
             result_type=DatasetCatalogResult,
-            handler=lambda request: list_datasets(request, repo=repo),
+            handler=lambda request: list_datasets(request, repo=repo, remote=remote),
         )
     )
     registry.register(
@@ -53,8 +62,16 @@ def build_default_registry(
             request_type=CapacityRequest,
             result_type=CapacityResult,
             handler=lambda request: analyze_cycle_capacity(
-                request, repo=repo, code_revision=code_revision
+                request, repo=repo, code_revision=code_revision, remote=remote
             ),
+        )
+    )
+    registry.register(
+        RegisteredTool(
+            capability=PREPARE_DATASET_CAPABILITY,
+            request_type=PrepareDatasetRequest,
+            result_type=PrepareDatasetResult,
+            handler=lambda request: prepare_dataset(request, repo=repo, remote=remote),
         )
     )
     return registry

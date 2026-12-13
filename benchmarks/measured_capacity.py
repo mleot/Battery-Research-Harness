@@ -5,10 +5,11 @@ import json
 from math import isclose
 from pathlib import Path
 
+from battery.data.adapters.bda import FARADAY_RATE_SHA256, RELEASE_DOI
 from battery.data.adapters.parquet import LocalParquetRepository
+from battery.domain.dataset import DatasetRef
 from battery.tools.handlers import analyze_cycle_capacity
 from battery.tools.schemas import CapacityRequest, CapacityResult, CycleRange, DatasetSelection
-from examples.bda_starter import FARADAY_RATE_SHA256, RELEASE_DOI
 
 # End-of-discharge counters in raw steps 7, 12, 17, 22.
 DISCHARGE_REFERENCE_AH = (4.99776, 4.92397, 4.92974, 4.92260)
@@ -44,6 +45,12 @@ def run_gate(catalog: Path, *, code_revision: str) -> CapacityResult:
         repo=repo,
         code_revision=code_revision,
     )
+    verify_faraday_capacity(result, dataset=dataset)
+    return result
+
+
+def verify_faraday_capacity(result: CapacityResult, *, dataset: DatasetRef) -> None:
+    """Compare the result to independent Maccor counters for Faraday revision 2."""
     if result.status != "success" or result.provenance.input_datasets != (dataset,):
         raise ValueError("Expected a successful analysis of the pinned Faraday revision")
     if [cycle.segment.cycle_index for cycle in result.cycles] != [2, 3, 4, 5]:
@@ -72,7 +79,6 @@ def run_gate(catalog: Path, *, code_revision: str) -> CapacityResult:
         warning.code for warning in last.metrics.diagnostics
     ) != ("missing_charge",):
         raise ValueError("Faraday cycle 5 should retain its discharge and diagnose missing charge")
-    return result
 
 
 def main() -> None:
