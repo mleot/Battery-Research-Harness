@@ -227,6 +227,8 @@ def _group_sort_key(group_values: tuple[DCRGroupValue, ...]) -> tuple[tuple[str,
 def _build_summaries(
     grouped_outcomes: list[_GroupedOutcome],
     measurement_times_s: tuple[float, ...],
+    *,
+    normalize_by_area: bool,
 ) -> tuple[DCRSummary, ...]:
     buckets: dict[
         tuple[tuple[DCRGroupValue, ...], float],
@@ -250,12 +252,21 @@ def _build_summaries(
             if not entries:
                 continue
             valid = [
-                (entry.cell_key, entry.outcome.estimate.resistance_ohm)
+                (entry.cell_key, entry.outcome.estimate)
                 for entry in entries
                 if isinstance(entry.outcome, DCRMeasurement)
                 and entry.outcome.estimate.quality == "valid"
             ]
-            resistances = [resistance for _, resistance in valid]
+            resistances = [estimate.resistance_ohm for _, estimate in valid]
+            asrs = (
+                [
+                    estimate.area_specific_resistance_ohm_cm2
+                    for _, estimate in valid
+                    if estimate.area_specific_resistance_ohm_cm2 is not None
+                ]
+                if normalize_by_area
+                else []
+            )
             summaries.append(
                 DCRSummary(
                     measurement_time_s=elapsed_s,
@@ -264,6 +275,7 @@ def _build_summaries(
                     pulses_analyzed=len(valid),
                     pulses_excluded=len(entries) - len(valid),
                     median_resistance_ohm=median(resistances) if resistances else None,
+                    median_area_specific_resistance_ohm_cm2=median(asrs) if asrs else None,
                 )
             )
     return tuple(summaries)
@@ -503,8 +515,11 @@ def analyze_dcr(
                 else:
                     diagnostics.extend(outcome.diagnostics)
 
-    summaries = _build_summaries(grouped_outcomes, request.method.measurement_times_s)
-
+    summaries = _build_summaries(
+        grouped_outcomes,
+        request.method.measurement_times_s,
+        normalize_by_area=request.method.normalize_by_area,
+    )
     status: DCRResultStatus
     if not any(summary.pulses_analyzed for summary in summaries):
         status = "not_applicable"
