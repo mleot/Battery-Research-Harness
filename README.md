@@ -154,6 +154,12 @@ Each recipe links to the source manifest. The measured release covers cycling an
 time series. The synthetic suite also provides aging and impedance data with reference answers.
 Omit `--all` to import just the rate and HPPC starter files.
 
+## On-demand MCP dataset sourcing
+
+[Enable the pinned BDA Faraday dataset](docs/remote-dataset-sourcing.md) alongside a local catalog,
+prepare its exact revision, or fetch it on the first exact cycle-capacity request. A verified
+cache supports subsequent offline analysis.
+
 ## Next implementation
 
 Run the [cycle capacity checks](docs/cycle-capacity.md) for both aging and rate-capability use
