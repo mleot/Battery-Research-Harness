@@ -66,6 +66,13 @@ class LocalParquetRepository:
     def get_cell(self, cell_id: str) -> Cell:
         return self._cells[cell_id]
 
+    def list_cells(self, *, design_id: str | None = None) -> tuple[Cell, ...]:
+        return tuple(
+            cell
+            for cell in self._cells.values()
+            if design_id is None or cell.design_id == design_id
+        )
+
     def get_design(self, design_id: str, revision: int) -> CellDesign:
         return self._designs[(design_id, revision)]
 
