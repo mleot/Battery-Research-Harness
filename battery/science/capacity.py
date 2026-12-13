@@ -4,7 +4,7 @@ from math import isfinite, ulp
 from typing import Literal
 
 import polars as pl
-from pydantic import PositiveFloat
+from pydantic import Field, PositiveFloat
 
 from battery.domain.base import DomainModel
 from battery.domain.diagnostics import AnalysisWarning
@@ -18,10 +18,24 @@ _SECONDS_PER_HOUR = 3600.0
 class CapacitySpec(DomainModel):
     """Sampling and current thresholds for the step-aware trapezoidal method."""
 
-    method_version: Literal["1.0"] = "1.0"
-    integration_rule: Literal["step_aware_trapezoid"] = "step_aware_trapezoid"
-    maximum_gap_s: PositiveFloat = 60.0
-    current_threshold_a: PositiveFloat = 0.001
+    method_version: Literal["1.0"] = Field(
+        default="1.0",
+        description="Version identifier of the cycle capacity integration method.",
+    )
+    integration_rule: Literal["step_aware_trapezoid"] = Field(
+        default="step_aware_trapezoid",
+        description="Numerical quadrature rule applied to current-time intervals.",
+    )
+    maximum_gap_s: PositiveFloat = Field(
+        default=60.0,
+        description="Maximum allowed interval gap in seconds before rejecting a cycle.",
+    )
+    current_threshold_a: PositiveFloat = Field(
+        default=0.001,
+        description=(
+            "Current magnitude threshold in amperes separating rest from active charge or discharge."
+        ),
+    )
 
 
 class CycleCapacity(DomainModel):
