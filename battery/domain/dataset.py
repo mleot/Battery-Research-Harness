@@ -14,8 +14,12 @@ DatasetOrigin = Literal["experimental", "simulated"]
 class DatasetKey(DomainModel):
     """An exact catalog identity supplied independently of artifact metadata."""
 
-    dataset_id: NonBlankText
-    revision: Revision
+    dataset_id: NonBlankText = Field(
+        description="Immutable identifier of the cataloged or configured dataset."
+    )
+    revision: Revision = Field(
+        description="Positive integer revision identifying an exact dataset snapshot."
+    )
 
 
 class DatasetUpstream(DomainModel):
