@@ -52,6 +52,10 @@ The same Python AST check that guards imports enforces these declaration pattern
 | `BR201` | A class in `battery/` that needs a Pydantic object model inherits through the shared `DomainModel` base. Direct imports of `BaseModel` as a base class are reserved for `battery/domain/base.py`. |
 | `BR202` | When introduced, `DomainModel` must set `extra="forbid"`, `frozen=True`, and `allow_inf_nan=False` in `ConfigDict`. |
 | `BR203` | Declare class-level `model_config` on the shared base so individual contracts use the same policy. |
+| `BR301` | Every field on an agent-facing input contract (`*Request`, `*Selection`, `*Range` in `battery/tools/schemas.py` and `*Spec` in `battery/science/`) must declare a non-empty `Field(description=...)`. |
+| `BR302` | Register MCP tools via strict `Tool` objects passed to `MCPServer(..., tools=...)` rather than `server.add_tool(...)`, so unknown top-level arguments are never silently dropped. |
+| `BR303` | Public classes in `battery/tools/schemas.py` must inherit from `DomainModel` (or a subclass) and include a docstring for JSON schema descriptions. |
+| `BR304` | Public tool handlers in `battery/tools/handlers.py` must use their typed `request` parameter. |
 
 A DCR handler can accept `request: DCRRequest` with a keyword-only `repo: BatteryRepository` and return `DCRResult`. Inside the handler, resolve the data and call a scientific function with the selected measurements and method specification.
 

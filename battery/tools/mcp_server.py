@@ -1,13 +1,11 @@
 """MCP transport adapter exposing registered scientific tools over Model Context Protocol."""
 
 import argparse
-import inspect
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Protocol as Interface
 
 from pydantic import JsonValue
-from pydantic_core import PydanticUndefined
 
 from battery.data.adapters.parquet import LocalArtifactStore, LocalParquetRepository
 from battery.data.repository import ArtifactStore, BatteryRepository
@@ -17,7 +15,7 @@ from battery.tools.schemas import ToolResult
 
 
 def list_mcp_tools(registry: ToolRegistry) -> tuple[dict[str, JsonValue], ...]:
-    """Export MCP-compatible tool definitions with JSON schemas from the registry."""
+    """Export MCP-compatible tool definitions with JSON schemas and capability metadata."""
     definitions: list[dict[str, JsonValue]] = []
     for capability in registry.list_capabilities():
         tool = registry.get(capability.name, capability.version)
@@ -28,6 +26,7 @@ def list_mcp_tools(registry: ToolRegistry) -> tuple[dict[str, JsonValue], ...]:
                 "description": capability.description,
                 "inputSchema": tool.request_type.model_json_schema(),
                 "outputSchema": tool.result_type.model_json_schema(),
+                "meta": capability.model_dump(mode="json"),
             }
         )
     return tuple(definitions)
@@ -60,30 +59,8 @@ def _resolve_tool(
     return registry.get(matches[0].name, matches[0].version)
 
 
-def _make_fastmcp_handler(tool: RegisteredTool) -> Callable[..., ToolResult]:
-    """Build a flat-signature callable aligned with tool.request_type and tool.result_type."""
-    parameters: list[inspect.Parameter] = []
-    annotations: dict[str, object] = {}
-
-    for field_name, field_info in tool.request_type.model_fields.items():
-        if field_info.default is not PydanticUndefined:
-            default: object = field_info.default
-        elif field_info.default_factory is not None:
-            default = field_info.default_factory()  # type: ignore[call-arg]
-        else:
-            default = inspect.Parameter.empty
-
-        parameters.append(
-            inspect.Parameter(
-                name=field_name,
-                kind=inspect.Parameter.KEYWORD_ONLY,
-                default=default,
-                annotation=field_info.annotation,
-            )
-        )
-        annotations[field_name] = field_info.annotation
-
-    annotations["return"] = tool.result_type
+def _make_mcp_tool_handler(tool: RegisteredTool) -> Callable[..., ToolResult]:
+    """Build a keyword-argument callable validated against tool.request_type."""
 
     def _invoke(**kwargs: object) -> ToolResult:
         request = tool.request_type.model_validate(kwargs)
@@ -91,16 +68,25 @@ def _make_fastmcp_handler(tool: RegisteredTool) -> Callable[..., ToolResult]:
 
     _invoke.__name__ = tool.capability.name
     _invoke.__doc__ = tool.capability.description
-    _invoke.__annotations__ = annotations
-    _invoke.__signature__ = inspect.Signature(  # type: ignore[attr-defined]
-        parameters=parameters,
-        return_annotation=tool.result_type,
-    )
     return _invoke
 
 
 class _RunnableServer(Interface):
     def run(self) -> None: ...
+
+
+_SERVER_INSTRUCTIONS = (
+    "Scientific battery analysis server. Workflow: "
+    "(1) Call list_datasets (with {} or catalog metadata filters) to discover available "
+    "dataset_id, cell_id, design_id, test_run_id, modality, origin, and protocol_family values. "
+    "(2) Check each analysis tool's capability metadata (accepted_modalities, required_columns, "
+    "scientific_requirements) to ensure the selected datasets are applicable. "
+    "(3) Invoke analyze_dcr with discovered IDs under selection (use dataset_ids to target "
+    "specific datasets, or cell_ids/design_ids/protocol_family for cohort queries; omit "
+    "group_by=['cell'] for archival runs where cell_id is null). "
+    "Conventions: stored cycling current is charging-positive (A), time in seconds (s), "
+    "voltage in volts (V), temperature in Celsius (C), and resistance in ohms."
+)
 
 
 def create_mcp_server(
@@ -111,7 +97,7 @@ def create_mcp_server(
     code_revision: str = "0.1.0",
     name: str = "battery-research",
 ) -> _RunnableServer:
-    """Create a FastMCP server exposing every tool registered in the given or default registry."""
+    """Create an MCPServer exposing every tool with strict request validation and metadata."""
     if registry is None:
         if repo is None:
             raise ValueError("either registry or repo must be provided")
@@ -122,22 +108,43 @@ def create_mcp_server(
         )
 
     try:
-        from mcp.server.fastmcp import FastMCP
+        from mcp.server.mcpserver import MCPServer
+        from mcp.server.mcpserver.tools import Tool
+        from mcp.server.mcpserver.utilities.func_metadata import ArgModelBase, FuncMetadata
     except ImportError as error:
         raise ImportError(
-            "The optional 'mcp' package is required to run the MCP server. "
+            "The optional 'mcp' package (>=2.0) is required to run the MCP server. "
             "Install it with: python -m pip install -e '.[mcp]'"
         ) from error
 
-    server = FastMCP(name)
+    mcp_tools = []
     for capability in registry.list_capabilities():
         tool = registry.get(capability.name, capability.version)
-        server.add_tool(
-            _make_fastmcp_handler(tool),
-            name=capability.name,
-            description=capability.description,
+        strict_arg_model = type(
+            f"{capability.name}Arguments",
+            (tool.request_type, ArgModelBase),
+            {
+                "__doc__": tool.request_type.__doc__,
+                "model_config": tool.request_type.model_config,
+            },
         )
-    return server
+        fn_metadata = FuncMetadata(
+            arg_model=strict_arg_model,
+            output_model=tool.result_type,
+        )
+        mcp_tools.append(
+            Tool(
+                fn=_make_mcp_tool_handler(tool),
+                name=capability.name,
+                description=capability.description,
+                parameters=strict_arg_model.model_json_schema(by_alias=True),
+                fn_metadata=fn_metadata,
+                is_async=False,
+                meta=capability.model_dump(mode="json"),
+            )
+        )
+
+    return MCPServer(name, instructions=_SERVER_INSTRUCTIONS, tools=mcp_tools)
 
 
 def main() -> None:

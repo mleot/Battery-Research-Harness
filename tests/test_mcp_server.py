@@ -1,6 +1,5 @@
-"""Tests for MCP tool schema export, JSON dispatch, discovery tool, and FastMCP server wiring."""
+"""Tests for MCP tool schema export, JSON dispatch, discovery tool, and MCPServer wiring."""
 
-import inspect
 import sys
 import unittest
 from pathlib import Path
@@ -8,7 +7,7 @@ from tempfile import TemporaryDirectory
 from types import ModuleType
 from unittest.mock import patch
 
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from battery.data.adapters.parquet import LocalArtifactStore, LocalParquetRepository
 from battery.tools.mcp_server import (
@@ -19,7 +18,6 @@ from battery.tools.mcp_server import (
 from battery.tools.runtime import build_default_registry
 from battery.tools.schemas import (
     DatasetCatalogResult,
-    DCRRequest,
     DCRResult,
 )
 from examples.synthetic_cycling import write_synthetic_dataset
@@ -41,6 +39,15 @@ class MCPServerTests(unittest.TestCase):
             for tool_def in tools:
                 self.assertIn("inputSchema", tool_def)
                 self.assertIn("outputSchema", tool_def)
+                self.assertIn("meta", tool_def)
+            dcr_meta = tools[1]["meta"]
+            assert isinstance(dcr_meta, dict)
+            self.assertEqual(dcr_meta["accepted_modalities"], ["cycling"])
+            self.assertEqual(
+                dcr_meta["required_columns"],
+                ["test_time_second", "voltage_volt", "current_ampere"],
+            )
+            self.assertGreaterEqual(len(dcr_meta["scientific_requirements"]), 3)
 
             catalog_raw = call_mcp_tool(registry, "list_datasets", {})
             catalog = DatasetCatalogResult.model_validate(catalog_raw)
@@ -98,48 +105,92 @@ class MCPServerTests(unittest.TestCase):
             with self.assertRaises(KeyError):
                 call_mcp_tool(registry, "nonexistent_tool", {})
 
-    def test_create_mcp_server_registers_all_registry_tools_with_flat_signatures(self) -> None:
+    def test_create_mcp_server_registers_strict_tools_with_capability_metadata(self) -> None:
         with TemporaryDirectory() as tmp:
             root = Path(tmp) / "pulse"
             write_synthetic_dataset(root)
             repo = LocalParquetRepository(root)
 
-            registered: dict[str, tuple[object, str]] = {}
+            class _FakeArgModelBase(BaseModel):
+                pass
 
-            class _FakeFastMCP:
-                def __init__(self, name: str) -> None:
+            class _FakeFuncMetadata:
+                def __init__(self, *, arg_model: type[BaseModel], output_model: object) -> None:
+                    self.arg_model = arg_model
+                    self.output_model = output_model
+
+            class _FakeTool:
+                def __init__(
+                    self,
+                    *,
+                    fn: object,
+                    name: str,
+                    description: str,
+                    parameters: dict[str, object],
+                    fn_metadata: _FakeFuncMetadata,
+                    is_async: bool,
+                    meta: dict[str, object],
+                ) -> None:
+                    self.fn = fn
                     self.name = name
+                    self.description = description
+                    self.parameters = parameters
+                    self.fn_metadata = fn_metadata
+                    self.is_async = is_async
+                    self.meta = meta
 
-                def add_tool(self, fn: object, *, name: str, description: str) -> None:
-                    registered[name] = (fn, description)
+            class _FakeMCPServer:
+                def __init__(
+                    self,
+                    name: str,
+                    *,
+                    instructions: str | None = None,
+                    tools: list[_FakeTool],
+                ) -> None:
+                    self.name = name
+                    self.instructions = instructions
+                    self.tools = {tool.name: tool for tool in tools}
 
                 def run(self) -> None:
                     return None
 
             fake_mcp = ModuleType("mcp")
             fake_server = ModuleType("mcp.server")
-            fake_fastmcp = ModuleType("mcp.server.fastmcp")
-            fake_fastmcp.FastMCP = _FakeFastMCP  # type: ignore[attr-defined]
+            fake_mcpserver = ModuleType("mcp.server.mcpserver")
+            fake_mcpserver.MCPServer = _FakeMCPServer  # type: ignore[attr-defined]
+            fake_tools = ModuleType("mcp.server.mcpserver.tools")
+            fake_tools.Tool = _FakeTool  # type: ignore[attr-defined]
+            fake_utilities = ModuleType("mcp.server.mcpserver.utilities")
+            fake_func_metadata = ModuleType("mcp.server.mcpserver.utilities.func_metadata")
+            fake_func_metadata.ArgModelBase = _FakeArgModelBase  # type: ignore[attr-defined]
+            fake_func_metadata.FuncMetadata = _FakeFuncMetadata  # type: ignore[attr-defined]
 
             with patch.dict(
                 sys.modules,
                 {
                     "mcp": fake_mcp,
                     "mcp.server": fake_server,
-                    "mcp.server.fastmcp": fake_fastmcp,
+                    "mcp.server.mcpserver": fake_mcpserver,
+                    "mcp.server.mcpserver.tools": fake_tools,
+                    "mcp.server.mcpserver.utilities": fake_utilities,
+                    "mcp.server.mcpserver.utilities.func_metadata": fake_func_metadata,
                 },
             ):
                 server = create_mcp_server(repo=repo, name="test-battery")
                 self.assertEqual(server.name, "test-battery")  # type: ignore[attr-defined]
-                self.assertEqual(set(registered.keys()), {"list_datasets", "analyze_dcr"})
+                self.assertTrue(server.instructions)  # type: ignore[attr-defined]
+                registered_tools: dict[str, _FakeTool] = server.tools  # type: ignore[attr-defined]
+                self.assertEqual(set(registered_tools.keys()), {"list_datasets", "analyze_dcr"})
 
-                dcr_fn, _ = registered["analyze_dcr"]
-                assert callable(dcr_fn)
-                sig = inspect.signature(dcr_fn)
-                self.assertEqual(list(sig.parameters.keys()), list(DCRRequest.model_fields.keys()))
-                self.assertIs(sig.return_annotation, DCRResult)
+                dcr_tool = registered_tools["analyze_dcr"]
+                self.assertFalse(dcr_tool.parameters.get("additionalProperties", True))
+                self.assertEqual(dcr_tool.meta["accepted_modalities"], ["cycling"])
+                self.assertIs(dcr_tool.fn_metadata.output_model, DCRResult)
+                with self.assertRaises(ValidationError):
+                    dcr_tool.fn_metadata.arg_model.model_validate({"measurement_times_s": [10.0]})
 
-                result = dcr_fn(method={"measurement_times_s": [10.0]}, group_by=["cell"])
+                assert callable(dcr_tool.fn)
+                result = dcr_tool.fn(method={"measurement_times_s": [10.0]}, group_by=["cell"])
                 self.assertIsInstance(result, DCRResult)
                 assert isinstance(result, DCRResult)
                 self.assertEqual(result.status, "success")
@@ -156,7 +207,14 @@ class MCPServerTests(unittest.TestCase):
             with (
                 patch.dict(
                     sys.modules,
-                    {"mcp": None, "mcp.server": None, "mcp.server.fastmcp": None},
+                    {
+                        "mcp": None,
+                        "mcp.server": None,
+                        "mcp.server.mcpserver": None,
+                        "mcp.server.mcpserver.tools": None,
+                        "mcp.server.mcpserver.utilities": None,
+                        "mcp.server.mcpserver.utilities.func_metadata": None,
+                    },
                 ),
                 self.assertRaisesRegex(ImportError, r"\.\[mcp\]"),
             ):
