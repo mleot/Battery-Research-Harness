@@ -14,6 +14,7 @@ import polars as pl
 import pydantic
 
 from battery.data.repository import ArtifactStore, BatteryRepository
+from battery.data.validation import validate_cycling_data
 from battery.domain.cell import Cell, CellDesign
 from battery.domain.dataset import DatasetRef
 from battery.domain.diagnostics import AnalysisWarning
@@ -248,21 +249,20 @@ def _build_summaries(
             entries = buckets.get((group_values, elapsed_s), [])
             if not entries:
                 continue
-            measurements = [entry for entry in entries if isinstance(entry.outcome, DCRMeasurement)]
-            excluded_count = len(entries) - len(measurements)
-            resistances = [
-                entry.outcome.estimate.resistance_ohm
-                for entry in measurements
+            valid = [
+                (entry.cell_key, entry.outcome.estimate.resistance_ohm)
+                for entry in entries
                 if isinstance(entry.outcome, DCRMeasurement)
+                and entry.outcome.estimate.quality == "valid"
             ]
-            cells_analyzed = len({entry.cell_key for entry in measurements})
+            resistances = [resistance for _, resistance in valid]
             summaries.append(
                 DCRSummary(
                     measurement_time_s=elapsed_s,
                     group_values=group_values,
-                    cells_analyzed=cells_analyzed,
-                    pulses_analyzed=len(measurements),
-                    pulses_excluded=excluded_count,
+                    cells_analyzed=len({cell_key for cell_key, _ in valid}),
+                    pulses_analyzed=len(valid),
+                    pulses_excluded=len(entries) - len(valid),
                     median_resistance_ohm=median(resistances) if resistances else None,
                 )
             )
@@ -311,6 +311,33 @@ def _filter_diagnostics(
     if include_diagnostics:
         return tuple(diagnostics)
     return tuple(d for d in diagnostics if d.severity == "error")
+
+
+def _load_dcr_samples(
+    dataset: DatasetRef, repo: BatteryRepository
+) -> pl.DataFrame | AnalysisWarning:
+    try:
+        samples = repo.scan(dataset).collect()
+        row_count = validate_cycling_data(samples.lazy())
+        if row_count != dataset.storage.row_count:
+            raise ValueError(
+                f"catalog row count {dataset.storage.row_count} does not match {row_count} samples"
+            )
+    except (OSError, pl.exceptions.PolarsError) as error:
+        return AnalysisWarning(
+            code="dataset_unreadable",
+            severity="error",
+            message=f"Could not read {dataset.dataset_id} revision {dataset.revision}: {error}",
+            affected_ids=(dataset.dataset_id,),
+        )
+    except ValueError as error:
+        return AnalysisWarning(
+            code="invalid_cycling_data",
+            severity="error",
+            message=f"{dataset.dataset_id} revision {dataset.revision} failed cycling checks: {error}",
+            affected_ids=(dataset.dataset_id,),
+        )
+    return samples
 
 
 def analyze_dcr(
@@ -364,7 +391,11 @@ def analyze_dcr(
     had_dataset_gap = any(d.code == "unsupported_modality" for d in diagnostics)
 
     for ctx in selected_contexts:
-        samples = repo.scan(ctx.dataset).collect()
+        samples = _load_dcr_samples(ctx.dataset, repo)
+        if isinstance(samples, AnalysisWarning):
+            diagnostics.append(samples)
+            had_dataset_gap = True
+            continue
         pulses = detect_pulses(samples, dataset=ctx.dataset, spec=request.segmentation)
         if not pulses:
             had_dataset_gap = True
@@ -474,14 +505,22 @@ def analyze_dcr(
 
     summaries = _build_summaries(grouped_outcomes, request.method.measurement_times_s)
 
-    total_analyzed = len(persisted_rows)
-    total_excluded = sum(
-        1 for entry in grouped_outcomes if isinstance(entry.outcome, DCRUnavailable)
-    )
     status: DCRResultStatus
-    if total_analyzed == 0:
+    if not any(summary.pulses_analyzed for summary in summaries):
         status = "not_applicable"
-    elif total_excluded > 0 or had_dataset_gap:
+        if (
+            persisted_rows
+            and not request.include_diagnostics
+            and not any(diagnostic.severity == "error" for diagnostic in diagnostics)
+        ):
+            diagnostics.append(
+                AnalysisWarning(
+                    code="no_valid_estimates",
+                    severity="error",
+                    message="Every computed resistance estimate is suspect.",
+                )
+            )
+    elif had_dataset_gap or any(summary.pulses_excluded for summary in summaries):
         status = "partial"
     else:
         status = "success"
