@@ -11,7 +11,7 @@ from urllib.parse import quote
 from battery.data.adapters.bdf import scan_bdf_cycling
 from battery.data.adapters.parquet import LocalParquetRepository, ParquetCatalog
 from battery.data.validation import CYCLING_SCHEMA_VERSION, validate_cycling_data
-from battery.domain.dataset import DatasetRef
+from battery.domain.dataset import DatasetRef, DatasetSource, DatasetStorage
 from battery.domain.protocol import Protocol, ProtocolFamily, TestRun
 
 RELEASE_DOI = "10.5281/zenodo.22230066"
@@ -163,13 +163,17 @@ def write_bda_starter(
                 revision=1,
                 modality="cycling",
                 origin="experimental",
-                test_run_id=run.run_id,
-                protocol_id=protocol.protocol_id,
-                protocol_revision=protocol.revision,
-                storage_uri=parquet.relative_to(root).as_posix(),
-                content_sha256=_sha256(parquet),
-                schema_version=CYCLING_SCHEMA_VERSION,
-                row_count=row_count,
+                source=DatasetSource(
+                    test_run_id=run.run_id,
+                    protocol_id=protocol.protocol_id,
+                    protocol_revision=protocol.revision,
+                ),
+                storage=DatasetStorage(
+                    uri=parquet.relative_to(root).as_posix(),
+                    content_sha256=_sha256(parquet),
+                    schema_version=CYCLING_SCHEMA_VERSION,
+                    row_count=row_count,
+                ),
             )
             datasets.append(dataset)
             provenance.append(
@@ -183,7 +187,7 @@ def write_bda_starter(
                     "source_url": source_url,
                     "source_sha256": source_digest,
                     "source_notes": record["notes"],
-                    "output_sha256": dataset.content_sha256,
+                    "output_sha256": dataset.storage.content_sha256,
                     "normalization": "Stored as Parquet with canonical cycling dtypes.",
                 }
             )
@@ -220,7 +224,9 @@ def main() -> None:
     args = parser.parse_args()
     catalog = write_bda_starter(args.release, args.destination, include_full_release=args.all)
     for dataset in catalog.datasets:
-        print(f"{dataset.dataset_id} revision {dataset.revision}: {dataset.row_count:,} rows")
+        print(
+            f"{dataset.dataset_id} revision {dataset.revision}: {dataset.storage.row_count:,} rows"
+        )
 
 
 if __name__ == "__main__":

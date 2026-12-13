@@ -1,0 +1,333 @@
+"""Tests for DCR tool contracts, repository selection filters, registry, and analyze_dcr handler."""
+
+import unittest
+from pathlib import Path
+from statistics import median
+from tempfile import TemporaryDirectory
+
+import polars as pl
+from pydantic import ValidationError
+
+from battery.data.adapters.parquet import (
+    LocalArtifactStore,
+    LocalParquetRepository,
+    ParquetCatalog,
+)
+from battery.science.resistance import DCRSpec
+from battery.science.segmentation import SegmentationSpec
+from battery.tools.capabilities import DCR_TOOL_CAPABILITY
+from battery.tools.handlers import analyze_dcr
+from battery.tools.registry import RegisteredTool, ToolRegistry
+from battery.tools.schemas import (
+    CycleRange,
+    DatasetSelection,
+    DCRGroupValue,
+    DCRRequest,
+    DCRResult,
+    NumericRange,
+)
+from examples.synthetic_cycling import write_synthetic_dataset
+from examples.synthetic_database import write_synthetic_database
+
+
+class ToolContractTests(unittest.TestCase):
+    def test_ranges_and_group_value_validation(self) -> None:
+        self.assertEqual(NumericRange(minimum=20.0, maximum=30.0).minimum, 20.0)
+        with self.assertRaises(ValidationError):
+            NumericRange(minimum=30.0, maximum=20.0)
+
+        self.assertEqual(CycleRange(minimum=1, maximum=5).maximum, 5)
+        with self.assertRaises(ValidationError):
+            CycleRange(minimum=5, maximum=1)
+        with self.assertRaises(ValidationError):
+            CycleRange(minimum=1.5, maximum=2)  # type: ignore[arg-type]
+
+        self.assertEqual(DCRGroupValue(key="cycle", value=3).value, 3)
+        self.assertEqual(DCRGroupValue(key="cell", value="cell-1").value, "cell-1")
+        with self.assertRaises(ValidationError):
+            DCRGroupValue(key="cycle", value="3")
+        with self.assertRaises(ValidationError):
+            DCRGroupValue(key="cell", value=1)
+        with self.assertRaises(ValidationError):
+            DCRGroupValue(key="cycle", value=True)
+
+        with self.assertRaises(ValidationError):
+            DCRRequest(group_by=("cell", "cell"))
+
+    def test_registry_registers_retrieves_and_rejects_duplicates(self) -> None:
+        registry = ToolRegistry()
+        tool = RegisteredTool(
+            capability=DCR_TOOL_CAPABILITY,
+            request_type=DCRRequest,
+            result_type=DCRResult,
+            handler=lambda req: req,
+        )
+        registry.register(tool)
+        self.assertEqual(registry.get("analyze_dcr", "1.0"), tool)
+        self.assertEqual(registry.list_capabilities(), (DCR_TOOL_CAPABILITY,))
+
+        with self.assertRaises(ValueError):
+            registry.register(tool)
+        with self.assertRaises(KeyError):
+            registry.get("analyze_dcr", "2.0")
+
+
+class AnalyzeDCRHandlerTests(unittest.TestCase):
+    def test_single_synthetic_pulse_end_to_end_with_artifact_and_provenance(self) -> None:
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp) / "pulse"
+            artifacts_dir = Path(tmp) / "artifacts"
+            dataset = write_synthetic_dataset(root)
+            repo = LocalParquetRepository(root)
+            store = LocalArtifactStore(artifacts_dir)
+
+            request = DCRRequest(
+                method=DCRSpec(measurement_times_s=(0.1, 1.0, 10.0)),
+                group_by=("cell", "cycle"),
+            )
+            result = analyze_dcr(request, repo=repo, artifact_store=store)
+
+            self.assertEqual(result.status, "success")
+            self.assertEqual(len(result.summaries), 3)
+            self.assertEqual(result.diagnostics, ())
+            self.assertEqual(result.provenance.tool_name, "analyze_dcr")
+            self.assertEqual(result.provenance.tool_version, "1.0")
+            self.assertEqual(result.provenance.input_datasets, (dataset,))
+
+            ten_s = result.summaries[2]
+            self.assertEqual(ten_s.measurement_time_s, 10.0)
+            self.assertEqual(ten_s.cells_analyzed, 1)
+            self.assertEqual(ten_s.pulses_analyzed, 1)
+            self.assertEqual(ten_s.pulses_excluded, 0)
+            assert ten_s.median_resistance_ohm is not None
+            self.assertAlmostEqual(ten_s.median_resistance_ohm, 0.044787, places=5)
+            self.assertEqual(
+                ten_s.group_values,
+                (
+                    DCRGroupValue(key="cell", value="synthetic-cell"),
+                    DCRGroupValue(key="cycle", value=1),
+                ),
+            )
+
+            self.assertEqual(len(result.artifacts), 1)
+            artifact = result.artifacts[0]
+            self.assertEqual(artifact.schema_version, "dcr_measurements.v1")
+            persisted = pl.read_parquet(artifacts_dir / artifact.uri)
+            self.assertEqual(persisted.height, 3)
+            self.assertIn("resistance_ohm", persisted.columns)
+
+            # Changing method settings updates resolved_config_sha256
+            alt_result = analyze_dcr(
+                DCRRequest(method=DCRSpec(measurement_times_s=(5.0,))),
+                repo=repo,
+            )
+            self.assertNotEqual(
+                result.provenance.resolved_config_sha256,
+                alt_result.provenance.resolved_config_sha256,
+            )
+
+    def test_multi_cell_benchmark_grouping_and_repository_filters(self) -> None:
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp) / "db"
+            write_synthetic_database(root, cells_per_design=2, aging_cycles=2)
+            repo = LocalParquetRepository(root)
+
+            # Verify new repository filters
+            design1_cells = repo.list_cells(design_id="suite-design-1")
+            self.assertEqual(len(design1_cells), 2)
+            design1_hppc = repo.list_datasets(
+                design_id="suite-design-1",
+                protocol_family="hppc",
+                origin="simulated",
+            )
+            self.assertEqual(len(design1_hppc), 2)
+
+            request = DCRRequest(
+                selection=DatasetSelection(protocol_family="hppc", origin="simulated"),
+                method=DCRSpec(measurement_times_s=(0.1, 1.0, 10.0)),
+                group_by=("design",),
+            )
+            result = analyze_dcr(request, repo=repo)
+            self.assertEqual(result.status, "success")
+            self.assertEqual(len(result.summaries), 9)  # 3 designs * 3 times
+
+            expected_df = pl.read_csv(root / "expected.csv")
+            for summary in result.summaries:
+                design_id = summary.group_values[0].value
+                assert isinstance(design_id, str)
+                cell_ids = {c.cell_id for c in repo.list_cells(design_id=design_id)}
+                dataset_ids = {
+                    d.dataset_id
+                    for d in repo.list_datasets(design_id=design_id, protocol_family="hppc")
+                }
+                ref_values = (
+                    expected_df.filter(
+                        pl.col("dataset_id").is_in(list(dataset_ids))
+                        & (pl.col("metric") == "dcr")
+                        & (pl.col("measurement_time_s") == summary.measurement_time_s)
+                    )
+                    .get_column("value")
+                    .to_list()
+                )
+                self.assertEqual(summary.cells_analyzed, len(cell_ids))
+                self.assertEqual(summary.pulses_analyzed, len(cell_ids))
+                self.assertEqual(summary.pulses_excluded, 0)
+                assert summary.median_resistance_ohm is not None
+                self.assertAlmostEqual(summary.median_resistance_ohm, median(ref_values), places=5)
+
+    def test_truncated_pulse_partial_status_and_mixed_modality_warning(self) -> None:
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp) / "db"
+            write_synthetic_database(root, cells_per_design=1, aging_cycles=2)
+            repo = LocalParquetRepository(root)
+
+            # Selecting all protocols for one cell includes EIS (unsupported_modality)
+            # and requesting 20 s exceeds the 15 s HPPC pulse (truncated_pulse)
+            request = DCRRequest(
+                selection=DatasetSelection(cell_ids=("suite-cell-1-01",)),
+                method=DCRSpec(measurement_times_s=(1.0, 20.0)),
+                group_by=("cell",),
+            )
+            result = analyze_dcr(request, repo=repo)
+            self.assertEqual(result.status, "partial")
+            codes = {d.code for d in result.diagnostics}
+            self.assertIn("unsupported_modality", codes)
+            self.assertIn("truncated_pulse", codes)
+
+            by_time = {s.measurement_time_s: s for s in result.summaries}
+            self.assertGreater(by_time[1.0].pulses_analyzed, 0)
+            self.assertGreater(by_time[20.0].pulses_excluded, 0)
+
+    def test_empty_selection_returns_not_applicable_without_writing_artifacts(self) -> None:
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp) / "pulse"
+            artifacts_dir = Path(tmp) / "artifacts"
+            write_synthetic_dataset(root)
+            repo = LocalParquetRepository(root)
+            store = LocalArtifactStore(artifacts_dir)
+
+            request = DCRRequest(
+                selection=DatasetSelection(origin="experimental"),
+                include_diagnostics=False,
+            )
+            result = analyze_dcr(request, repo=repo, artifact_store=store)
+            self.assertEqual(result.status, "not_applicable")
+            self.assertEqual(result.summaries, ())
+            self.assertEqual(result.artifacts, ())
+            self.assertEqual(list(artifacts_dir.iterdir()), [])
+            # Essential error diagnostic remains visible even when include_diagnostics=False
+            self.assertEqual([d.code for d in result.diagnostics], ["no_matching_datasets"])
+
+    def test_registry_invocation_round_trip(self) -> None:
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp) / "pulse"
+            write_synthetic_dataset(root)
+            repo = LocalParquetRepository(root)
+
+            registry = ToolRegistry()
+            registry.register(
+                RegisteredTool(
+                    capability=DCR_TOOL_CAPABILITY,
+                    request_type=DCRRequest,
+                    result_type=DCRResult,
+                    handler=lambda req: analyze_dcr(req, repo=repo),
+                )
+            )
+            registered = registry.get("analyze_dcr", "1.0")
+            result = registered.handler(DCRRequest())
+            self.assertIsInstance(result, DCRResult)
+            self.assertEqual(result.status, "success")
+
+    def test_cycle_temperature_no_pulse_and_area_normalization_branches(self) -> None:
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp) / "pulse"
+            artifacts_dir = Path(tmp) / "artifacts"
+            write_synthetic_dataset(root)
+            repo = LocalParquetRepository(root)
+            store = LocalArtifactStore(artifacts_dir)
+
+            # Out-of-range cycle_range excludes the cycle-1 pulse
+            out_cycle = analyze_dcr(
+                DCRRequest(
+                    selection=DatasetSelection(cycle_range=CycleRange(minimum=2, maximum=5))
+                ),
+                repo=repo,
+            )
+            self.assertEqual(out_cycle.status, "not_applicable")
+
+            # Out-of-range temperature_range_c excludes the 25 C pulse; in-range succeeds
+            out_temp = analyze_dcr(
+                DCRRequest(
+                    selection=DatasetSelection(
+                        temperature_range_c=NumericRange(minimum=30.0, maximum=40.0)
+                    )
+                ),
+                repo=repo,
+            )
+            self.assertEqual(out_temp.status, "not_applicable")
+            in_temp = analyze_dcr(
+                DCRRequest(
+                    selection=DatasetSelection(
+                        temperature_range_c=NumericRange(minimum=20.0, maximum=30.0)
+                    )
+                ),
+                repo=repo,
+            )
+            self.assertEqual(in_temp.status, "success")
+
+            # Segmentation minimum_duration_s above 15 s emits no_pulses_detected
+            no_pulse = analyze_dcr(
+                DCRRequest(segmentation=SegmentationSpec(minimum_duration_s=30.0)),
+                repo=repo,
+            )
+            self.assertEqual(no_pulse.status, "not_applicable")
+            self.assertIn("no_pulses_detected", {d.code for d in no_pulse.diagnostics})
+
+            # normalize_by_area without active_area_cm2 reports missing_active_area
+            missing_area = analyze_dcr(
+                DCRRequest(method=DCRSpec(measurement_times_s=(10.0,), normalize_by_area=True)),
+                repo=repo,
+            )
+            self.assertEqual(missing_area.status, "not_applicable")
+            self.assertIn("missing_active_area", {d.code for d in missing_area.diagnostics})
+
+            # Adding positive_electrode.active_area_cm2 enables ASR in persisted artifact
+            catalog_path = root / "catalog.json"
+            catalog = ParquetCatalog.model_validate_json(catalog_path.read_bytes())
+            design = catalog.designs[0]
+            updated_design = design.model_copy(
+                update={
+                    "positive_electrode": design.positive_electrode.model_copy(
+                        update={"active_area_cm2": 20.0}
+                    )
+                }
+            )
+            catalog_path.write_text(
+                catalog.model_copy(update={"designs": (updated_design,)}).model_dump_json(),
+                encoding="utf-8",
+            )
+            repo_with_area = LocalParquetRepository(root)
+            with_area = analyze_dcr(
+                DCRRequest(method=DCRSpec(measurement_times_s=(10.0,), normalize_by_area=True)),
+                repo=repo_with_area,
+                artifact_store=store,
+            )
+            self.assertEqual(with_area.status, "success")
+            persisted = pl.read_parquet(artifacts_dir / with_area.artifacts[0].uri)
+            asr = persisted["area_specific_resistance_ohm_cm2"][0]
+            self.assertAlmostEqual(asr, 0.044787 * 20.0, places=4)
+
+    def test_local_artifact_store_rejects_path_traversal(self) -> None:
+        with TemporaryDirectory() as tmp:
+            store = LocalArtifactStore(Path(tmp) / "artifacts")
+            for bad_id in ("../escape", "sub/dir", "..", "."):
+                with self.subTest(bad_id=bad_id), self.assertRaises(ValueError):
+                    store.write_bytes(
+                        artifact_id=bad_id,
+                        media_type="application/json",
+                        data=b"{}",
+                    )
+
+
+if __name__ == "__main__":
+    unittest.main()

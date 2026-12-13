@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="410" viewBox="0 0 940 410" role="img" aria-label="DCR v1 synthetic pulse verification plots">
+<style>
+  text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; fill: #1f2937; }
+  .title { font-size: 15px; font-weight: 600; }
+  .panel-title { font-size: 13px; font-weight: 600; }
+  .axis-label { font-size: 11px; fill: #4b5563; }
+  .tick { font-size: 10px; fill: #6b7280; }
+  .annot { font-size: 10px; font-weight: 500; }
+  .grid { stroke: #e5e7eb; stroke-width: 1; }
+  .axis { stroke: #9ca3af; stroke-width: 1.2; }
+</style>
+<rect width="940" height="410" fill="#ffffff" rx="8"/>
+<text x="24" y="30" class="title">DCR v1 Evidence — Synthetic Single-RC Pulse (R0 = 12 mΩ, R1 = 34 mΩ, τ = 3.0 s, ±1.5 A)</text>
+<text x="68" y="58" class="panel-title">1. Discharge Pulse Trace &amp; Evaluation Windows</text>
+<rect x="82.50" y="72.00" width="29.00" height="258.00" fill="#dcfce7" opacity="0.85"/>
+<line x1="68.0" y1="301.33" x2="445.0" y2="301.33" class="grid"/>
+<text x="60.0" y="304.33" text-anchor="end" class="tick">3.68</text>
+<line x1="68.0" y1="244.00" x2="445.0" y2="244.00" class="grid"/>
+<text x="60.0" y="247.00" text-anchor="end" class="tick">3.70</text>
+<line x1="68.0" y1="186.67" x2="445.0" y2="186.67" class="grid"/>
+<text x="60.0" y="189.67" text-anchor="end" class="tick">3.72</text>
+<line x1="68.0" y1="129.33" x2="445.0" y2="129.33" class="grid"/>
+<text x="60.0" y="132.33" text-anchor="end" class="tick">3.74</text>
+<line x1="68.0" y1="72.00" x2="445.0" y2="72.00" class="grid"/>
+<text x="60.0" y="75.00" text-anchor="end" class="tick">3.76</text>
+<line x1="82.50" y1="72.0" x2="82.50" y2="330.0" class="grid"/>
+<text x="82.50" y="346.0" text-anchor="middle" class="tick">4</text>
+<line x1="140.50" y1="72.0" x2="140.50" y2="330.0" class="grid"/>
+<text x="140.50" y="346.0" text-anchor="middle" class="tick">6</text>
+<line x1="198.50" y1="72.0" x2="198.50" y2="330.0" class="grid"/>
+<text x="198.50" y="346.0" text-anchor="middle" class="tick">8</text>
+<line x1="256.50" y1="72.0" x2="256.50" y2="330.0" class="grid"/>
+<text x="256.50" y="346.0" text-anchor="middle" class="tick">10</text>
+<line x1="314.50" y1="72.0" x2="314.50" y2="330.0" class="grid"/>
+<text x="314.50" y="346.0" text-anchor="middle" class="tick">12</text>
+<line x1="372.50" y1="72.0" x2="372.50" y2="330.0" class="grid"/>
+<text x="372.50" y="346.0" text-anchor="middle" class="tick">14</text>
+<line x1="430.50" y1="72.0" x2="430.50" y2="330.0" class="grid"/>
+<text x="430.50" y="346.0" text-anchor="middle" class="tick">16</text>
+<line x1="68.0" y1="330.0" x2="445.0" y2="330.0" class="axis"/>
+<line x1="68.0" y1="72.0" x2="68.0" y2="330.0" class="axis"/>
+<line x1="111.50" y1="72.0" x2="111.50" y2="330.0" stroke="#16a34a" stroke-width="1.3" stroke-dasharray="4,3"/>
+<line x1="343.50" y1="72.0" x2="343.50" y2="330.0" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="4,3"/>
+<polyline fill="none" stroke="#1d4ed8" stroke-width="2" points="68.00,100.67 70.90,100.67 73.80,100.67 76.70,100.67 79.60,100.67 82.50,100.67 85.40,100.67 88.30,100.67 91.20,100.67 94.10,100.67 97.00,100.67 99.90,100.67 102.80,100.67 105.70,100.67 108.60,100.67 111.50,152.27 114.40,157.06 117.30,161.70 120.20,166.18 123.10,170.52 126.00,174.71 128.90,178.77 131.80,182.69 134.70,186.49 137.60,190.16 140.50,193.71 143.40,197.14 146.30,200.47 149.20,203.68 152.10,206.79 155.00,209.79 157.90,212.70 160.80,215.51 163.70,218.23 166.60,220.86 169.50,223.41 172.40,225.87 175.30,228.25 178.20,230.55 181.10,232.77 184.00,234.93 186.90,237.01 189.80,239.03 192.70,240.97 195.60,242.86 198.50,244.68 201.40,246.45 204.30,248.15 207.20,249.80 210.10,251.40 213.00,252.94 215.90,254.43 218.80,255.88 221.70,257.27 224.60,258.62 227.50,259.93 230.40,261.19 233.30,262.41 236.20,263.60 239.10,264.74 242.00,265.85 244.90,266.91 247.80,267.95 250.70,268.95 253.60,269.92 256.50,270.85 259.40,271.76 262.30,272.63 265.20,273.48 268.10,274.30 271.00,275.09 273.90,275.86 276.80,276.60 279.70,277.32 282.60,278.01 285.50,278.68 288.40,279.33 291.30,279.96 294.20,280.56 297.10,281.15 300.00,281.72 302.90,282.27 305.80,282.80 308.70,283.31 311.60,283.81 314.50,284.29 317.40,284.75 320.30,285.20 323.20,285.64 326.10,286.06 329.00,286.47 331.90,286.86 334.80,287.24 337.70,287.61 340.60,287.96 343.50,288.31 346.40,288.64 349.30,288.96 352.20,289.27 355.10,289.58 358.00,289.87 360.90,290.15 363.80,290.42 366.70,290.69 369.60,290.94 372.50,291.19 375.40,291.43 378.30,291.66 381.20,291.88 384.10,292.10 387.00,292.31 389.90,292.51 392.80,292.70 395.70,292.89 398.60,293.07 401.50,293.25 404.40,293.42 407.30,293.59 410.20,293.75 413.10,293.90 416.00,294.05 418.90,294.20 421.80,294.34 424.70,294.47 427.60,294.60 430.50,294.73 433.40,294.85 436.30,294.97 439.20,295.09 442.10,295.20 445.00,295.30"/>
+<text x="97.00" y="87.0" text-anchor="middle" class="annot" fill="#15803d">Baseline</text>
+<text x="115.50" y="322.0" class="annot" fill="#15803d">t0 = 5.0 s</text>
+<text x="339.50" y="87.0" text-anchor="end" class="annot" fill="#dc2626">8 s cutoff</text>
+<text x="256.5" y="364.0" text-anchor="middle" class="axis-label">Test time (s)</text>
+<text x="20" y="201.0" text-anchor="middle" transform="rotate(-90 20 201.0)" class="axis-label">Voltage (V)</text>
+<circle cx="114.40" cy="157.06" r="4" fill="#ea580c" stroke="#ffffff" stroke-width="1.2"/>
+<text x="120.40" y="169.06" class="annot" fill="#9a3412">+0.1 s</text>
+<circle cx="140.50" cy="193.71" r="4" fill="#ea580c" stroke="#ffffff" stroke-width="1.2"/>
+<text x="146.50" y="185.71" class="annot" fill="#9a3412">+1 s</text>
+<circle cx="401.50" cy="293.25" r="4" fill="#ea580c" stroke="#ffffff" stroke-width="1.2"/>
+<text x="407.50" y="285.25" class="annot" fill="#9a3412">+10 s</text>
+<text x="525" y="58" class="panel-title">2. Analytic R(t) vs. calculate_dcr Estimates</text>
+<line x1="525.0" y1="330.00" x2="905.0" y2="330.00" class="grid"/>
+<text x="517.0" y="333.00" text-anchor="end" class="tick">0</text>
+<line x1="525.0" y1="278.40" x2="905.0" y2="278.40" class="grid"/>
+<text x="517.0" y="281.40" text-anchor="end" class="tick">10</text>
+<line x1="525.0" y1="226.80" x2="905.0" y2="226.80" class="grid"/>
+<text x="517.0" y="229.80" text-anchor="end" class="tick">20</text>
+<line x1="525.0" y1="175.20" x2="905.0" y2="175.20" class="grid"/>
+<text x="517.0" y="178.20" text-anchor="end" class="tick">30</text>
+<line x1="525.0" y1="123.60" x2="905.0" y2="123.60" class="grid"/>
+<text x="517.0" y="126.60" text-anchor="end" class="tick">40</text>
+<line x1="525.0" y1="72.00" x2="905.0" y2="72.00" class="grid"/>
+<text x="517.0" y="75.00" text-anchor="end" class="tick">50</text>
+<line x1="525.00" y1="72.0" x2="525.00" y2="330.0" class="grid"/>
+<text x="525.00" y="346.0" text-anchor="middle" class="tick">0</text>
+<line x1="591.09" y1="72.0" x2="591.09" y2="330.0" class="grid"/>
+<text x="591.09" y="346.0" text-anchor="middle" class="tick">2</text>
+<line x1="657.17" y1="72.0" x2="657.17" y2="330.0" class="grid"/>
+<text x="657.17" y="346.0" text-anchor="middle" class="tick">4</text>
+<line x1="723.26" y1="72.0" x2="723.26" y2="330.0" class="grid"/>
+<text x="723.26" y="346.0" text-anchor="middle" class="tick">6</text>
+<line x1="789.35" y1="72.0" x2="789.35" y2="330.0" class="grid"/>
+<text x="789.35" y="346.0" text-anchor="middle" class="tick">8</text>
+<line x1="855.43" y1="72.0" x2="855.43" y2="330.0" class="grid"/>
+<text x="855.43" y="346.0" text-anchor="middle" class="tick">10</text>
+<line x1="525.0" y1="330.0" x2="905.0" y2="330.0" class="axis"/>
+<line x1="525.0" y1="72.0" x2="525.0" y2="330.0" class="axis"/>
+<polyline fill="none" stroke="#1d4ed8" stroke-width="2" points="525.00,268.08 528.30,262.33 531.61,256.77 534.91,251.38 538.22,246.18 541.52,241.15 544.83,236.28 548.13,231.57 551.43,227.01 554.74,222.61 558.04,218.35 561.35,214.23 564.65,210.24 567.96,206.39 571.26,202.66 574.57,199.05 577.87,195.56 581.17,192.19 584.48,188.92 587.78,185.77 591.09,182.71 594.39,179.76 597.70,176.90 601.00,174.14 604.30,171.47 607.61,168.89 610.91,166.39 614.22,163.97 617.52,161.63 620.83,159.37 624.13,157.18 627.43,155.06 630.74,153.02 634.04,151.04 637.35,149.12 640.65,147.27 643.96,145.48 647.26,143.75 650.57,142.07 653.87,140.45 657.17,138.89 660.48,137.37 663.78,135.90 667.09,134.48 670.39,133.11 673.70,131.79 677.00,130.50 680.30,129.26 683.61,128.06 686.91,126.90 690.22,125.78 693.52,124.69 696.83,123.64 700.13,122.62 703.43,121.64 706.74,120.69 710.04,119.77 713.35,118.88 716.65,118.02 719.96,117.19 723.26,116.38 726.57,115.60 729.87,114.85 733.17,114.12 736.48,113.42 739.78,112.74 743.09,112.08 746.39,111.44 749.70,110.83 753.00,110.23 756.30,109.65 759.61,109.10 762.91,108.56 766.22,108.03 769.52,107.53 772.83,107.04 776.13,106.57 779.43,106.11 782.74,105.67 786.04,105.24 789.35,104.83 792.65,104.43 795.96,104.04 799.26,103.67 802.57,103.31 805.87,102.96 809.17,102.62 812.48,102.29 815.78,101.98 819.09,101.67 822.39,101.37 825.70,101.09 829.00,100.81 832.30,100.54 835.61,100.28 838.91,100.03 842.22,99.79 845.52,99.56 848.83,99.33 852.13,99.11 855.43,98.90 858.74,98.69 862.04,98.50 865.35,98.30 868.65,98.12 871.96,97.94 875.26,97.76 878.57,97.60 881.87,97.43 885.17,97.28 888.48,97.12 891.78,96.98 895.09,96.84 898.39,96.70 901.70,96.56 905.00,96.44"/>
+<text x="715.0" y="364.0" text-anchor="middle" class="axis-label">Elapsed time after onset (s)</text>
+<text x="485" y="201.0" text-anchor="middle" transform="rotate(-90 485 201.0)" class="axis-label">DC Resistance (mΩ)</text>
+<circle cx="528.30" cy="262.33" r="4.5" fill="#ea580c"/>
+<circle cx="528.30" cy="262.33" r="7" fill="none" stroke="#16a34a" stroke-width="1.6"/>
+<text x="538.30" y="276.33" text-anchor="start" class="annot" fill="#1f2937">13.11 mΩ</text>
+<circle cx="558.04" cy="218.35" r="4.5" fill="#ea580c"/>
+<circle cx="558.04" cy="218.35" r="7" fill="none" stroke="#16a34a" stroke-width="1.6"/>
+<text x="568.04" y="208.35" text-anchor="start" class="annot" fill="#1f2937">21.64 mΩ</text>
+<circle cx="855.43" cy="98.90" r="4.5" fill="#ea580c"/>
+<circle cx="855.43" cy="98.90" r="7" fill="none" stroke="#16a34a" stroke-width="1.6"/>
+<text x="845.43" y="88.90" text-anchor="end" class="annot" fill="#1f2937">44.79 mΩ</text>
+<line x1="68" y1="392" x2="90" y2="392" stroke="#1d4ed8" stroke-width="2"/>
+<text x="96" y="396" class="tick">Analytic / synthetic trace</text>
+<circle cx="242" cy="392" r="4.5" fill="#ea580c"/>
+<text x="252" y="396" class="tick">Observed discharge (-1.5 A)</text>
+<circle cx="408" cy="392" r="6" fill="none" stroke="#16a34a" stroke-width="1.6"/>
+<text x="420" y="396" class="tick">Observed charge (+1.5 A, identical R)</text>
+<rect x="630" y="386" width="14" height="10" fill="#dcfce7" stroke="#16a34a" stroke-width="0.8"/>
+<text x="650" y="396" class="tick">Required 1.0 s baseline window [4.0, 5.0) s</text>
+</svg>

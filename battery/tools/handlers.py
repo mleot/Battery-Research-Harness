@@ -1,1 +1,529 @@
-"""Reserved for tool orchestration over the scientific library."""
+"""Concrete tool handlers bridging repositories, scientific kernels, and provenance."""
+
+import platform
+from collections import defaultdict
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from hashlib import sha256
+from io import BytesIO
+from math import isfinite
+from statistics import median
+from uuid import uuid4
+
+import polars as pl
+import pydantic
+
+from battery.data.repository import ArtifactStore, BatteryRepository
+from battery.domain.cell import Cell, CellDesign
+from battery.domain.dataset import DatasetRef
+from battery.domain.diagnostics import AnalysisWarning
+from battery.domain.protocol import ProtocolFamily
+from battery.domain.provenance import (
+    AnalysisProvenance,
+    ArtifactRef,
+    serialize_resolved_config,
+)
+from battery.science.resistance import (
+    DCRMeasurement,
+    DCRUnavailable,
+    attach_dcr_provenance,
+    calculate_dcr,
+)
+from battery.science.segmentation import PulseSegments, detect_pulses
+from battery.tools.capabilities import DCR_TOOL_CAPABILITY
+from battery.tools.schemas import (
+    DatasetCatalogEntry,
+    DatasetCatalogRequest,
+    DatasetCatalogResult,
+    DatasetSelection,
+    DCRGroupKey,
+    DCRGroupValue,
+    DCRRequest,
+    DCRResult,
+    DCRResultStatus,
+    DCRSummary,
+)
+
+_TEMPERATURE_COLUMN = "ambient_temperature_celsius"
+_DCR_MEASUREMENTS_SCHEMA_VERSION = "dcr_measurements.v1"
+
+
+@dataclass(frozen=True)
+class _DatasetContext:
+    dataset: DatasetRef
+    cell: Cell | None
+    design: CellDesign | None
+    protocol_family: ProtocolFamily | None
+
+
+@dataclass(frozen=True)
+class _GroupedOutcome:
+    group_values: tuple[DCRGroupValue, ...]
+    cell_key: str
+    outcome: DCRMeasurement | DCRUnavailable
+
+
+def _environment_digest() -> str:
+    fingerprint = (
+        f"python={platform.python_version()};"
+        f"polars={pl.__version__};"
+        f"pydantic={pydantic.__version__}"
+    )
+    return sha256(fingerprint.encode("utf-8")).hexdigest()
+
+
+def _filter_catalog_datasets(
+    selection: DatasetSelection, repo: BatteryRepository
+) -> list[_DatasetContext]:
+    candidates = repo.list_datasets(
+        protocol_family=selection.protocol_family,
+        origin=selection.origin,
+    )
+    cell_filter = set(selection.cell_ids) if selection.cell_ids is not None else None
+    design_filter = set(selection.design_ids) if selection.design_ids is not None else None
+    run_filter = set(selection.test_run_ids) if selection.test_run_ids is not None else None
+
+    matched: list[_DatasetContext] = []
+    for dataset in candidates:
+        if run_filter is not None and dataset.source.test_run_id not in run_filter:
+            continue
+
+        resolved_cell_id = dataset.source.cell_id
+        protocol_family: ProtocolFamily | None = None
+        if dataset.source.protocol_id is not None and dataset.source.protocol_revision is not None:
+            protocol_family = repo.get_protocol(
+                dataset.source.protocol_id, dataset.source.protocol_revision
+            ).family
+        if dataset.source.test_run_id is not None:
+            run = repo.get_test_run(dataset.source.test_run_id)
+            resolved_cell_id = resolved_cell_id or run.cell_id
+            if protocol_family is None:
+                protocol_family = repo.get_protocol(run.protocol_id, run.protocol_revision).family
+
+        cell = repo.get_cell(resolved_cell_id) if resolved_cell_id is not None else None
+        design = repo.get_design(cell.design_id, cell.design_revision) if cell is not None else None
+
+        if cell_filter is not None and (cell is None or cell.cell_id not in cell_filter):
+            continue
+        if design_filter is not None and (design is None or design.design_id not in design_filter):
+            continue
+
+        matched.append(
+            _DatasetContext(
+                dataset=dataset,
+                cell=cell,
+                design=design,
+                protocol_family=protocol_family,
+            )
+        )
+
+    return matched
+
+
+def _select_datasets(
+    request: DCRRequest, repo: BatteryRepository
+) -> tuple[list[_DatasetContext], list[AnalysisWarning]]:
+    selected: list[_DatasetContext] = []
+    diagnostics: list[AnalysisWarning] = []
+
+    for ctx in _filter_catalog_datasets(request.selection, repo):
+        if ctx.dataset.modality != "cycling":
+            diagnostics.append(
+                AnalysisWarning(
+                    code="unsupported_modality",
+                    severity="warning",
+                    message=(
+                        f"Dataset {ctx.dataset.dataset_id} (revision {ctx.dataset.revision}) has "
+                        f"modality {ctx.dataset.modality!r}; DCR requires 'cycling'."
+                    ),
+                    affected_ids=(ctx.dataset.dataset_id,),
+                )
+            )
+            continue
+        selected.append(ctx)
+
+    return selected, diagnostics
+
+
+def _pulse_mean_temperature_c(pulse_samples: pl.DataFrame) -> float | None:
+    if _TEMPERATURE_COLUMN not in pulse_samples.columns:
+        return None
+    raw = pulse_samples.get_column(_TEMPERATURE_COLUMN).to_list()
+    finite_values = [float(v) for v in raw if v is not None and isfinite(v)]
+    if not finite_values:
+        return None
+    return sum(finite_values) / len(finite_values)
+
+
+def _resolve_group_values(
+    group_by: tuple[DCRGroupKey, ...],
+    *,
+    context: _DatasetContext,
+    segments: PulseSegments,
+) -> tuple[DCRGroupValue, ...] | AnalysisWarning:
+    values: list[DCRGroupValue] = []
+    for key in group_by:
+        if key == "cell":
+            if context.cell is None:
+                return AnalysisWarning(
+                    code="missing_group_key",
+                    severity="warning",
+                    message=f"Cannot group by 'cell': dataset {context.dataset.dataset_id} has no cell_id.",
+                    affected_ids=(segments.pulse.segment_id,),
+                )
+            values.append(DCRGroupValue(key="cell", value=context.cell.cell_id))
+        elif key == "design":
+            if context.design is None:
+                return AnalysisWarning(
+                    code="missing_group_key",
+                    severity="warning",
+                    message=(
+                        f"Cannot group by 'design': dataset {context.dataset.dataset_id} "
+                        f"has no resolved cell design."
+                    ),
+                    affected_ids=(segments.pulse.segment_id,),
+                )
+            values.append(DCRGroupValue(key="design", value=context.design.design_id))
+        elif key == "batch":
+            if context.cell is None:
+                return AnalysisWarning(
+                    code="missing_group_key",
+                    severity="warning",
+                    message=(
+                        f"Cannot group by 'batch': dataset {context.dataset.dataset_id} "
+                        f"has no resolved cell."
+                    ),
+                    affected_ids=(segments.pulse.segment_id,),
+                )
+            values.append(DCRGroupValue(key="batch", value=context.cell.batch_id))
+        elif key == "cycle":
+            if segments.pulse.cycle_index is None:
+                return AnalysisWarning(
+                    code="missing_group_key",
+                    severity="warning",
+                    message=f"Cannot group by 'cycle': pulse {segments.pulse.segment_id} has no cycle_index.",
+                    affected_ids=(segments.pulse.segment_id,),
+                )
+            values.append(DCRGroupValue(key="cycle", value=segments.pulse.cycle_index))
+    return tuple(values)
+
+
+def _group_sort_key(group_values: tuple[DCRGroupValue, ...]) -> tuple[tuple[str, str], ...]:
+    return tuple((gv.key, str(gv.value)) for gv in group_values)
+
+
+def _build_summaries(
+    grouped_outcomes: list[_GroupedOutcome],
+    measurement_times_s: tuple[float, ...],
+) -> tuple[DCRSummary, ...]:
+    buckets: dict[
+        tuple[tuple[DCRGroupValue, ...], float],
+        list[_GroupedOutcome],
+    ] = defaultdict(list)
+    seen_groups: set[tuple[DCRGroupValue, ...]] = set()
+
+    for item in grouped_outcomes:
+        seen_groups.add(item.group_values)
+        elapsed_s = (
+            item.outcome.estimate.measurement_time_s
+            if isinstance(item.outcome, DCRMeasurement)
+            else item.outcome.measurement_time_s
+        )
+        buckets[(item.group_values, elapsed_s)].append(item)
+
+    summaries: list[DCRSummary] = []
+    for group_values in sorted(seen_groups, key=_group_sort_key):
+        for elapsed_s in measurement_times_s:
+            entries = buckets.get((group_values, elapsed_s), [])
+            if not entries:
+                continue
+            measurements = [entry for entry in entries if isinstance(entry.outcome, DCRMeasurement)]
+            excluded_count = len(entries) - len(measurements)
+            resistances = [
+                entry.outcome.estimate.resistance_ohm
+                for entry in measurements
+                if isinstance(entry.outcome, DCRMeasurement)
+            ]
+            cells_analyzed = len({entry.cell_key for entry in measurements})
+            summaries.append(
+                DCRSummary(
+                    measurement_time_s=elapsed_s,
+                    group_values=group_values,
+                    cells_analyzed=cells_analyzed,
+                    pulses_analyzed=len(measurements),
+                    pulses_excluded=excluded_count,
+                    median_resistance_ohm=median(resistances) if resistances else None,
+                )
+            )
+    return tuple(summaries)
+
+
+def _persist_measurements_artifact(
+    measurements: list[tuple[_DatasetContext, DCRMeasurement]],
+    *,
+    analysis_id: str,
+    artifact_store: ArtifactStore,
+) -> ArtifactRef:
+    rows = [
+        {
+            "dataset_id": ctx.dataset.dataset_id,
+            "dataset_revision": ctx.dataset.revision,
+            "cell_id": ctx.cell.cell_id if ctx.cell is not None else None,
+            "design_id": ctx.design.design_id if ctx.design is not None else None,
+            "batch_id": ctx.cell.batch_id if ctx.cell is not None else None,
+            "pulse_segment_id": m.segments.pulse.segment_id,
+            "cycle_index": m.segments.pulse.cycle_index,
+            "measurement_time_s": m.estimate.measurement_time_s,
+            "delta_voltage_v": m.estimate.delta_voltage_v,
+            "delta_current_a": m.estimate.delta_current_a,
+            "resistance_ohm": m.estimate.resistance_ohm,
+            "area_specific_resistance_ohm_cm2": m.estimate.area_specific_resistance_ohm_cm2,
+            "temperature_c": m.estimate.temperature_c,
+            "quality": m.estimate.quality,
+        }
+        for ctx, m in measurements
+    ]
+    frame = pl.DataFrame(rows)
+    buffer = BytesIO()
+    frame.write_parquet(buffer, compression="zstd")
+    return artifact_store.write_bytes(
+        artifact_id=f"{analysis_id}-dcr-measurements",
+        media_type="application/vnd.apache.parquet",
+        data=buffer.getvalue(),
+        schema_version=_DCR_MEASUREMENTS_SCHEMA_VERSION,
+    )
+
+
+def _filter_diagnostics(
+    diagnostics: list[AnalysisWarning], *, include_diagnostics: bool
+) -> tuple[AnalysisWarning, ...]:
+    if include_diagnostics:
+        return tuple(diagnostics)
+    return tuple(d for d in diagnostics if d.severity == "error")
+
+
+def analyze_dcr(
+    request: DCRRequest,
+    *,
+    repo: BatteryRepository,
+    artifact_store: ArtifactStore | None = None,
+    code_revision: str = "0.1.0",
+) -> DCRResult:
+    """Resolve datasets, detect pulses, estimate DC resistance, and return provenance-linked summaries."""
+    analysis_id = f"dcr-{uuid4().hex[:12]}"
+    resolved_config, resolved_config_sha256 = serialize_resolved_config(request)
+    executed_at = datetime.now(UTC)
+
+    selected_contexts, diagnostics = _select_datasets(request, repo)
+    input_datasets = tuple(ctx.dataset for ctx in selected_contexts)
+
+    if not selected_contexts:
+        diagnostics.append(
+            AnalysisWarning(
+                code="no_matching_datasets",
+                severity="error",
+                message="No cycling datasets matched the requested selection.",
+            )
+        )
+        provenance = AnalysisProvenance(
+            analysis_id=analysis_id,
+            tool_name=DCR_TOOL_CAPABILITY.name,
+            tool_version=DCR_TOOL_CAPABILITY.version,
+            method_name="dcr",
+            method_version=request.method.method_version,
+            code_revision=code_revision,
+            input_datasets=input_datasets,
+            resolved_config=resolved_config,
+            resolved_config_sha256=resolved_config_sha256,
+            environment_sha256=_environment_digest(),
+            executed_at=executed_at,
+        )
+        return DCRResult(
+            status="not_applicable",
+            summaries=(),
+            diagnostics=_filter_diagnostics(
+                diagnostics, include_diagnostics=request.include_diagnostics
+            ),
+            artifacts=(),
+            provenance=provenance,
+        )
+
+    grouped_outcomes: list[_GroupedOutcome] = []
+    persisted_rows: list[tuple[_DatasetContext, DCRMeasurement]] = []
+    had_dataset_gap = any(d.code == "unsupported_modality" for d in diagnostics)
+
+    for ctx in selected_contexts:
+        samples = repo.scan(ctx.dataset).collect()
+        pulses = detect_pulses(samples, dataset=ctx.dataset, spec=request.segmentation)
+        if not pulses:
+            had_dataset_gap = True
+            diagnostics.append(
+                AnalysisWarning(
+                    code="no_pulses_detected",
+                    severity="warning",
+                    message=(
+                        f"No current pulses meeting segmentation criteria were detected in "
+                        f"dataset {ctx.dataset.dataset_id} (revision {ctx.dataset.revision})."
+                    ),
+                    affected_ids=(ctx.dataset.dataset_id,),
+                )
+            )
+            continue
+
+        active_area_cm2 = (
+            ctx.design.positive_electrode.active_area_cm2 if ctx.design is not None else None
+        )
+        cell_key = ctx.cell.cell_id if ctx.cell is not None else ctx.dataset.dataset_id
+
+        for seg in pulses:
+            if request.selection.cycle_range is not None:
+                cycle_index = seg.pulse.cycle_index
+                if cycle_index is None:
+                    had_dataset_gap = True
+                    diagnostics.append(
+                        AnalysisWarning(
+                            code="cycle_filter_unavailable",
+                            severity="warning",
+                            message=(
+                                f"Pulse {seg.pulse.segment_id} has no cycle_index to evaluate "
+                                f"cycle_range."
+                            ),
+                            affected_ids=(seg.pulse.segment_id,),
+                        )
+                    )
+                    continue
+                if not (
+                    request.selection.cycle_range.minimum
+                    <= cycle_index
+                    <= request.selection.cycle_range.maximum
+                ):
+                    continue
+
+            pulse_df = samples.slice(
+                seg.pulse.start_row, seg.pulse.stop_row_exclusive - seg.pulse.start_row
+            )
+            if request.selection.temperature_range_c is not None:
+                mean_temp_c = _pulse_mean_temperature_c(pulse_df)
+                if mean_temp_c is None:
+                    had_dataset_gap = True
+                    diagnostics.append(
+                        AnalysisWarning(
+                            code="temperature_filter_unavailable",
+                            severity="warning",
+                            message=(
+                                f"Pulse {seg.pulse.segment_id} has no temperature data to evaluate "
+                                f"temperature_range_c."
+                            ),
+                            affected_ids=(seg.pulse.segment_id,),
+                        )
+                    )
+                    continue
+                if not (
+                    request.selection.temperature_range_c.minimum
+                    <= mean_temp_c
+                    <= request.selection.temperature_range_c.maximum
+                ):
+                    continue
+
+            group_values = _resolve_group_values(request.group_by, context=ctx, segments=seg)
+            if isinstance(group_values, AnalysisWarning):
+                had_dataset_gap = True
+                diagnostics.append(group_values)
+                continue
+
+            baseline_df = (
+                samples.slice(
+                    seg.baseline.start_row,
+                    seg.baseline.stop_row_exclusive - seg.baseline.start_row,
+                )
+                if seg.baseline is not None
+                else None
+            )
+            attempts = calculate_dcr(
+                pulse_df,
+                baseline_samples=baseline_df,
+                spec=request.method,
+                active_area_cm2=active_area_cm2,
+            )
+            outcomes = attach_dcr_provenance(attempts, segments=seg)
+
+            for outcome in outcomes:
+                grouped_outcomes.append(
+                    _GroupedOutcome(
+                        group_values=group_values,
+                        cell_key=cell_key,
+                        outcome=outcome,
+                    )
+                )
+                if isinstance(outcome, DCRMeasurement):
+                    persisted_rows.append((ctx, outcome))
+                    diagnostics.extend(outcome.estimate.diagnostics)
+                else:
+                    diagnostics.extend(outcome.diagnostics)
+
+    summaries = _build_summaries(grouped_outcomes, request.method.measurement_times_s)
+
+    total_analyzed = len(persisted_rows)
+    total_excluded = sum(
+        1 for entry in grouped_outcomes if isinstance(entry.outcome, DCRUnavailable)
+    )
+    status: DCRResultStatus
+    if total_analyzed == 0:
+        status = "not_applicable"
+    elif total_excluded > 0 or had_dataset_gap:
+        status = "partial"
+    else:
+        status = "success"
+
+    artifacts: tuple[ArtifactRef, ...] = ()
+    if artifact_store is not None and persisted_rows:
+        artifacts = (
+            _persist_measurements_artifact(
+                persisted_rows,
+                analysis_id=analysis_id,
+                artifact_store=artifact_store,
+            ),
+        )
+
+    provenance = AnalysisProvenance(
+        analysis_id=analysis_id,
+        tool_name=DCR_TOOL_CAPABILITY.name,
+        tool_version=DCR_TOOL_CAPABILITY.version,
+        method_name="dcr",
+        method_version=request.method.method_version,
+        code_revision=code_revision,
+        input_datasets=input_datasets,
+        resolved_config=resolved_config,
+        resolved_config_sha256=resolved_config_sha256,
+        environment_sha256=_environment_digest(),
+        executed_at=executed_at,
+    )
+
+    return DCRResult(
+        status=status,
+        summaries=summaries,
+        diagnostics=_filter_diagnostics(
+            diagnostics, include_diagnostics=request.include_diagnostics
+        ),
+        artifacts=artifacts,
+        provenance=provenance,
+    )
+
+
+def list_datasets(
+    request: DatasetCatalogRequest,
+    *,
+    repo: BatteryRepository,
+) -> DatasetCatalogResult:
+    """Discover cataloged datasets matching selection filters without opening measurement files."""
+    entries = tuple(
+        DatasetCatalogEntry(
+            dataset=ctx.dataset,
+            cell_id=ctx.cell.cell_id if ctx.cell is not None else None,
+            design_id=ctx.design.design_id if ctx.design is not None else None,
+            batch_id=ctx.cell.batch_id if ctx.cell is not None else None,
+            protocol_family=ctx.protocol_family,
+        )
+        for ctx in _filter_catalog_datasets(request.selection, repo)
+    )
+    return DatasetCatalogResult(datasets=entries, total_count=len(entries))

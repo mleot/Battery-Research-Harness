@@ -146,7 +146,7 @@ repo = LocalParquetRepository(Path("examples/generated/bda-protocol-catalog"))
 for recipe in repo.list_protocols(family="gitt"):
     for run in repo.list_test_runs(protocol=recipe):
         (dataset,) = repo.list_datasets(test_run_id=run.run_id)
-        print(recipe.name, run.run_id, dataset.row_count)
+        print(recipe.name, run.run_id, dataset.storage.row_count)
 ```
 
 Each run's source and derived digests, notes, release DOI, and license are in `sources.json`.
@@ -156,8 +156,8 @@ Omit `--all` to import just the rate and HPPC starter files.
 
 ## Next implementation
 
-Build shared cycle and pulse detection, then capacity and DCR calculations against the synthetic
-trace. Expose DCR through typed requests, summaries, and provenance before wiring the handler into
-MCP. Benchmark against validated manual analyses and include missing channels, insufficient
-sampling, current sign errors, truncated pulses, unit mismatches, and scientifically inapplicable
-requests.
+Build cycle capacity analysis on top of the shared cycle segmentation, then benchmark DCR and
+capacity against validated manual analyses (including missing channels, insufficient sampling,
+current sign errors, truncated pulses, unit mismatches, and scientifically inapplicable requests).
+Next, exercise workflow compilation and execution (`WorkflowSpec` / `compile_workflow`) and the
+PyBaMM model-options introspection catalog (`inspect_pybamm_model`).

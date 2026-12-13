@@ -1,7 +1,7 @@
 """Read a local JSON catalog and scan its Parquet artifacts."""
 
 from collections.abc import Callable, Hashable, Iterable
-from hashlib import file_digest
+from hashlib import file_digest, sha256
 from pathlib import Path
 from typing import TypeVar
 
@@ -14,8 +14,9 @@ from battery.data.validation import (
 )
 from battery.domain.base import DomainModel
 from battery.domain.cell import Cell, CellDesign
-from battery.domain.dataset import DatasetRef
+from battery.domain.dataset import DatasetOrigin, DatasetRef
 from battery.domain.protocol import Protocol, ProtocolFamily, TestRun
+from battery.domain.provenance import ArtifactRef
 from battery.domain.segment import DataSegment
 
 _Record = TypeVar("_Record")
@@ -66,6 +67,19 @@ class LocalParquetRepository:
     def get_cell(self, cell_id: str) -> Cell:
         return self._cells[cell_id]
 
+    def list_cells(
+        self,
+        *,
+        design_id: str | None = None,
+        batch_id: str | None = None,
+    ) -> tuple[Cell, ...]:
+        return tuple(
+            cell
+            for cell in self._cells.values()
+            if (design_id is None or cell.design_id == design_id)
+            and (batch_id is None or cell.batch_id == batch_id)
+        )
+
     def get_design(self, design_id: str, revision: int) -> CellDesign:
         return self._designs[(design_id, revision)]
 
@@ -94,17 +108,26 @@ class LocalParquetRepository:
         self,
         *,
         cell_id: str | None = None,
+        design_id: str | None = None,
         protocol_family: ProtocolFamily | None = None,
         test_run_id: str | None = None,
+        origin: DatasetOrigin | None = None,
     ) -> tuple[DatasetRef, ...]:
         """Find matching revisions in catalog order without opening artifacts."""
         matching = []
         for dataset in self._datasets.values():
-            if test_run_id is not None and dataset.test_run_id != test_run_id:
+            if origin is not None and dataset.origin != origin:
+                continue
+            if test_run_id is not None and dataset.source.test_run_id != test_run_id:
                 continue
             dataset_cell_id, protocol = self._dataset_context(dataset)
             if cell_id is not None and dataset_cell_id != cell_id:
                 continue
+            if design_id is not None:
+                if dataset_cell_id is None:
+                    continue
+                if self.get_cell(dataset_cell_id).design_id != design_id:
+                    continue
             if protocol_family is not None and (
                 protocol is None or protocol.family != protocol_family
             ):
@@ -129,7 +152,7 @@ class LocalParquetRepository:
         path = self._artifact_path(dataset)
         with path.open("rb") as artifact:
             digest = file_digest(artifact, "sha256").hexdigest()
-        if digest != dataset.content_sha256:
+        if digest != dataset.storage.content_sha256:
             raise ValueError(
                 f"SHA-256 mismatch for {dataset.dataset_id} revision {dataset.revision}"
             )
@@ -139,9 +162,9 @@ class LocalParquetRepository:
             row_count = validate_cycling_data(scan)
         else:
             row_count = scan.select(pl.len()).collect().item()
-        if row_count != dataset.row_count:
+        if row_count != dataset.storage.row_count:
             raise ValueError(
-                f"row count mismatch: catalog has {dataset.row_count}, file has {row_count}"
+                f"row count mismatch: catalog has {dataset.storage.row_count}, file has {row_count}"
             )
 
     def _artifact_path(self, dataset: DatasetRef) -> Path:
@@ -149,28 +172,35 @@ class LocalParquetRepository:
         if dataset != registered:
             raise ValueError("dataset reference does not match the catalog revision")
 
-        relative = Path(dataset.storage_uri)
+        relative = Path(dataset.storage.uri)
         path = (self._root / relative).resolve()
         if relative.is_absolute() or not path.is_relative_to(self._root):
             raise ValueError(
-                f"storage_uri must be relative to the repository: {dataset.storage_uri}"
+                f"storage.uri must be relative to the repository: {dataset.storage.uri}"
             )
         if not path.is_file():
             raise FileNotFoundError(path)
         return path
 
     def _scan_path(self, dataset: DatasetRef, path: Path) -> pl.LazyFrame:
-        if dataset.modality == "cycling" and dataset.schema_version != CYCLING_SCHEMA_VERSION:
-            raise ValueError(f"unsupported cycling schema version: {dataset.schema_version}")
+        if (
+            dataset.modality == "cycling"
+            and dataset.storage.schema_version != CYCLING_SCHEMA_VERSION
+        ):
+            raise ValueError(
+                f"unsupported cycling schema version: {dataset.storage.schema_version}"
+            )
         return pl.scan_parquet(path, glob=False)
 
     def _dataset_context(self, dataset: DatasetRef) -> tuple[str | None, Protocol | None]:
-        cell_id = dataset.cell_id
+        cell_id = dataset.source.cell_id
         protocol = None
-        if dataset.protocol_id is not None and dataset.protocol_revision is not None:
-            protocol = self.get_protocol(dataset.protocol_id, dataset.protocol_revision)
-        if dataset.test_run_id is not None:
-            run = self.get_test_run(dataset.test_run_id)
+        if dataset.source.protocol_id is not None and dataset.source.protocol_revision is not None:
+            protocol = self.get_protocol(
+                dataset.source.protocol_id, dataset.source.protocol_revision
+            )
+        if dataset.source.test_run_id is not None:
+            run = self.get_test_run(dataset.source.test_run_id)
             run_protocol = self.get_protocol(run.protocol_id, run.protocol_revision)
             if cell_id is not None and run.cell_id is not None and run.cell_id != cell_id:
                 raise ValueError(
@@ -197,3 +227,45 @@ class LocalParquetRepository:
                     self.get_cell(cell_id)
         except KeyError as error:
             raise ValueError(f"catalog references missing metadata: {error}") from error
+
+
+class LocalArtifactStore:
+    """Persist serialized analysis artifacts to a local directory with SHA-256 digests."""
+
+    def __init__(self, root: Path) -> None:
+        self._root = root.resolve()
+        self._root.mkdir(parents=True, exist_ok=True)
+
+    def write_bytes(
+        self,
+        *,
+        artifact_id: str,
+        media_type: str,
+        data: bytes,
+        schema_version: str | None = None,
+    ) -> ArtifactRef:
+        if "/" in artifact_id or "\\" in artifact_id or artifact_id in {".", ".."}:
+            raise ValueError(f"artifact_id must be a single path segment: {artifact_id!r}")
+        extension = _extension_for_media_type(media_type)
+        filename = f"{artifact_id}{extension}"
+        path = (self._root / filename).resolve()
+        if not path.is_relative_to(self._root):
+            raise ValueError(f"artifact path escapes store root: {filename}")
+        path.write_bytes(data)
+        return ArtifactRef(
+            artifact_id=artifact_id,
+            media_type=media_type,
+            uri=filename,
+            content_sha256=sha256(data).hexdigest(),
+            schema_version=schema_version,
+        )
+
+
+def _extension_for_media_type(media_type: str) -> str:
+    if media_type == "application/vnd.apache.parquet":
+        return ".parquet"
+    if media_type == "application/json":
+        return ".json"
+    if media_type == "text/csv":
+        return ".csv"
+    return ".bin"
