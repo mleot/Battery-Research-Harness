@@ -43,7 +43,11 @@ class ToolCapability(DomainModel):
 DCR_TOOL_CAPABILITY = ToolCapability(
     name="analyze_dcr",
     version="1.0",
-    description="Estimate DC internal resistance from current pulses across selected cycling datasets.",
+    description=(
+        "Estimate DC internal resistance (ohm) from current pulses across selected cycling "
+        "datasets. Call list_datasets first to discover dataset_ids, cell_ids, design_ids, "
+        "test_run_ids, modalities, and protocol_family values, then pass them under selection."
+    ),
     accepted_modalities=("cycling",),
     required_columns=("test_time_second", "voltage_volt", "current_ampere"),
     scientific_requirements=(
@@ -69,7 +73,11 @@ DCR_TOOL_CAPABILITY = ToolCapability(
 LIST_DATASETS_CAPABILITY = ToolCapability(
     name="list_datasets",
     version="1.0",
-    description="List cataloged datasets matching cell, design, protocol, or origin filters.",
+    description=(
+        "List cataloged datasets and their metadata (dataset_id, modality, origin, cell_id, "
+        "design_id, batch_id, protocol_family, test_run_id) without opening Parquet files. "
+        "Call this first to discover valid IDs before invoking an analysis tool."
+    ),
     accepted_modalities=("cycling", "impedance", "microscopy", "mechanical", "simulation"),
     produces=("dataset_catalog",),
 )

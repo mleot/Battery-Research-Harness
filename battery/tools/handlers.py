@@ -32,10 +32,10 @@ from battery.science.resistance import (
 from battery.science.segmentation import PulseSegments, detect_pulses
 from battery.tools.capabilities import DCR_TOOL_CAPABILITY
 from battery.tools.schemas import (
+    CatalogSelection,
     DatasetCatalogEntry,
     DatasetCatalogRequest,
     DatasetCatalogResult,
-    DatasetSelection,
     DCRGroupKey,
     DCRGroupValue,
     DCRRequest,
@@ -73,18 +73,21 @@ def _environment_digest() -> str:
 
 
 def _filter_catalog_datasets(
-    selection: DatasetSelection, repo: BatteryRepository
+    selection: CatalogSelection, repo: BatteryRepository
 ) -> list[_DatasetContext]:
     candidates = repo.list_datasets(
         protocol_family=selection.protocol_family,
         origin=selection.origin,
     )
+    dataset_filter = set(selection.dataset_ids) if selection.dataset_ids is not None else None
     cell_filter = set(selection.cell_ids) if selection.cell_ids is not None else None
     design_filter = set(selection.design_ids) if selection.design_ids is not None else None
     run_filter = set(selection.test_run_ids) if selection.test_run_ids is not None else None
 
     matched: list[_DatasetContext] = []
     for dataset in candidates:
+        if dataset_filter is not None and dataset.dataset_id not in dataset_filter:
+            continue
         if run_filter is not None and dataset.source.test_run_id not in run_filter:
             continue
 

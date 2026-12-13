@@ -4,7 +4,7 @@ from math import isfinite, ulp
 from typing import Literal, Self
 
 import polars as pl
-from pydantic import PositiveFloat, model_validator
+from pydantic import Field, PositiveFloat, model_validator
 
 from battery.domain.base import DomainModel
 from battery.domain.dataset import DatasetRef
@@ -23,9 +23,24 @@ _CurrentState = Literal["charge", "discharge", "rest"]
 class SegmentationSpec(DomainModel):
     """Settings for detecting steps, pulses, and cycles from cycling traces."""
 
-    method_version: Literal["1.0"] = "1.0"
-    current_threshold_a: PositiveFloat = 1e-3
-    minimum_duration_s: PositiveFloat = 0.5
+    method_version: Literal["1.0"] = Field(
+        default="1.0",
+        description="Version of the trace segmentation specification.",
+    )
+    current_threshold_a: PositiveFloat = Field(
+        default=1e-3,
+        description=(
+            "Absolute current threshold in amperes separating rest (|I| <= threshold) from "
+            "active charge/discharge steps."
+        ),
+    )
+    minimum_duration_s: PositiveFloat = Field(
+        default=0.5,
+        description=(
+            "Minimum duration in seconds for a charge or discharge step to be kept as a "
+            "candidate pulse."
+        ),
+    )
 
 
 class PulseSegments(DomainModel):
