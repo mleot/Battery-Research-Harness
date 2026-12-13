@@ -99,6 +99,7 @@ class AnalyzeDCRHandlerTests(unittest.TestCase):
             self.assertEqual(ten_s.cells_analyzed, 1)
             self.assertEqual(ten_s.pulses_analyzed, 1)
             self.assertEqual(ten_s.pulses_excluded, 0)
+            self.assertIsNone(ten_s.median_area_specific_resistance_ohm_cm2)
             assert ten_s.median_resistance_ohm is not None
             self.assertAlmostEqual(ten_s.median_resistance_ohm, 0.044787, places=5)
             self.assertEqual(
@@ -313,9 +314,142 @@ class AnalyzeDCRHandlerTests(unittest.TestCase):
                 artifact_store=store,
             )
             self.assertEqual(with_area.status, "success")
+            summary = with_area.summaries[0]
+            assert summary.median_resistance_ohm is not None
+            assert summary.median_area_specific_resistance_ohm_cm2 is not None
+            self.assertAlmostEqual(
+                summary.median_area_specific_resistance_ohm_cm2,
+                summary.median_resistance_ohm * 20.0,
+                places=9,
+            )
             persisted = pl.read_parquet(artifacts_dir / with_area.artifacts[0].uri)
             asr = persisted["area_specific_resistance_ohm_cm2"][0]
             self.assertAlmostEqual(asr, 0.044787 * 20.0, places=4)
+
+    def test_dcr_summary_excludes_suspect_estimates_and_reports_asr(self) -> None:
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp) / "db"
+            write_synthetic_database(root, cells_per_design=2, aging_cycles=1)
+            catalog_path = root / "catalog.json"
+            catalog = ParquetCatalog.model_validate_json(catalog_path.read_bytes())
+            updated_designs = tuple(
+                design.model_copy(
+                    update={
+                        "positive_electrode": design.positive_electrode.model_copy(
+                            update={"active_area_cm2": 15.0 + index}
+                        )
+                    }
+                )
+                for index, design in enumerate(catalog.designs)
+            )
+            catalog_path.write_text(
+                catalog.model_copy(update={"designs": updated_designs}).model_dump_json(),
+                encoding="utf-8",
+            )
+            repo = LocalParquetRepository(root)
+
+            no_asr = analyze_dcr(
+                DCRRequest(
+                    selection=DatasetSelection(protocol_family="hppc"),
+                    method=DCRSpec(measurement_times_s=(10.0,), normalize_by_area=False),
+                    group_by=("design",),
+                ),
+                repo=repo,
+            )
+            self.assertEqual(no_asr.status, "success")
+            self.assertTrue(
+                all(s.median_area_specific_resistance_ohm_cm2 is None for s in no_asr.summaries)
+            )
+
+            with_asr = analyze_dcr(
+                DCRRequest(
+                    selection=DatasetSelection(protocol_family="hppc"),
+                    method=DCRSpec(measurement_times_s=(10.0,), normalize_by_area=True),
+                    group_by=("design",),
+                ),
+                repo=repo,
+            )
+            self.assertEqual(with_asr.status, "success")
+            area_by_design = {
+                d.design_id: d.positive_electrode.active_area_cm2 for d in updated_designs
+            }
+            for summary in with_asr.summaries:
+                design_id = summary.group_values[0].value
+                assert isinstance(design_id, str)
+                area = area_by_design[design_id]
+                assert area is not None
+                assert summary.median_resistance_ohm is not None
+                assert summary.median_area_specific_resistance_ohm_cm2 is not None
+                self.assertAlmostEqual(
+                    summary.median_area_specific_resistance_ohm_cm2,
+                    summary.median_resistance_ohm * area,
+                    places=9,
+                )
+
+            # Inject a 6 mV drifting baseline on one cell's Parquet trace -> suspect excluded
+            target_dataset = repo.list_datasets(cell_id="suite-cell-1-01", protocol_family="hppc")[
+                0
+            ]
+            parquet_path = root / target_dataset.storage.uri
+            frame = pl.read_parquet(parquet_path)
+            times = frame.get_column("test_time_second").to_list()
+            voltages = frame.get_column("voltage_volt").to_list()
+            window_indices = [idx for idx, t in enumerate(times) if 4.0 - 1e-9 <= t < 5.0 - 1e-9]
+            for pos, idx in enumerate(window_indices):
+                voltages[idx] += -0.006 * (1.0 - pos / (len(window_indices) - 1))
+            frame.with_columns(pl.Series("voltage_volt", voltages)).write_parquet(
+                parquet_path, compression="zstd"
+            )
+
+            artifacts_dir = Path(tmp) / "artifacts"
+            store = LocalArtifactStore(artifacts_dir)
+            with_suspect = analyze_dcr(
+                DCRRequest(
+                    selection=DatasetSelection(
+                        design_ids=("suite-design-1",), protocol_family="hppc"
+                    ),
+                    method=DCRSpec(measurement_times_s=(10.0,), normalize_by_area=True),
+                    group_by=("design",),
+                ),
+                repo=repo,
+                artifact_store=store,
+            )
+            self.assertEqual(with_suspect.status, "partial")
+            self.assertEqual(len(with_suspect.summaries), 1)
+            design1_summary = with_suspect.summaries[0]
+            self.assertEqual(design1_summary.cells_analyzed, 1)
+            self.assertEqual(design1_summary.pulses_analyzed, 1)
+            self.assertEqual(design1_summary.pulses_excluded, 1)
+            self.assertIn("unstable_baseline", {d.code for d in with_suspect.diagnostics})
+
+            # Median comes strictly from the remaining valid cell (suite-cell-1-02)
+            valid_only = analyze_dcr(
+                DCRRequest(
+                    selection=DatasetSelection(
+                        cell_ids=("suite-cell-1-02",), protocol_family="hppc"
+                    ),
+                    method=DCRSpec(measurement_times_s=(10.0,), normalize_by_area=True),
+                ),
+                repo=repo,
+            )
+            assert design1_summary.median_resistance_ohm is not None
+            assert valid_only.summaries[0].median_resistance_ohm is not None
+            self.assertAlmostEqual(
+                design1_summary.median_resistance_ohm,
+                valid_only.summaries[0].median_resistance_ohm,
+                places=12,
+            )
+            assert design1_summary.median_area_specific_resistance_ohm_cm2 is not None
+            assert valid_only.summaries[0].median_area_specific_resistance_ohm_cm2 is not None
+            self.assertAlmostEqual(
+                design1_summary.median_area_specific_resistance_ohm_cm2,
+                valid_only.summaries[0].median_area_specific_resistance_ohm_cm2,
+                places=12,
+            )
+            # Suspect estimate is still preserved in the persisted measurements artifact
+            persisted = pl.read_parquet(artifacts_dir / with_suspect.artifacts[0].uri)
+            self.assertEqual(persisted.height, 2)
+            self.assertEqual(sorted(persisted["quality"].to_list()), ["suspect", "valid"])
 
     def test_local_artifact_store_rejects_path_traversal(self) -> None:
         with TemporaryDirectory() as tmp:

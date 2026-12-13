@@ -14,6 +14,7 @@ import polars as pl
 import pydantic
 
 from battery.data.repository import ArtifactStore, BatteryRepository
+from battery.data.validation import validate_cycling_data
 from battery.domain.cell import Cell, CellDesign
 from battery.domain.dataset import DatasetRef
 from battery.domain.diagnostics import AnalysisWarning
@@ -223,9 +224,15 @@ def _group_sort_key(group_values: tuple[DCRGroupValue, ...]) -> tuple[tuple[str,
     return tuple((gv.key, str(gv.value)) for gv in group_values)
 
 
+def _is_valid_measurement(outcome: DCRMeasurement | DCRUnavailable) -> bool:
+    return isinstance(outcome, DCRMeasurement) and outcome.estimate.quality == "valid"
+
+
 def _build_summaries(
     grouped_outcomes: list[_GroupedOutcome],
     measurement_times_s: tuple[float, ...],
+    *,
+    normalize_by_area: bool,
 ) -> tuple[DCRSummary, ...]:
     buckets: dict[
         tuple[tuple[DCRGroupValue, ...], float],
@@ -248,22 +255,33 @@ def _build_summaries(
             entries = buckets.get((group_values, elapsed_s), [])
             if not entries:
                 continue
-            measurements = [entry for entry in entries if isinstance(entry.outcome, DCRMeasurement)]
-            excluded_count = len(entries) - len(measurements)
+            valid_entries = [entry for entry in entries if _is_valid_measurement(entry.outcome)]
+            excluded_count = len(entries) - len(valid_entries)
             resistances = [
                 entry.outcome.estimate.resistance_ohm
-                for entry in measurements
+                for entry in valid_entries
                 if isinstance(entry.outcome, DCRMeasurement)
             ]
-            cells_analyzed = len({entry.cell_key for entry in measurements})
+            asrs = (
+                [
+                    entry.outcome.estimate.area_specific_resistance_ohm_cm2
+                    for entry in valid_entries
+                    if isinstance(entry.outcome, DCRMeasurement)
+                    and entry.outcome.estimate.area_specific_resistance_ohm_cm2 is not None
+                ]
+                if normalize_by_area
+                else []
+            )
+            cells_analyzed = len({entry.cell_key for entry in valid_entries})
             summaries.append(
                 DCRSummary(
                     measurement_time_s=elapsed_s,
                     group_values=group_values,
                     cells_analyzed=cells_analyzed,
-                    pulses_analyzed=len(measurements),
+                    pulses_analyzed=len(valid_entries),
                     pulses_excluded=excluded_count,
                     median_resistance_ohm=median(resistances) if resistances else None,
+                    median_area_specific_resistance_ohm_cm2=median(asrs) if asrs else None,
                 )
             )
     return tuple(summaries)
@@ -364,8 +382,21 @@ def analyze_dcr(
     had_dataset_gap = any(d.code == "unsupported_modality" for d in diagnostics)
 
     for ctx in selected_contexts:
-        samples = repo.scan(ctx.dataset).collect()
-        pulses = detect_pulses(samples, dataset=ctx.dataset, spec=request.segmentation)
+        try:
+            samples = repo.scan(ctx.dataset).collect()
+            validate_cycling_data(samples.lazy())
+            pulses = detect_pulses(samples, dataset=ctx.dataset, spec=request.segmentation)
+        except (ValueError, pl.exceptions.PolarsError) as error:
+            had_dataset_gap = True
+            diagnostics.append(
+                AnalysisWarning(
+                    code="invalid_cycling_data",
+                    severity="error",
+                    message=str(error),
+                    affected_ids=(ctx.dataset.dataset_id,),
+                )
+            )
+            continue
         if not pulses:
             had_dataset_gap = True
             diagnostics.append(
@@ -472,12 +503,14 @@ def analyze_dcr(
                 else:
                     diagnostics.extend(outcome.diagnostics)
 
-    summaries = _build_summaries(grouped_outcomes, request.method.measurement_times_s)
-
-    total_analyzed = len(persisted_rows)
-    total_excluded = sum(
-        1 for entry in grouped_outcomes if isinstance(entry.outcome, DCRUnavailable)
+    summaries = _build_summaries(
+        grouped_outcomes,
+        request.method.measurement_times_s,
+        normalize_by_area=request.method.normalize_by_area,
     )
+
+    total_analyzed = sum(summary.pulses_analyzed for summary in summaries)
+    total_excluded = sum(summary.pulses_excluded for summary in summaries)
     status: DCRResultStatus
     if total_analyzed == 0:
         status = "not_applicable"
