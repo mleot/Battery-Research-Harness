@@ -27,7 +27,7 @@ class ParquetRepositoryTests(unittest.TestCase):
         temp = Path(self.enterContext(TemporaryDirectory()))
         self.root = temp / "fixture"
         self.dataset = write_synthetic_dataset(self.root)
-        self.artifact = self.root / self.dataset.storage_uri
+        self.artifact = self.root / self.dataset.storage.uri
         self.catalog_path = self.root / "catalog.json"
         self.catalog = ParquetCatalog.model_validate_json(self.catalog_path.read_bytes())
 
@@ -35,8 +35,9 @@ class ParquetRepositoryTests(unittest.TestCase):
         self.catalog_path.write_text(catalog.model_dump_json(), encoding="utf-8")
         return LocalParquetRepository(self.root)
 
-    def _with_dataset(self, **changes: object) -> tuple[LocalParquetRepository, DatasetRef]:
-        dataset = DatasetRef.model_validate({**self.dataset.model_dump(), **changes})
+    def _with_storage(self, **changes: object) -> tuple[LocalParquetRepository, DatasetRef]:
+        storage = self.dataset.storage.model_copy(update=changes)
+        dataset = self.dataset.model_copy(update={"storage": storage})
         repository = self._write_catalog(self.catalog.model_copy(update={"datasets": (dataset,)}))
         return repository, dataset
 
@@ -89,7 +90,7 @@ class ParquetRepositoryTests(unittest.TestCase):
             {
                 **self.dataset.model_dump(),
                 "origin": "experimental",
-                "test_run_id": run.run_id,
+                "source": {**self.dataset.source.model_dump(), "test_run_id": run.run_id},
             }
         )
         catalog = self.catalog.model_copy(
@@ -108,8 +109,11 @@ class ParquetRepositoryTests(unittest.TestCase):
         conflicting = DatasetRef.model_validate(
             {
                 **experimental.model_dump(),
-                "protocol_id": protocol.protocol_id,
-                "protocol_revision": 2,
+                "source": {
+                    **experimental.source.model_dump(),
+                    "protocol_id": protocol.protocol_id,
+                    "protocol_revision": 2,
+                },
             }
         )
         with self.assertRaisesRegex(ValueError, "different protocols"):
@@ -124,7 +128,9 @@ class ParquetRepositoryTests(unittest.TestCase):
 
     def test_rejects_spoofed_revision_and_paths_outside_root(self) -> None:
         repository = LocalParquetRepository(self.root)
-        altered = DatasetRef.model_validate({**self.dataset.model_dump(), "row_count": 1})
+        altered = self.dataset.model_copy(
+            update={"storage": self.dataset.storage.model_copy(update={"row_count": 1})}
+        )
         with self.assertRaisesRegex(ValueError, "does not match the catalog"):
             repository.scan(altered)
 
@@ -133,12 +139,12 @@ class ParquetRepositoryTests(unittest.TestCase):
         (self.root / "symlink.parquet").symlink_to(outside)
         for location in ("../outside.parquet", str(outside), "symlink.parquet"):
             with self.subTest(location=location):
-                repository, dataset = self._with_dataset(storage_uri=location)
+                repository, dataset = self._with_storage(uri=location)
                 with self.assertRaisesRegex(ValueError, "relative to the repository"):
                     repository.scan(dataset)
 
     def test_integrity_detects_changed_content_and_row_count(self) -> None:
-        repository, dataset = self._with_dataset(row_count=self.dataset.row_count + 1)
+        repository, dataset = self._with_storage(row_count=self.dataset.storage.row_count + 1)
         with self.assertRaisesRegex(ValueError, "row count mismatch"):
             repository.verify_dataset(dataset)
 
@@ -148,7 +154,7 @@ class ParquetRepositoryTests(unittest.TestCase):
             repository.verify_dataset(dataset)
 
     def test_scan_rejects_unknown_cycling_schema_or_missing_channel(self) -> None:
-        repository, dataset = self._with_dataset(schema_version="cycling.v2")
+        repository, dataset = self._with_storage(schema_version="cycling.v2")
         with self.assertRaisesRegex(ValueError, "unsupported cycling schema version"):
             repository.scan(dataset)
 
@@ -156,7 +162,7 @@ class ParquetRepositoryTests(unittest.TestCase):
         data.write_parquet(self.artifact)
         with self.artifact.open("rb") as file:
             digest = file_digest(file, "sha256").hexdigest()
-        repository, dataset = self._with_dataset(content_sha256=digest)
+        repository, dataset = self._with_storage(content_sha256=digest)
         with self.assertRaisesRegex(ValueError, "missing required cycling columns: current_ampere"):
             repository.scan(dataset)
 

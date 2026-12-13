@@ -15,7 +15,7 @@ from battery.data.validation import (
     VOLTAGE_COLUMN,
 )
 from battery.domain.cell import Cell, CellDesign, ElectrodeDesign
-from battery.domain.dataset import DatasetRef
+from battery.domain.dataset import DatasetRef, DatasetSource, DatasetStorage
 
 DATASET_ID = "synthetic-pulse"
 PULSE_START = 50
@@ -83,11 +83,13 @@ def write_synthetic_dataset(destination: Path) -> DatasetRef:
         revision=1,
         modality="cycling",
         origin="simulated",
-        cell_id=cell.cell_id,
-        storage_uri=artifact.name,
-        content_sha256=digest,
-        schema_version=CYCLING_SCHEMA_VERSION,
-        row_count=frame.height,
+        source=DatasetSource(cell_id=cell.cell_id),
+        storage=DatasetStorage(
+            uri=artifact.name,
+            content_sha256=digest,
+            schema_version=CYCLING_SCHEMA_VERSION,
+            row_count=frame.height,
+        ),
     )
     catalog = ParquetCatalog(designs=(design,), cells=(cell,), datasets=(dataset,))
     (destination / "catalog.json").write_text(
@@ -103,8 +105,8 @@ def main() -> None:
     dataset = write_synthetic_dataset(args.destination)
     repository = LocalParquetRepository(args.destination)
     repository.verify_dataset(dataset)
-    artifact = args.destination / dataset.storage_uri
-    print(f"{artifact}: {dataset.row_count} rows, {artifact.stat().st_size:,} bytes")
+    artifact = args.destination / dataset.storage.uri
+    print(f"{artifact}: {dataset.storage.row_count} rows, {artifact.stat().st_size:,} bytes")
 
 
 if __name__ == "__main__":
