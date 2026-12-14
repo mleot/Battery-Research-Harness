@@ -15,7 +15,7 @@ include = ["battery", "battery.*"]
 
 [project.optional-dependencies]
 dev = ["ruff==0.15.0"]
-mcp = ["mcp>=2.0,<3"]
+mcp = ["mcp>=2.3,<3"]
 
 [tool.ruff]
 target-version = "py311"
@@ -26,3 +26,6 @@ extend-select = [
     "ANN001", "ANN201", "ANN205", "ANN206", "ANN401",
     "B", "I", "PGH004", "RUF100", "UP",
 ]
+
+[tool.setuptools.package-data]
+"battery.tools.mcp_server" = ["skills/*/SKILL.md"]

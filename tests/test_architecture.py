@@ -16,7 +16,7 @@ class ArchitectureTests(unittest.TestCase):
             ("tools/schemas.py", "from ..science.resistance import DCRSpec"),
             ("tools/registry.py", "from .capabilities import ToolCapability"),
             ("tools/handlers.py", "from ..data.repository import BatteryRepository"),
-            ("tools/mcp_server.py", "from mcp.server.fastmcp import FastMCP"),
+            ("tools/mcp_server/prototype.py", "from mcp.server.extension import Extension"),
             ("workflows/executor.py", "from ..tools.registry import ToolRegistry"),
         )
         for path, source in cases:

@@ -57,7 +57,7 @@ def violation(source: tuple[str, ...], target: str) -> str | None:
     module = source[2] if len(source) > 2 else ""
     if root in AGENT_PACKAGES:
         return "keep agent SDKs outside the battery package"
-    if root in {"mcp", "fastmcp"} and source != ("battery", "tools", "mcp_server"):
+    if root in {"mcp", "mcp_types", "fastmcp"} and source[:3] != ("battery", "tools", "mcp_server"):
         return "import MCP only in battery.tools.mcp_server"
     if root != "battery":
         if layer == "domain" and root not in sys.stdlib_module_names | {"pydantic"}:
