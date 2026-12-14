@@ -5,7 +5,7 @@ from typing import Protocol as Interface
 import polars as pl
 
 from battery.domain.cell import Cell, CellDesign
-from battery.domain.dataset import DatasetOrigin, DatasetRef
+from battery.domain.dataset import DatasetOrigin, DatasetRef, RemoteDatasetRef
 from battery.domain.protocol import Protocol, ProtocolFamily, TestRun
 from battery.domain.provenance import ArtifactRef
 from battery.domain.segment import DataSegment
@@ -45,9 +45,26 @@ class BatteryRepository(Interface):
         origin: DatasetOrigin | None = None,
     ) -> tuple[DatasetRef, ...]: ...
 
+    def verify_dataset(self, dataset: DatasetRef) -> None: ...
+
     def scan(self, dataset: DatasetRef) -> pl.LazyFrame: ...
 
     def scan_segment(self, segment: DataSegment) -> pl.LazyFrame: ...
+
+
+class DatasetPreparationError(ValueError):
+    """A configured dataset could not be verified or prepared."""
+
+
+class RemoteDatasetSource(Interface):
+    """Advertise a pinned remote revision and prepare it behind the data boundary."""
+
+    @property
+    def dataset(self) -> RemoteDatasetRef: ...
+
+    def is_cached(self) -> bool: ...
+
+    def prepare(self) -> BatteryRepository: ...
 
 
 class ArtifactStore(Interface):
