@@ -1,0 +1,8 @@
+# Replace synthetic-cell with a cell ID returned by list_datasets.
+tool: analyze_dcr
+arguments:
+  selection:
+    cell_ids: [synthetic-cell]
+  method:
+    measurement_times_s: [0.1, 1.0, 10.0]
+  group_by: [cycle]

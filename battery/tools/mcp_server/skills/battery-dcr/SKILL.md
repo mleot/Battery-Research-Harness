@@ -18,3 +18,7 @@ it is unknown. A declined or unsupported convention ends the analysis.
 
 Report the measurement time, resistance in ohms, included pulse count,
 diagnostics and input dataset digest. Preserve partial results and exclusions.
+
+To save and replay a catalog request, copy [request.yaml](request.yaml).
+Edit its selection and settings, then attach the file as the sole
+`request_file` argument to the tool named in the document.

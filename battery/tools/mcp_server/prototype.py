@@ -34,30 +34,28 @@ class Skills(Extension):
     identifier = "io.modelcontextprotocol/skills"
 
     def __init__(self) -> None:
-        data = files(__package__).joinpath("skills/battery-dcr/SKILL.md").read_bytes()
-        self.text = data.decode("utf-8")
-        # This bundled skill has a flat frontmatter consisting of two plain scalars.
-        header = self.text.split("---", 2)[1].strip().splitlines()
+        root = files(__package__).joinpath("skills/battery-dcr")
+        self.bindings = []
+        manifest = []
+        for filename, mime in (("SKILL.md", "text/markdown"), ("request.yaml", "application/yaml")):
+            data = root.joinpath(filename).read_bytes()
+            uri = f"skill://battery-dcr/{filename}"
+            resource = TextResource(
+                uri=uri, name=filename, mime_type=mime, text=data.decode("utf-8")
+            )
+            self.bindings.append(ResourceBinding(resource))
+            manifest.append(
+                {"uri": uri, "size": len(data), "digest": "sha256:" + sha256(data).hexdigest()}
+            )
+        header = self.bindings[0].resource.text.split("---", 2)[1].strip().splitlines()
         self.entry = {
             "uri": SKILL_URI,
             "frontmatter": dict(line.split(": ", 1) for line in header),
-            "resources": [
-                {
-                    "uri": SKILL_URI,
-                    "size": len(data),
-                    "digest": "sha256:" + sha256(data).hexdigest(),
-                }
-            ],
+            "resources": manifest,
         }
 
     def resources(self) -> list[ResourceBinding]:
-        return [
-            ResourceBinding(
-                TextResource(
-                    uri=SKILL_URI, name="battery-dcr", mime_type="text/markdown", text=self.text
-                )
-            )
-        ]
+        return self.bindings
 
     def methods(self) -> list[MethodBinding]:
         return [
@@ -160,7 +158,7 @@ def create_prototype(
     revision: str,
 ) -> MCPServer:
     jobs = Jobs(root)
-    uploads = Files(revision)
+    uploads = Files(revision, frozenset(tool.name for tool in tools))
 
     @asynccontextmanager
     async def lifespan(server: MCPServer) -> AsyncIterator[dict]:
@@ -175,6 +173,6 @@ def create_prototype(
         version=revision,
         tools=tools,
         extensions=[Skills(), Tasks(registry, jobs), uploads],
-        middleware=[uploads.list_upload],
+        middleware=[uploads.file_requests],
         lifespan=lifespan,
     )

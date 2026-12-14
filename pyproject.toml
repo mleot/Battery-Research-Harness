@@ -15,7 +15,7 @@ include = ["battery", "battery.*"]
 
 [project.optional-dependencies]
 dev = ["ruff==0.15.0"]
-mcp = ["mcp>=2.3,<3"]
+mcp = ["mcp>=2.3,<3", "ruamel.yaml>=0.18.6,<0.20"]
 
 [tool.ruff]
 target-version = "py311"
@@ -28,4 +28,4 @@ extend-select = [
 ]
 
 [tool.setuptools.package-data]
-"battery.tools.mcp_server" = ["skills/*/SKILL.md"]
+"battery.tools.mcp_server" = ["skills/*/SKILL.md", "skills/*/*.yaml"]
