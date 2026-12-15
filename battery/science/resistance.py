@@ -36,6 +36,13 @@ class DCRSpec(DomainModel):
     minimum_current_change_a: PositiveFloat = 0.1
     interpolation: Literal["linear", "nearest"] = "linear"
     maximum_interpolation_gap_s: PositiveFloat = 0.2
+    maximum_baseline_voltage_span_v: PositiveFloat | None = Field(
+        default=0.005,
+        description=(
+            "Maximum allowed pre-pulse baseline voltage span (V) before marking estimates "
+            "suspect; set to None to disable baseline stability flagging."
+        ),
+    )
     normalize_by_area: bool = Field(
         default=False, description="Request area-specific resistance using caller-supplied area."
     )
@@ -127,7 +134,7 @@ def _compute_baseline(
     *,
     onset_time_s: float,
     spec: DCRSpec,
-) -> tuple[float, float] | AnalysisWarning:
+) -> tuple[float, float, float] | AnalysisWarning:
     if baseline_samples is None or baseline_samples.is_empty():
         return AnalysisWarning(
             code="missing_baseline",
@@ -177,9 +184,11 @@ def _compute_baseline(
         )
 
     count = len(window_indices)
-    mean_voltage_v = sum(voltages[index] for index in window_indices) / count
+    window_voltages = [voltages[index] for index in window_indices]
+    mean_voltage_v = sum(window_voltages) / count
     mean_current_a = sum(currents[index] for index in window_indices) / count
-    return mean_voltage_v, mean_current_a
+    voltage_span_v = max(window_voltages) - min(window_voltages)
+    return mean_voltage_v, mean_current_a, voltage_span_v
 
 
 def _interpolate_temperature(
@@ -306,7 +315,21 @@ def calculate_dcr(
     baseline = _compute_baseline(baseline_samples, onset_time_s=onset_time_s, spec=spec)
     if isinstance(baseline, AnalysisWarning):
         return _unavailable_for_all(spec, baseline)
-    baseline_voltage_v, baseline_current_a = baseline
+    baseline_voltage_v, baseline_current_a, baseline_voltage_span_v = baseline
+
+    baseline_warning: AnalysisWarning | None = None
+    if (
+        spec.maximum_baseline_voltage_span_v is not None
+        and baseline_voltage_span_v > spec.maximum_baseline_voltage_span_v
+    ):
+        baseline_warning = AnalysisWarning(
+            code="unstable_baseline",
+            severity="warning",
+            message=(
+                f"Pre-pulse baseline voltage span ({baseline_voltage_span_v:.6g} V) exceeds "
+                f"maximum_baseline_voltage_span_v ({spec.maximum_baseline_voltage_span_v} V)."
+            ),
+        )
 
     outcomes: list[DCRAttempt] = []
     for elapsed_s in spec.measurement_times_s:
@@ -345,17 +368,19 @@ def calculate_dcr(
             continue
 
         resistance_ohm = delta_voltage_v / delta_current_a
-        diagnostics: tuple[AnalysisWarning, ...] = ()
-        quality: DCRQuality = "valid"
+        diagnostics_list: list[AnalysisWarning] = []
+        if baseline_warning is not None:
+            diagnostics_list.append(baseline_warning)
         if resistance_ohm <= 0.0:
-            quality = "suspect"
-            diagnostics = (
+            diagnostics_list.append(
                 AnalysisWarning(
                     code="non_positive_resistance",
                     severity="warning",
                     message=f"Computed non-positive resistance ({resistance_ohm:.6g} ohm).",
-                ),
+                )
             )
+        quality: DCRQuality = "suspect" if diagnostics_list else "valid"
+        diagnostics = tuple(diagnostics_list)
 
         asr = (
             resistance_ohm * active_area_cm2
