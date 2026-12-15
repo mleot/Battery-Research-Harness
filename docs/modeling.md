@@ -107,3 +107,5 @@ A separate [follow-up](evidence/within-family.json) reused the saved networks at
 | Wave | 0.18151 / 0.04932 | 6 / 5 |
 
 Even with familiar current shapes, 23 of 24 fits reached a bound. This points to a recovery problem that persists without a protocol change. The wave result motivates checking waveform representation and voltage offsets on a separate development split. This exploratory diagnostic does not alter the transfer criterion.
+
+The [fixed-profile recovery experiment](within-family-recovery.md) follows up on this diagnostic with fresh development and confirmation draws.
