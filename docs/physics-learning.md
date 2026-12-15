@@ -2,6 +2,49 @@
 
 [Open a fresh notebook from GitHub](https://colab.research.google.com/github/mleot/Battery-Research-Harness/blob/codex/colab-physics-learning/examples/Battery_Physics_ML.ipynb) · [Notebook source](../examples/Battery_Physics_ML.ipynb) · [CPU evidence](evidence/physics-learning-cpu.json)
 
+## Run from a terminal or Python
+
+The [official Google Colab CLI](https://github.com/googlecolab/google-colab-cli) manages a fresh named T4 session. The [project runner](../scripts/colab_study.py) sends the repository notebook directly to that session. It never opens a shared notebook, mounts Drive, buys units or stops unrelated sessions. You can use the same checkout in a terminal or an IDE.
+
+With a Python 3.12 environment active in the repository root, install the prerequisites once. Use the Google account that has your Colab plan. Complete any required [Colab terms](https://colab.research.google.com/pro/terms) review in the browser.
+
+```sh
+python -m pip install -e ".[ml]"
+uv tool install google-colab-cli==0.8.1
+colab usage
+```
+
+The first `colab usage` prints a Google sign-in link. Review its permissions and enter the authorization code only at the local CLI prompt. The experiment uses Colab compute and public sources. The CLI may also request Google Cloud and Drive permissions for other features. Keep credentials out of the repository. Subsequent jobs use the CLI’s saved sign-in.
+
+Start one run from the repository root with a new directory name.
+
+```sh
+python -m scripts.colab_study examples/generated/t4-001
+```
+
+Alternatively, call it from Python.
+
+```python
+from pathlib import Path
+from scripts.colab_study import run_study
+
+report = run_study(Path("examples/generated/t4-002"))
+```
+
+The runner checks for a positive compute balance and requests one T4. This check does not identify the source of the units or cap consumption. The notebook requires CUDA and a T4 in CLI mode. Its browser mode still supports CPU runs. The CLI copies the notebook to the output directory, writes `Battery_Physics_ML_output.ipynb` with outputs, downloads the ZIP, requests session shutdown and recomputes the scores locally. Only a successful check against the pinned science revision and device produces `verified.json`.
+
+The execution limit is 30 minutes, with a ten-minute timeout without output. Allocation, download and teardown have separate limits. The runner attempts release on exceptions and Ctrl-C. A killed process, failed network or interrupted allocation can leave an assignment active. Inspect the session in a second terminal and use the last command only to cancel or recover a stranded job.
+
+```sh
+colab usage
+colab sessions
+session=$(cat examples/generated/t4-001/session.txt)
+colab status -s "$session"
+colab stop -s "$session"
+```
+
+**Acceptance evidence.** [Lifecycle tests](../tests/test_modeling_colab.py) simulate allocation, execution, download, timeouts and cleanup, reject an unconfirmed balance, preserve existing runs and reject a CPU result. The CPU evidence below comes from a local kernel. A successful CLI run additionally requires a real GPU allocation and verified download.
+
 ## Intent and use
 
 Test whether adding physical structure improves two different decisions. Can a battery researcher estimate particle properties under model mismatch? Can they forecast loss on another cell tested under the same conditions? Keep measured and simulated evidence separate.
