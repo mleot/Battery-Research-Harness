@@ -48,5 +48,6 @@ jobs:
         run: python -m pip install ".[dev,mcp]"
       - name: Run tests with MCP extra
         run: python -m unittest discover -s tests -v
-      - name: Import installed MCP server
-        run: python -I -c "import battery.tools.mcp_server"
+      - name: Verify installed MCP server and packaged skill
+        run: |
+          python -I -c "from battery.tools.mcp_server.prototype import Skills; assert Skills().resources()"

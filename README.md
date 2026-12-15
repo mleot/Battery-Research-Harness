@@ -169,6 +169,47 @@ and an optional C-rate for rate tests.
 Next, exercise workflow compilation and execution (`WorkflowSpec` / `compile_workflow`) with
 DCR and capacity, then the PyBaMM model-options introspection catalog (`inspect_pybamm_model`).
 
+### Prototype MCP workflows
+
+Install the MCP extra and point the server at a catalog. Adding
+`--prototype-state` enables the local, single-user POSIX stdio prototype.
+The server creates a private directory for its task journal. Use a separate
+directory for each catalog and client.
+
+```sh
+python -m pip install -e '.[mcp]'
+python -m examples.synthetic_cycling /tmp/battery-demo-catalog
+python -m battery.tools.mcp_server /tmp/battery-demo-catalog --prototype-state /tmp/battery-demo-tasks
+```
+
+- **Skills.** On protocol revision `2026-07-28`, use `server/discover`,
+  `skills/list` and `skills/get`. Read the packaged `battery-dcr` instructions
+  with `resources/read` and verify their SHA-256 against the manifest.
+- **Tasks.** A client that declares `io.modelcontextprotocol/tasks` on a
+  catalog `analyze_dcr` call receives a task handle. Poll `tasks/get` for
+  the usual structured DCR result. Other clients receive the direct result.
+  One worker services up to eight running and queued jobs. Cancellation stops
+  queued work. A running calculation can finish after cancellation is requested.
+  Terminal results survive reconnects and restarts. An interrupted job becomes
+  failed on restart. Completed journal entries older than one hour are eligible
+  for cleanup on the next submission.
+- **Inline uploads and elicitation.** A client declaring
+  `io.modelcontextprotocol/files` at tool discovery sees `analyze_uploaded_dcr`.
+  Select a BDF CSV of up to 128 KiB and supply its origin. The server asks via
+  a form whether positive current means charging. An affirmative answer resumes
+  the original call using the SDK's sealed request state. The server validates
+  the CSV and runs the existing DCR method in a temporary catalog. Results
+  include the source digest in the dataset ID. Uploaded data expire at the end
+  of the call. This implements the experimental inline Files draft. HTTP
+  transfers and permanent dataset ingestion are outside this prototype.
+
+The reproducible client exercise runs with
+`python -m unittest discover -s tests -p test_mcp_prototype.py -v`.
+The wire contracts are documented in the [Skills specification](https://skills.extensions.modelcontextprotocol.io/specification/beta/skills),
+[Tasks specification](https://github.com/modelcontextprotocol/ext-tasks/blob/main/specification/2026-07-28/tasks.md),
+[elicitation specification](https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation),
+and [Files draft](https://github.com/modelcontextprotocol/experimental-ext-file-uploads/blob/main/specification/draft/file-uploads.md).
+
 ## Modeling and ML roadmap
 
 The [December 14 weekly briefing](docs/briefings/2026-12-14.md) proposes a small SPMe

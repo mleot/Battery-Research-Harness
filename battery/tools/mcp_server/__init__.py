@@ -99,6 +99,7 @@ def create_mcp_server(
     code_revision: str = "0.1.0",
     remote: RemoteDatasetSource | None = None,
     name: str = "battery-research",
+    prototype_state: Path | None = None,
 ) -> _RunnableServer:
     """Create an MCPServer exposing every tool with strict request validation and metadata."""
     if registry is None:
@@ -117,7 +118,7 @@ def create_mcp_server(
         from mcp.server.mcpserver.utilities.func_metadata import ArgModelBase, FuncMetadata
     except ImportError as error:
         raise ImportError(
-            "The optional 'mcp' package (>=2.0) is required to run the MCP server. "
+            "The optional 'mcp' package (>=2.3) is required to run the MCP server. "
             "Install it with: python -m pip install -e '.[mcp]'"
         ) from error
 
@@ -148,6 +149,12 @@ def create_mcp_server(
             )
         )
 
+    if prototype_state is not None:
+        from battery.tools.mcp_server.prototype import create_prototype
+
+        return create_prototype(
+            name, _SERVER_INSTRUCTIONS, mcp_tools, registry, prototype_state, code_revision
+        )
     return MCPServer(name, instructions=_SERVER_INSTRUCTIONS, tools=mcp_tools)
 
 
@@ -164,13 +171,16 @@ def main() -> None:
     parser.add_argument(
         "--bda-cache", type=Path, help="Enable the pinned Faraday BDA dataset in this cache"
     )
+    parser.add_argument(
+        "--prototype-state",
+        type=Path,
+        help="Enable prototype extensions using a private local task directory",
+    )
     args = parser.parse_args()
     repo = LocalParquetRepository(args.catalog)
     store = LocalArtifactStore(args.artifacts) if args.artifacts is not None else None
     remote = BdaFaradaySource(args.bda_cache) if args.bda_cache is not None else None
-    server = create_mcp_server(repo=repo, artifact_store=store, remote=remote)
+    server = create_mcp_server(
+        repo=repo, artifact_store=store, remote=remote, prototype_state=args.prototype_state
+    )
     server.run()
-
-
-if __name__ == "__main__":
-    main()
