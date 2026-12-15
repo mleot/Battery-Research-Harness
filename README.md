@@ -209,3 +209,10 @@ The wire contracts are documented in the [Skills specification](https://skills.e
 [Tasks specification](https://github.com/modelcontextprotocol/ext-tasks/blob/main/specification/2026-07-28/tasks.md),
 [elicitation specification](https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation),
 and [Files draft](https://github.com/modelcontextprotocol/experimental-ext-file-uploads/blob/main/specification/draft/file-uploads.md).
+
+## Modeling and ML roadmap
+
+The [December 14 weekly briefing](docs/briefings/2026-12-14.md) proposes a small SPMe
+inverse-parameter benchmark. Its first milestone is to establish which parameter combinations
+two current protocol families can resolve. The second is to test whether teaching a DeepONet
+voltage sensitivities improves recovery of those combinations on held-out protocols.
