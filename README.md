@@ -229,3 +229,10 @@ Request files use a single UTF-8 YAML 1.2 mapping with JSON-compatible
 values. Quote dates and numeric-looking IDs when they represent strings.
 The inline upload limit is 128 KiB. The client stores the reusable file,
 and the server uses its contents for that call.
+
+## Modeling and ML roadmap
+
+The [December 14 weekly briefing](docs/briefings/2026-12-14.md) proposes a small SPMe
+inverse-parameter benchmark. Its first milestone is to establish which parameter combinations
+two current protocol families can resolve. The second is to test whether teaching a DeepONet
+voltage sensitivities improves recovery of those combinations on held-out protocols.
