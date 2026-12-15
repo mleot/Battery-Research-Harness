@@ -161,3 +161,20 @@ capacity against validated manual analyses (including missing channels, insuffic
 current sign errors, truncated pulses, unit mismatches, and scientifically inapplicable requests).
 Next, exercise workflow compilation and execution (`WorkflowSpec` / `compile_workflow`) and the
 PyBaMM model-options introspection catalog (`inspect_pybamm_model`).
+
+`battery.science.capacity.calculate_cycle_metrics` integrates charge, discharge, energy, and
+coulombic efficiency per recorded cycle. The default zero-order-hold rule matches cyclers that log
+each constant-current step from its start.
+
+## Benchmarks
+
+```sh
+python -m benchmarks.synthetic_suite examples/generated/benchmark-run
+```
+
+The benchmark generates the multi-cell suite and a catalog of deliberately flawed HPPC traces. It
+compares every DCR summary and every per-cycle discharge capacity with the generator's reference
+values to 1e-9, and checks that each flawed trace gets the expected status and diagnostic: a truncated
+pulse, 1 Hz sampling, a current sign error, current stored in milliamperes, a pulse with no preceding
+rest, and DCR requests on impedance or rate-capability data. It prints a Markdown table and exits
+non-zero on any failure. The unit tests run a reduced suite.

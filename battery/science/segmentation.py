@@ -348,3 +348,48 @@ def detect_cycles(
             )
         )
     return tuple(segments)
+
+
+class RowInterval(DomainModel):
+    """A non-empty, zero-based half-open row interval in a sample frame."""
+
+    start_row: int = Field(ge=0, strict=True)
+    stop_row_exclusive: int = Field(gt=0, strict=True)
+
+    @model_validator(mode="after")
+    def _validate_order(self) -> Self:
+        if self.start_row >= self.stop_row_exclusive:
+            raise ValueError("start_row must be less than stop_row_exclusive")
+        return self
+
+
+class CycleWindow(DomainModel):
+    """Contiguous rows that share one recorded cycle index."""
+
+    cycle_index: int = Field(ge=0, strict=True)
+    rows: RowInterval
+
+
+def recorded_cycle_windows(samples: pl.DataFrame) -> tuple[CycleWindow, ...]:
+    """Group contiguous rows by the recorded ``cycle_count`` channel in original row order."""
+    if samples.is_empty():
+        return ()
+    if _CYCLE_COLUMN not in samples.columns:
+        raise ValueError(f"samples are missing required column {_CYCLE_COLUMN!r}")
+    cycles = samples.get_column(_CYCLE_COLUMN).to_list()
+    if not samples.schema[_CYCLE_COLUMN].is_integer() or any(
+        cycle is None or cycle < 0 for cycle in cycles
+    ):
+        raise ValueError(f"column {_CYCLE_COLUMN!r} must contain non-negative integers")
+    windows: list[CycleWindow] = []
+    start = 0
+    for index in range(1, len(cycles) + 1):
+        if index == len(cycles) or cycles[index] != cycles[start]:
+            windows.append(
+                CycleWindow(
+                    cycle_index=int(cycles[start]),
+                    rows=RowInterval(start_row=start, stop_row_exclusive=index),
+                )
+            )
+            start = index
+    return tuple(windows)

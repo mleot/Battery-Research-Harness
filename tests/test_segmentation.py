@@ -15,9 +15,31 @@ from battery.science.segmentation import (
     detect_cycles,
     detect_pulses,
     detect_steps,
+    recorded_cycle_windows,
 )
 from examples.synthetic_cycling import PULSE_START, PULSE_STOP, write_synthetic_dataset
 from examples.synthetic_database import write_synthetic_database
+
+
+class RecordedCycleTests(unittest.TestCase):
+    def test_recorded_cycles_preserve_repeated_runs(self) -> None:
+        samples = pl.DataFrame({"cycle_count": [1, 1, 2, 1]})
+        windows = recorded_cycle_windows(samples)
+        self.assertEqual(
+            [(w.cycle_index, w.rows.start_row, w.rows.stop_row_exclusive) for w in windows],
+            [(1, 0, 2), (2, 2, 3), (1, 3, 4)],
+        )
+        self.assertEqual(recorded_cycle_windows(samples.head(0)), ())
+
+    def test_invalid_cycle_channel(self) -> None:
+        for data in (
+            {"other": [1]},
+            {"cycle_count": [-1]},
+            {"cycle_count": [None]},
+            {"cycle_count": [1.5]},
+        ):
+            with self.assertRaisesRegex(ValueError, "cycle_count"):
+                recorded_cycle_windows(pl.DataFrame(data))
 
 
 def _make_dataset(row_count: int, dataset_id: str = "seg-test") -> DatasetRef:

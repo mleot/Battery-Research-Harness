@@ -240,7 +240,12 @@ def _build_summaries(
             entries = buckets.get((group_values, elapsed_s), [])
             if not entries:
                 continue
-            measurements = [entry for entry in entries if isinstance(entry.outcome, DCRMeasurement)]
+            measurements = [
+                entry
+                for entry in entries
+                if isinstance(entry.outcome, DCRMeasurement)
+                and entry.outcome.estimate.quality == "valid"
+            ]
             excluded_count = len(entries) - len(measurements)
             resistances = [
                 entry.outcome.estimate.resistance_ohm
@@ -356,7 +361,19 @@ def analyze_dcr(
     had_dataset_gap = any(d.code == "unsupported_modality" for d in diagnostics)
 
     for ctx in selected_contexts:
-        samples = repo.scan(ctx.dataset).collect()
+        try:
+            samples = repo.scan(ctx.dataset).collect()
+        except ValueError as error:
+            had_dataset_gap = True
+            diagnostics.append(
+                AnalysisWarning(
+                    code="invalid_cycling_data",
+                    severity="error",
+                    message=f"{ctx.dataset.dataset_id} failed cycling checks: {error}",
+                    affected_ids=(ctx.dataset.dataset_id,),
+                )
+            )
+            continue
         pulses = detect_pulses(samples, dataset=ctx.dataset, spec=request.segmentation)
         if not pulses:
             had_dataset_gap = True
@@ -466,10 +483,8 @@ def analyze_dcr(
 
     summaries = _build_summaries(grouped_outcomes, request.method.measurement_times_s)
 
-    total_analyzed = len(persisted_rows)
-    total_excluded = sum(
-        1 for entry in grouped_outcomes if isinstance(entry.outcome, DCRUnavailable)
-    )
+    total_analyzed = sum(summary.pulses_analyzed for summary in summaries)
+    total_excluded = sum(summary.pulses_excluded for summary in summaries)
     status: DCRResultStatus
     if total_analyzed == 0:
         status = "not_applicable"
