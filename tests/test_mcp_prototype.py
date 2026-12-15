@@ -85,18 +85,11 @@ class PrototypeTests(unittest.TestCase):
             self.assertEqual(set(discovery["capabilities"]["extensions"]), {SKILLS, TASKS, FILES})
             (entry,) = rpc("skills/list")["result"]["skills"]
             self.assertEqual(rpc("skills/get", {"uri": entry["uri"]})["result"]["skill"], entry)
-            (resource,) = rpc("resources/read", {"uri": entry["uri"]})["result"]["contents"]
-            data = resource["text"].encode()
-            self.assertEqual(
-                entry["resources"],
-                [
-                    {
-                        "uri": entry["uri"],
-                        "size": len(data),
-                        "digest": "sha256:" + hashlib.sha256(data).hexdigest(),
-                    }
-                ],
-            )
+            for item in entry["resources"]:
+                (resource,) = rpc("resources/read", {"uri": item["uri"]})["result"]["contents"]
+                data = resource["text"].encode()
+                self.assertEqual(item["size"], len(data))
+                self.assertEqual(item["digest"], "sha256:" + hashlib.sha256(data).hexdigest())
             call = {"name": "analyze_dcr", "arguments": {}}
             immediate = rpc("tools/call", call, caps={})["result"]["structuredContent"]
             task = rpc("tools/call", call)["result"]
@@ -120,6 +113,82 @@ class PrototypeTests(unittest.TestCase):
         with server(self.root) as rpc:
             self.assertEqual(rpc("tasks/get", key)["result"]["status"], "completed")
             self.assertEqual(rpc("tasks/get", {"taskId": "absent"})["error"]["code"], -32602)
+
+    def test_saved_request_replays_through_the_selected_tool(self) -> None:
+        def saved_call(source: str, tool: str = "analyze_dcr") -> dict:
+            data = source.encode()
+            return {
+                "name": tool,
+                "arguments": {
+                    "request_file": {
+                        "id": "saved",
+                        "mimeType": "application/yaml",
+                        "size": len(data),
+                        "data": base64.b64encode(data).decode(),
+                    }
+                },
+            }
+
+        with server(self.root) as rpc:
+            tools = {t["name"]: t for t in rpc("tools/list")["result"]["tools"]}
+            file_schema = tools["prepare_dataset"]["inputSchema"]["properties"]["request_file"]
+            self.assertIn(".yaml", file_schema["x-mcp-file"]["accept"])
+            ordinary = rpc("tools/list", caps={})["result"]["tools"]
+            self.assertTrue(
+                all("request_file" not in t["inputSchema"]["properties"] for t in ordinary)
+            )
+            template = rpc("resources/read", {"uri": "skill://battery-dcr/request.yaml"})["result"][
+                "contents"
+            ][0]["text"]
+            direct = {
+                "name": "analyze_dcr",
+                "arguments": {
+                    "selection": {"cell_ids": ["synthetic-cell"]},
+                    "method": {"measurement_times_s": [0.1, 1.0, 10.0]},
+                    "group_by": ["cycle"],
+                },
+            }
+            expected = rpc("tools/call", direct, caps={})["result"]["structuredContent"]
+            self.assertTrue(expected["summaries"])
+            replay = rpc("tools/call", saved_call(template), caps={})["result"]["structuredContent"]
+            self.assertEqual(replay["summaries"], expected["summaries"])
+            self.assertEqual(
+                replay["provenance"]["resolved_config_sha256"],
+                expected["provenance"]["resolved_config_sha256"],
+            )
+            task = rpc("tools/call", saved_call(template))["result"]
+            self.assertEqual(task["resultType"], "task")
+            for _ in range(30):
+                state = rpc("tasks/get", {"taskId": task["taskId"]})["result"]
+                if state["status"] != "working":
+                    break
+                time.sleep(state["pollIntervalMs"] / 1000)
+            self.assertEqual(
+                state["result"]["structuredContent"]["summaries"], expected["summaries"]
+            )
+            prepare = saved_call(
+                "tool: prepare_dataset\narguments: {dataset_id: synthetic-pulse, revision: 1}",
+                "prepare_dataset",
+            )
+            self.assertEqual(
+                rpc("tools/call", prepare)["result"]["structuredContent"]["status"], "ready"
+            )
+            for source in (
+                "tool: list_datasets\narguments: {}",
+                "tool: analyze_dcr\narguments: {bad_key: 2}",
+                "tool: analyze_dcr\narguments: {}\narguments: {}",
+                "tool: analyze_dcr\narguments: {}\n---\n{}",
+                "[]",
+                "tool: analyze_dcr\narguments: {selection: &selection {}}",
+                "tool: analyze_dcr\narguments: {include_diagnostics: !!bool true}",
+            ):
+                with self.subTest(source=source):
+                    self.assertTrue(
+                        rpc("tools/call", saved_call(source), caps={})["result"]["isError"]
+                    )
+            mixed = saved_call(template)
+            mixed["arguments"]["group_by"] = ["cell"]
+            self.assertTrue(rpc("tools/call", mixed)["result"]["isError"])
 
     def test_upload_and_elicitation(self) -> None:
         payload = pl.read_parquet(self.root / "catalog/cycling.parquet").write_csv().encode()

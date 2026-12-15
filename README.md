@@ -210,6 +210,26 @@ The wire contracts are documented in the [Skills specification](https://skills.e
 [elicitation specification](https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation),
 and [Files draft](https://github.com/modelcontextprotocol/experimental-ext-file-uploads/blob/main/specification/draft/file-uploads.md).
 
+### Save and upload a YAML request
+
+Save the [DCR request template](battery/tools/mcp_server/skills/battery-dcr/request.yaml)
+as a local `.yaml` or `.yml` file. MCP clients can also fetch it with
+`resources/read` at `skill://battery-dcr/request.yaml`. Edit the dataset
+selection and method settings, then choose `analyze_dcr` and attach the file
+as its sole `request_file` argument. The bundled example runs against the
+synthetic cycling catalog above.
+
+The same format works for `list_datasets`, `prepare_dataset`, and
+`analyze_cycle_capacity`. Set `tool` to the selected tool's exact name and
+put its ordinary input fields under `arguments`. The selected tool keeps its
+usual behavior, including configured remote preparation and DCR task polling.
+Use `analyze_uploaded_dcr` for CSV measurements.
+
+Request files use a single UTF-8 YAML 1.2 mapping with JSON-compatible
+values. Quote dates and numeric-looking IDs when they represent strings.
+The inline upload limit is 128 KiB. The client stores the reusable file,
+and the server uses its contents for that call.
+
 ## Modeling and ML roadmap
 
 The [December 14 weekly briefing](docs/briefings/2026-12-14.md) proposes a small SPMe

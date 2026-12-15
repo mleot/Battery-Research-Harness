@@ -3,6 +3,7 @@
 import asyncio
 import csv
 from base64 import b64decode, urlsafe_b64encode
+from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -18,6 +19,7 @@ from battery.data.adapters.upload import uploaded_catalog
 from battery.domain.base import DomainModel
 from battery.domain.dataset import DatasetOrigin
 from battery.tools.handlers import analyze_dcr
+from battery.tools.mcp_server.request_yaml import read_arguments
 from battery.tools.schemas import DCRRequest, DCRResult
 
 LIMIT = 128 * 1024
@@ -67,6 +69,35 @@ class InlineFile(DomainModel):
         return payload
 
 
+class YamlFile(InlineFile):
+    mimeType: Literal[
+        "application/yaml",
+        "text/yaml",
+        "application/x-yaml",
+        "text/x-yaml",
+        "text/plain",
+        "application/octet-stream",
+    ] = Field(description="Media type of a YAML request file.")
+
+
+def with_request_file(tool: dict) -> dict:
+    """Offer a file as an exclusive alternative to the original argument object."""
+    original = tool["inputSchema"]
+    file_schema = YamlFile.model_json_schema()
+    # Inline the file's digest definition to keep its refs independent of the tool's schema.
+    digest = file_schema.pop("$defs")["Digest"]
+    file_schema["properties"]["digest"]["anyOf"] = [digest, {"type": "null"}]
+    file_schema["x-mcp-file"] = {"accept": [".yaml", ".yml", "application/yaml"], "maxSize": LIMIT}
+    file_schema["description"] = "Saved YAML request for this tool. Supply this field alone."
+    schema = {**original, "properties": {**original["properties"], "request_file": file_schema}}
+    required = schema.pop("required", [])
+    schema["oneOf"] = [
+        {"not": {"required": ["request_file"]}, "required": required},
+        {"required": ["request_file"], "maxProperties": 1},
+    ]
+    return {**tool, "inputSchema": schema}
+
+
 class Upload(DomainModel):
     file: InlineFile = Field(description="A user-selected BDF cycling CSV.")
     origin: DatasetOrigin = Field(description="How the supplied cycling trace was produced.")
@@ -104,13 +135,37 @@ def _analyze(payload: bytes, origin: DatasetOrigin, revision: str) -> dict:
 class Files(Extension):
     identifier = "io.modelcontextprotocol/files"
 
-    def __init__(self, revision: str) -> None:
+    def __init__(self, revision: str, catalog_tools: frozenset[str]) -> None:
+        self.catalog_tools = catalog_tools
         self.revision = revision
 
     def settings(self) -> dict:
         return {"maxInlineBytes": LIMIT}
 
-    async def list_upload(self, ctx: ServerRequestContext, call_next: CallNext) -> HandlerResult:
+    async def file_requests(self, ctx: ServerRequestContext, call_next: CallNext) -> HandlerResult:
+        params = ctx.params or {}
+        name = params.get("name")
+        arguments = params.get("arguments")
+        if (
+            ctx.method == "tools/call"
+            and ctx.protocol_version == MODERN
+            and isinstance(name, str)
+            and name in self.catalog_tools
+            and isinstance(arguments, dict)
+            and "request_file" in arguments
+        ):
+            if arguments.keys() != {"request_file"}:
+                return tool_error("Supply request_file alone, without inline tool arguments.")
+            try:
+                file = YamlFile.model_validate(arguments["request_file"])
+                contents = file.decode()
+            except ValueError:
+                return tool_error("Invalid inline YAML file metadata, base64, size or SHA-256.")
+            try:
+                decoded = await asyncio.to_thread(read_arguments, contents, name)
+            except ValueError as error:
+                return tool_error(str(error))
+            ctx = replace(ctx, params={**params, "arguments": decoded})
         result = await call_next(ctx)
         if (
             ctx.method == "tools/list"
@@ -122,7 +177,13 @@ class Files(Extension):
             if isinstance(settings, dict) and "revision" not in settings:
                 return {
                     **result,
-                    "tools": [*result["tools"], upload_definition()],
+                    "tools": [
+                        *(
+                            with_request_file(tool) if tool["name"] in self.catalog_tools else tool
+                            for tool in result["tools"]
+                        ),
+                        upload_definition(),
+                    ],
                     "ttlMs": 0,
                     "cacheScope": "private",
                 }
