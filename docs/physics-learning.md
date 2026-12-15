@@ -1,6 +1,6 @@
 # Physics ML experiments on Colab
 
-[Open a fresh notebook from GitHub](https://colab.research.google.com/github/mleot/Battery-Research-Harness/blob/codex/colab-physics-learning/examples/Battery_Physics_ML.ipynb) · [Notebook source](../examples/Battery_Physics_ML.ipynb) · [CPU evidence](evidence/physics-learning-cpu.json)
+[Open a fresh notebook from GitHub](https://colab.research.google.com/github/mleot/Battery-Research-Harness/blob/codex/colab-physics-learning/examples/Battery_Physics_ML.ipynb) · [Notebook source](../examples/Battery_Physics_ML.ipynb) · [CPU evidence](evidence/physics-learning-cpu.json) · [Colab T4 evidence](evidence/physics-learning-t4.json)
 
 ## Run from a terminal or Python
 
@@ -59,6 +59,22 @@ python -m benchmarks.verify_physics_learning battery-physics-results.zip
 ```
 
 For local execution also install `ipykernel`, `matplotlib` and a Jupyter client. Open the notebook in a clean directory outside the checkout. Local runs leave the ZIP in the printed directory. Each run uses a new subdirectory.
+
+## Colab T4 verification · 2026-12-15
+
+The Drive copy of the [browser notebook](https://github.com/mleot/Battery-Research-Harness/blob/06b437de46969a285ea890da02839ba27da55549/examples/Battery_Physics_ML.ipynb) ran on a Tesla T4 with PyTorch 2.14.1+cu130 and PyBaMM 26.12.0.0. Both environments used the same pinned scientific code. The CLI still needs its own authenticated end-to-end check.
+
+The archive verifier checked all 31 files and reconstructed the six cell-level score sets and 64 fits. The parameter draws and currents were identical to the CPU run. All measured RMSE means agreed to three decimal places and all median log errors agreed to five. No fit or individual start failed. The same direct fits reached parameter bounds with DFN observations. This rerun checks reproducibility on another runtime using the same data and seeds.
+
+| Timed work | Local CPU, seconds | Colab T4 runtime, seconds |
+| --- | ---: | ---: |
+| Six aging folds including archive read | 25.04 | 19.10 |
+| SPMe training data | 37.53 | 124.46 |
+| Voltage network training | 0.43 | 1.25 |
+| Jacobian network training | 2.36 | 6.14 |
+| Full inverse study including data, training and fitting | 120.73 | 402.94 |
+
+These timings exclude environment setup and downloads. PyBaMM and the inverse fitting loop use the host CPU on both machines. Retain the local CPU for this small inverse study. For a larger GPU experiment, cache the solver trajectories and measure training separately before scaling up.
 
 ## Measured forecasting
 
