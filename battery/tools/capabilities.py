@@ -82,3 +82,12 @@ LIST_DATASETS_CAPABILITY = ToolCapability(
     accepted_modalities=("cycling", "impedance", "microscopy", "mechanical", "simulation"),
     produces=("dataset_catalog",),
 )
+
+
+PREPARE_DATASET_CAPABILITY = ToolCapability(
+    name="prepare_dataset",
+    version="1.0",
+    description="Verify and prepare an exact configured dataset revision for analysis.",
+    accepted_modalities=("cycling", "impedance", "microscopy", "mechanical", "simulation"),
+    produces=("dataset_reference",),
+)

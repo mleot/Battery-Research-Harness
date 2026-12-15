@@ -154,6 +154,12 @@ Each recipe links to the source manifest. The measured release covers cycling an
 time series. The synthetic suite also provides aging and impedance data with reference answers.
 Omit `--all` to import just the rate and HPPC starter files.
 
+## On-demand MCP dataset sourcing
+
+[Enable the pinned BDA Faraday dataset](docs/remote-dataset-sourcing.md) alongside a local catalog,
+prepare its exact revision, or fetch it on the first exact cycle-capacity request. A verified
+cache supports subsequent offline analysis.
+
 ## Next implementation
 
 Run the [cycle capacity checks](docs/cycle-capacity.md) for both aging and rate-capability use
@@ -162,3 +168,10 @@ and an optional C-rate for rate tests.
 
 Next, exercise workflow compilation and execution (`WorkflowSpec` / `compile_workflow`) with
 DCR and capacity, then the PyBaMM model-options introspection catalog (`inspect_pybamm_model`).
+
+## Modeling and ML roadmap
+
+The [December 14 weekly briefing](docs/briefings/2026-12-14.md) proposes a small SPMe
+inverse-parameter benchmark. Its first milestone is to establish which parameter combinations
+two current protocol families can resolve. The second is to test whether teaching a DeepONet
+voltage sensitivities improves recovery of those combinations on held-out protocols.
