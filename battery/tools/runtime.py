@@ -32,6 +32,7 @@ def build_default_registry(
     artifact_store: ArtifactStore | None = None,
     code_revision: str = "0.1.0",
     remote: RemoteDatasetSource | None = None,
+    modeling: bool = False,
 ) -> ToolRegistry:
     """Create a ToolRegistry wired to the default discovery and analysis handlers."""
     registry = ToolRegistry()
@@ -74,4 +75,8 @@ def build_default_registry(
             handler=lambda request: prepare_dataset(request, repo=repo, remote=remote),
         )
     )
+    if modeling:
+        from battery.tools.modeling import register_modeling
+
+        register_modeling(registry, repo=repo, store=artifact_store, code_revision=code_revision)
     return registry

@@ -160,14 +160,15 @@ Omit `--all` to import just the rate and HPPC starter files.
 prepare its exact revision, or fetch it on the first exact cycle-capacity request. A verified
 cache supports subsequent offline analysis.
 
-## Next implementation
+## Measurement and workflow checks
 
 Run the [cycle capacity checks](docs/cycle-capacity.md) for both aging and rate-capability use
 cases. The capacity tool reports charge and discharge Ah by cycle, with measured discharge current
 and an optional C-rate for rate tests.
 
-Next, exercise workflow compilation and execution (`WorkflowSpec` / `compile_workflow`) with
-DCR and capacity, then the PyBaMM model-options introspection catalog (`inspect_pybamm_model`).
+The [workflow tests](tests/test_workflows.py) exercise compilation and execution with DCR
+and capacity. The [modeling guide](docs/modeling.md) covers optional simulation, inverse
+fitting and signed impedance tools.
 
 ### Prototype MCP workflows
 
@@ -212,7 +213,17 @@ and [Files draft](https://github.com/modelcontextprotocol/experimental-ext-file-
 
 ## Modeling and ML roadmap
 
-The [December 14 weekly briefing](docs/briefings/2026-12-14.md) proposes a small SPMe
-inverse-parameter benchmark. Its first milestone is to establish which parameter combinations
-two current protocol families can resolve. The second is to test whether teaching a DeepONet
-voltage sensitivities improves recovery of those combinations on held-out protocols.
+The [December 14 pilot](docs/briefings/2026-12-14.md) now runs end to end. See the
+[modeling guide and results](docs/modeling.md) for the PyBaMM catalog, current replay,
+SPM/SPMe/DFN solves, sensitivity checks, bounded fitting, CPU DeepONet training, artifact
+verification and additional characterization methods.
+
+```sh
+python -m pip install -e ".[ml]"
+PYBAMM_DISABLE_TELEMETRY=true python -m benchmarks.modeling examples/generated/spme-pilot
+python -m benchmarks.verify_modeling examples/generated/spme-pilot
+```
+
+Choose an unused directory for generation. Use `.[simulation]` for physics without PyTorch.
+The first synthetic transfer comparison missed its 10% recovery target in both directions.
+Use direct SPMe for the reference fit. The saved networks are research artifacts.

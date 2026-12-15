@@ -128,6 +128,11 @@ The concrete handler entry point is `analyze_dcr(request: DCRRequest, *, repo: B
 
 ## Parameter, model, and PyBaMM model-options ontology
 
+The [implemented subset](modeling.md) includes typed scalar particle properties, a
+Chen2020 overlay, dynamic inspection, three lithium-ion models, local inverse fitting,
+a trajectory manifest and a DeepONet comparison. The following tables retain the wider
+design proposals, including additional options, named expressions and field storage.
+
 Electrochemical simulation models are not flat labels: a PyBaMM model is a **base formulation** (`SPM`, `SPMe`, `DFN`, `MPM`, …) composed with **physics submodel options** (thermal, SEI, lithium plating, particle mechanics, geometry, and electrical submodels—many of which accept per-electrode 2-tuples `(negative, positive)`). Active option combinations determine which parameters are required, which options are compatible, and which spatial/temporal fields can be exported.
 
 To make models, options, and parameters **searchable without hand-maintaining a drifting shadow catalog**, a thin PyBaMM introspection adapter (`inspect_pybamm_model`) instantiates symbolic models (no solve) for the pinned `backend_version` to validate combinations and generate a searchable `ModelOptionCatalog` manifest.

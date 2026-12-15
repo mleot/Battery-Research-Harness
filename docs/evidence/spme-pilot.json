@@ -1,0 +1,322 @@
+{
+  "report_sha256": "0f2dc88522806a65cd76db7aeb7fe458f18d47396f89530a3d613ddd8145e207",
+  "provenance": {
+    "analysis_id": "c31d9bfa31f54d1780512d18157c06d9",
+    "tool_name": null,
+    "tool_version": null,
+    "method_name": "spme-transfer",
+    "method_version": "1.0",
+    "code_revision": "sha256:8cfe14a2c4f519a143adcd6b6288d8472e264f3797c8ba2771c0248ae5d99bf5",
+    "input_datasets": [],
+    "input_artifacts": [],
+    "resolved_config": {
+      "method_version": "1.0",
+      "seed": 183,
+      "train_count": 64,
+      "test_count": 6,
+      "epochs": 500,
+      "target_improvement": 0.1,
+      "jacobian_weight": 0.1,
+      "fit": {
+        "method_version": "1.0",
+        "log_bound": 0.25,
+        "starts": [
+          [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            -0.15,
+            0.15,
+            -0.15,
+            0.15
+          ]
+        ],
+        "max_evaluations": 32,
+        "sensitivity": {
+          "method_version": "1.0",
+          "noise_sd_v": 0.00025,
+          "max_log_sd": 0.1,
+          "difference_step": 0.005,
+          "max_relative_error": 0.02
+        }
+      }
+    },
+    "resolved_config_sha256": "2970b84f0b059d64e861bef8aa7e2387f493cb09738de3a5fd0344c5ea6ad3b4",
+    "resolved_config_artifact": null,
+    "environment_sha256": "e2afe15ca91e9036672ba77e4d5546a77fd50671c919a571ea35708e5a098aec",
+    "executed_at": "2026-12-15T05:12:10.367344Z",
+    "random_seed": 183
+  },
+  "environment": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "pybamm": "26.12.0.0",
+    "pybammsolvers": "0.14.0",
+    "torch": "2.15.0",
+    "casadi": "3.8.1",
+    "python": "3.12.14",
+    "machine": "arm64"
+  },
+  "screens": {
+    "pulse": {
+      "eligible": true,
+      "minimum_singular_value": 12.378255739515577,
+      "derivative_relative_errors": [
+        4.9637072447553256e-06,
+        2.418226232843592e-06,
+        3.33342121222764e-06,
+        8.719672279282494e-06
+      ]
+    },
+    "wave": {
+      "eligible": true,
+      "minimum_singular_value": 25.672543980651565,
+      "derivative_relative_errors": [
+        2.0623174279061982e-05,
+        2.0996112958956414e-06,
+        3.970063398238486e-06,
+        7.839532948787846e-06
+      ]
+    }
+  },
+  "directions": {
+    "pulse-to-wave": {
+      "comparison": {
+        "median_absolute_log_error": {
+          "A": 0.2071397631754998,
+          "B": 0.19703796968634857,
+          "SPMe": 0.00015954753448706172
+        },
+        "failed_fits": {
+          "A": 0,
+          "B": 0,
+          "SPMe": 0
+        },
+        "failed_starts": {
+          "A": 0,
+          "B": 0,
+          "SPMe": 0
+        },
+        "bound_hits": {
+          "A": 12,
+          "B": 12,
+          "SPMe": 1
+        },
+        "paired_rows": 12,
+        "passed": false
+      },
+      "generation": {
+        "forward_s": 0.2806126669747755,
+        "derivative_s": 0.6933509589871392,
+        "paired_count": 4,
+        "total_s": 14.007142457994632
+      },
+      "methods": {
+        "A": {
+          "training_s": 0.8545854999683797,
+          "median_metrics": {
+            "voltage_rmse_v": 0.06579865630589483,
+            "jacobian_relative_error": 0.26531843372278135,
+            "fisher_relative_error": 0.2788796081968695,
+            "forward_s": 0.00010389595991000533
+          },
+          "inverse_total_s": 0.17717308516148478,
+          "errors_by_noise_v": {
+            "0.0": {
+              "median": 0.2071397631754998,
+              "per_coordinate_median": [
+                0.21722752518596414,
+                0.09175047194508774,
+                0.17547093420889243,
+                0.21396505965766818
+              ]
+            },
+            "0.00025": {
+              "median": 0.2071397631754998,
+              "per_coordinate_median": [
+                0.21722752518596414,
+                0.09175047194508773,
+                0.17547093420889243,
+                0.21396505965766818
+              ]
+            }
+          }
+        },
+        "B": {
+          "training_s": 0.8343808749923483,
+          "median_metrics": {
+            "voltage_rmse_v": 0.05801064162678131,
+            "jacobian_relative_error": 0.21439462944448,
+            "fisher_relative_error": 0.2096224361827549,
+            "forward_s": 0.00010083348024636507
+          },
+          "inverse_total_s": 0.19157187500968575,
+          "errors_by_noise_v": {
+            "0.0": {
+              "median": 0.19703796968634857,
+              "per_coordinate_median": [
+                0.2172275251859643,
+                0.09175047194508779,
+                0.12367285964166716,
+                0.2139650596576681
+              ]
+            },
+            "0.00025": {
+              "median": 0.19703796968634862,
+              "per_coordinate_median": [
+                0.2172275251859643,
+                0.09175047194508783,
+                0.12393147221619559,
+                0.21396505965766816
+              ]
+            }
+          }
+        },
+        "SPMe": {
+          "inverse_total_s": 54.296565289841965,
+          "errors_by_noise_v": {
+            "0.0": {
+              "median": 1.0882267309497706e-13,
+              "per_coordinate_median": [
+                1.2896628209801975e-13,
+                2.277067423506196e-13,
+                2.7450264283856995e-14,
+                1.1137965549856688e-13
+              ]
+            },
+            "0.00025": {
+              "median": 0.006929511416264605,
+              "per_coordinate_median": [
+                0.010099795066213453,
+                0.01600157944092922,
+                0.0014756809613456282,
+                0.007140192831796226
+              ]
+            }
+          }
+        }
+      }
+    },
+    "wave-to-pulse": {
+      "comparison": {
+        "median_absolute_log_error": {
+          "A": 0.17456838266068397,
+          "B": 0.20418910625656367,
+          "SPMe": 3.8018470228294576e-05
+        },
+        "failed_fits": {
+          "A": 0,
+          "B": 0,
+          "SPMe": 0
+        },
+        "failed_starts": {
+          "A": 0,
+          "B": 0,
+          "SPMe": 0
+        },
+        "bound_hits": {
+          "A": 12,
+          "B": 12,
+          "SPMe": 1
+        },
+        "paired_rows": 12,
+        "passed": false
+      },
+      "generation": {
+        "forward_s": 0.28958749992307276,
+        "derivative_s": 0.7318618760909885,
+        "paired_count": 4,
+        "total_s": 14.65144295792561
+      },
+      "methods": {
+        "A": {
+          "training_s": 0.19090304104611278,
+          "median_metrics": {
+            "voltage_rmse_v": 0.04842698525170615,
+            "jacobian_relative_error": 0.654618412834614,
+            "fisher_relative_error": 0.8649981758041863,
+            "forward_s": 0.00010608299635350704
+          },
+          "inverse_total_s": 0.2017210810445249,
+          "errors_by_noise_v": {
+            "0.0": {
+              "median": 0.17456838266068397,
+              "per_coordinate_median": [
+                0.2172275251851173,
+                0.128172891121774,
+                0.1033606397488351,
+                0.19703796967879716
+              ]
+            },
+            "0.00025": {
+              "median": 0.16986652522092408,
+              "per_coordinate_median": [
+                0.21722752518511373,
+                0.12347103368199758,
+                0.10369871831326442,
+                0.19703796967837253
+              ]
+            }
+          }
+        },
+        "B": {
+          "training_s": 0.8370809589978307,
+          "median_metrics": {
+            "voltage_rmse_v": 0.04958367657480707,
+            "jacobian_relative_error": 0.47988500606628276,
+            "fisher_relative_error": 0.6906970886926591,
+            "forward_s": 0.0001030625426210463
+          },
+          "inverse_total_s": 0.21248591784387827,
+          "errors_by_noise_v": {
+            "0.0": {
+              "median": 0.2048851408202954,
+              "per_coordinate_median": [
+                0.20252513647093678,
+                0.40824952790482055,
+                0.1547438150102552,
+                0.18827489715497164
+              ]
+            },
+            "0.00025": {
+              "median": 0.20113060140439898,
+              "per_coordinate_median": [
+                0.194840305875583,
+                0.4082495279079345,
+                0.15500720588407912,
+                0.18824797801465665
+              ]
+            }
+          }
+        },
+        "SPMe": {
+          "inverse_total_s": 54.07697462418582,
+          "errors_by_noise_v": {
+            "0.0": {
+              "median": 2.688058109434621e-13,
+              "per_coordinate_median": [
+                2.697408268970136e-13,
+                5.307559947098639e-13,
+                1.0068335054569388e-13,
+                2.568847912165495e-13
+              ]
+            },
+            "0.00025": {
+              "median": 0.005944658848928724,
+              "per_coordinate_median": [
+                0.01592336013739217,
+                0.006524053193359136,
+                0.001125320108008171,
+                0.002984927272470222
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "passed": false
+}
