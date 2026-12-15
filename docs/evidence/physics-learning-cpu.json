@@ -1,0 +1,552 @@
+{
+  "archive_sha256": "593e65301e634c494c6e27e187cb7ff9f96c708d88f76e6ada87810cd82362ca",
+  "runtime": {
+    "revision": "48d2ec8d846674e1b82602b6672683035d0086b5",
+    "python": "3.12.14",
+    "torch": "2.15.0",
+    "pybamm": "26.12.0.0",
+    "numpy": "2.5.5",
+    "device": "cpu",
+    "accelerator": null
+  },
+  "aging": {
+    "settings": {
+      "method_version": "1.0",
+      "history": 16,
+      "horizon": 20,
+      "epochs": 80,
+      "seed": 812,
+      "recovery_tolerance": 0.0005,
+      "monotonic_weight": 25,
+      "curvature_weight": 10
+    },
+    "sha256": "7792b0b8636bb17b0bfc396c563cccac8eb6a1d74d0ad438024b0c090a768f44",
+    "source": "https://ndownloader.figshare.com/files/71311330",
+    "folds": {
+      "B1": {
+        "training_cells": [
+          "B2",
+          "B3",
+          "B4",
+          "B5",
+          "B6"
+        ],
+        "forecasts": 365,
+        "scores": {
+          "Persistence": {
+            "rmse_pp": 1.2291856909927137,
+            "mae_pp": 1.1005375063619351,
+            "increasing_fraction": 0.06043956043956044
+          },
+          "Mean curve": {
+            "rmse_pp": 1.6263560553502416,
+            "mae_pp": 1.438778944398891,
+            "increasing_fraction": 0.0027472527472527475
+          },
+          "Mean loss": {
+            "rmse_pp": 0.24826790871840598,
+            "mae_pp": 0.2120147016743022,
+            "increasing_fraction": 0.054945054945054944
+          },
+          "GRU": {
+            "rmse_pp": 3.2502308646952347,
+            "mae_pp": 2.870801457931134,
+            "increasing_fraction": 0.23351648351648352
+          },
+          "Regularized": {
+            "rmse_pp": 3.2284946449156067,
+            "mae_pp": 2.9946050609490324,
+            "increasing_fraction": 0.17032967032967034
+          },
+          "Fade GRU": {
+            "rmse_pp": 0.4347723114809716,
+            "mae_pp": 0.32692017082806796,
+            "increasing_fraction": 0.04945054945054945
+          }
+        }
+      },
+      "B2": {
+        "training_cells": [
+          "B1",
+          "B3",
+          "B4",
+          "B5",
+          "B6"
+        ],
+        "forecasts": 365,
+        "scores": {
+          "Persistence": {
+            "rmse_pp": 0.8662272797266231,
+            "mae_pp": 0.7680359904020937,
+            "increasing_fraction": 0.0027472527472527475
+          },
+          "Mean curve": {
+            "rmse_pp": 3.0371389460713436,
+            "mae_pp": 2.671998707714785,
+            "increasing_fraction": 0.01098901098901099
+          },
+          "Mean loss": {
+            "rmse_pp": 0.2700999020859278,
+            "mae_pp": 0.24706146616391342,
+            "increasing_fraction": 0.019230769230769232
+          },
+          "GRU": {
+            "rmse_pp": 3.832057732550046,
+            "mae_pp": 3.181430462147558,
+            "increasing_fraction": 0.06868131868131869
+          },
+          "Regularized": {
+            "rmse_pp": 3.9056213043463006,
+            "mae_pp": 3.2120064389041643,
+            "increasing_fraction": 0.013736263736263736
+          },
+          "Fade GRU": {
+            "rmse_pp": 0.46457471738753325,
+            "mae_pp": 0.4202375634723348,
+            "increasing_fraction": 0.0
+          }
+        }
+      },
+      "B3": {
+        "training_cells": [
+          "B1",
+          "B2",
+          "B4",
+          "B5",
+          "B6"
+        ],
+        "forecasts": 365,
+        "scores": {
+          "Persistence": {
+            "rmse_pp": 1.12819097983152,
+            "mae_pp": 1.0099933524655857,
+            "increasing_fraction": 0.005494505494505495
+          },
+          "Mean curve": {
+            "rmse_pp": 1.2949464947452765,
+            "mae_pp": 1.2799560990018093,
+            "increasing_fraction": 0.01098901098901099
+          },
+          "Mean loss": {
+            "rmse_pp": 0.1819792989912259,
+            "mae_pp": 0.11461324978230117,
+            "increasing_fraction": 0.013736263736263736
+          },
+          "GRU": {
+            "rmse_pp": 2.18436233055732,
+            "mae_pp": 1.8554833887796638,
+            "increasing_fraction": 0.1401098901098901
+          },
+          "Regularized": {
+            "rmse_pp": 2.5466870358656486,
+            "mae_pp": 2.131004547568503,
+            "increasing_fraction": 0.07967032967032966
+          },
+          "Fade GRU": {
+            "rmse_pp": 0.16170277673762,
+            "mae_pp": 0.11419500319003494,
+            "increasing_fraction": 0.0027472527472527475
+          }
+        }
+      },
+      "B4": {
+        "training_cells": [
+          "B1",
+          "B2",
+          "B3",
+          "B5",
+          "B6"
+        ],
+        "forecasts": 365,
+        "scores": {
+          "Persistence": {
+            "rmse_pp": 1.0091843739641677,
+            "mae_pp": 0.9320450944131533,
+            "increasing_fraction": 0.008241758241758242
+          },
+          "Mean curve": {
+            "rmse_pp": 1.3103463916845348,
+            "mae_pp": 1.2162126885395514,
+            "increasing_fraction": 0.01098901098901099
+          },
+          "Mean loss": {
+            "rmse_pp": 0.30550342767658845,
+            "mae_pp": 0.20565450986885647,
+            "increasing_fraction": 0.013736263736263736
+          },
+          "GRU": {
+            "rmse_pp": 0.4988783223635222,
+            "mae_pp": 0.3639258559580608,
+            "increasing_fraction": 0.14560439560439561
+          },
+          "Regularized": {
+            "rmse_pp": 0.714198489941908,
+            "mae_pp": 0.5220838862005054,
+            "increasing_fraction": 0.005494505494505495
+          },
+          "Fade GRU": {
+            "rmse_pp": 0.2882081220467428,
+            "mae_pp": 0.17858808538015927,
+            "increasing_fraction": 0.01098901098901099
+          }
+        }
+      },
+      "B5": {
+        "training_cells": [
+          "B1",
+          "B2",
+          "B3",
+          "B4",
+          "B6"
+        ],
+        "forecasts": 365,
+        "scores": {
+          "Persistence": {
+            "rmse_pp": 1.1957651391743882,
+            "mae_pp": 1.0747050611431777,
+            "increasing_fraction": 0.008241758241758242
+          },
+          "Mean curve": {
+            "rmse_pp": 1.759261663490573,
+            "mae_pp": 1.714442838238568,
+            "increasing_fraction": 0.008241758241758242
+          },
+          "Mean loss": {
+            "rmse_pp": 0.20596523998086258,
+            "mae_pp": 0.1341502670992462,
+            "increasing_fraction": 0.013736263736263736
+          },
+          "GRU": {
+            "rmse_pp": 0.6154210296588407,
+            "mae_pp": 0.49802160024581565,
+            "increasing_fraction": 0.10714285714285714
+          },
+          "Regularized": {
+            "rmse_pp": 0.596801600241592,
+            "mae_pp": 0.48662077849087804,
+            "increasing_fraction": 0.04945054945054945
+          },
+          "Fade GRU": {
+            "rmse_pp": 0.3402391867716641,
+            "mae_pp": 0.24110660681827556,
+            "increasing_fraction": 0.01098901098901099
+          }
+        }
+      },
+      "B6": {
+        "training_cells": [
+          "B1",
+          "B2",
+          "B3",
+          "B4",
+          "B5"
+        ],
+        "forecasts": 365,
+        "scores": {
+          "Persistence": {
+            "rmse_pp": 1.0503541728953363,
+            "mae_pp": 0.9543400125512667,
+            "increasing_fraction": 0.0027472527472527475
+          },
+          "Mean curve": {
+            "rmse_pp": 0.5046544341860407,
+            "mae_pp": 0.4377127813403747,
+            "increasing_fraction": 0.01098901098901099
+          },
+          "Mean loss": {
+            "rmse_pp": 0.10729043677467151,
+            "mae_pp": 0.08283350474437576,
+            "increasing_fraction": 0.019230769230769232
+          },
+          "GRU": {
+            "rmse_pp": 1.2449990114996647,
+            "mae_pp": 1.0202525910129108,
+            "increasing_fraction": 0.08516483516483517
+          },
+          "Regularized": {
+            "rmse_pp": 1.2022762316667115,
+            "mae_pp": 1.0064452852115067,
+            "increasing_fraction": 0.054945054945054944
+          },
+          "Fade GRU": {
+            "rmse_pp": 0.29895815423963956,
+            "mae_pp": 0.2114929034300176,
+            "increasing_fraction": 0.013736263736263736
+          }
+        }
+      }
+    },
+    "elapsed_s": 25.043074124958366
+  },
+  "scores": {
+    "pulse": {
+      "SPMe": {
+        "observations": 4,
+        "paired": 4,
+        "methods": {
+          "Linear": {
+            "median_absolute_log_error": 0.10045842726012558,
+            "median_by_coordinate": [
+              0.04803077635490797,
+              0.29244199505230617,
+              0.028920556143964916,
+              0.11126859441907486
+            ],
+            "bound_hits": 3,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "Voltage": {
+            "median_absolute_log_error": 0.019658105058545303,
+            "median_by_coordinate": [
+              0.02997401498026557,
+              0.037188404106370886,
+              0.00826305753447551,
+              0.019204807758271818
+            ],
+            "bound_hits": 1,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "Jacobian": {
+            "median_absolute_log_error": 0.03176041843491535,
+            "median_by_coordinate": [
+              0.03176041843491535,
+              0.07397816556105546,
+              0.010205495427402775,
+              0.035413993699606475
+            ],
+            "bound_hits": 1,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "Direct SPMe": {
+            "median_absolute_log_error": 0.009700078917612032,
+            "median_by_coordinate": [
+              0.011518176699047717,
+              0.02714436968990615,
+              0.004773958922174998,
+              0.013165548976794485
+            ],
+            "bound_hits": 1,
+            "failed_fits": 0,
+            "failed_starts": 0
+          }
+        }
+      },
+      "DFN": {
+        "observations": 4,
+        "paired": 4,
+        "methods": {
+          "Linear": {
+            "median_absolute_log_error": 0.1393607932992133,
+            "median_by_coordinate": [
+              0.2099081136166832,
+              0.28245481695174923,
+              0.006220379475091017,
+              0.11881626073544227
+            ],
+            "bound_hits": 4,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "Voltage": {
+            "median_absolute_log_error": 0.11472571160941993,
+            "median_by_coordinate": [
+              0.1729998672014945,
+              0.20573833090168703,
+              0.008823902269298863,
+              0.11472571160941993
+            ],
+            "bound_hits": 2,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "Jacobian": {
+            "median_absolute_log_error": 0.13331456581476192,
+            "median_by_coordinate": [
+              0.14507662658961676,
+              0.24750514531856757,
+              0.008865546394777137,
+              0.13331456581476192
+            ],
+            "bound_hits": 4,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "Direct SPMe": {
+            "median_absolute_log_error": 0.13402279339909884,
+            "median_by_coordinate": [
+              0.139680207833428,
+              0.2474726980175978,
+              0.0082531545564975,
+              0.13402279339909884
+            ],
+            "bound_hits": 4,
+            "failed_fits": 0,
+            "failed_starts": 0
+          }
+        }
+      }
+    },
+    "wave": {
+      "SPMe": {
+        "observations": 4,
+        "paired": 4,
+        "methods": {
+          "Linear": {
+            "median_absolute_log_error": 0.02796643031854084,
+            "median_by_coordinate": [
+              0.02512929904561296,
+              0.10047932557149564,
+              0.006546166692457715,
+              0.03751275321695928
+            ],
+            "bound_hits": 1,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "Voltage": {
+            "median_absolute_log_error": 0.009521550679040185,
+            "median_by_coordinate": [
+              0.011625783515694993,
+              0.03002319746201283,
+              0.0028204186729418913,
+              0.014106043329616225
+            ],
+            "bound_hits": 0,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "Jacobian": {
+            "median_absolute_log_error": 0.009550177546349268,
+            "median_by_coordinate": [
+              0.01293167925796989,
+              0.03078638740670553,
+              0.002856551175348346,
+              0.014721012555743037
+            ],
+            "bound_hits": 0,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "Direct SPMe": {
+            "median_absolute_log_error": 0.009507464426285313,
+            "median_by_coordinate": [
+              0.007629045942921964,
+              0.032011653234380245,
+              0.0023699912353739583,
+              0.015526762568100361
+            ],
+            "bound_hits": 0,
+            "failed_fits": 0,
+            "failed_starts": 0
+          }
+        }
+      },
+      "DFN": {
+        "observations": 4,
+        "paired": 4,
+        "methods": {
+          "Linear": {
+            "median_absolute_log_error": 0.0764916940864876,
+            "median_by_coordinate": [
+              0.05524319107843678,
+              0.3062206891985745,
+              0.020893273819419106,
+              0.1309315543503919
+            ],
+            "bound_hits": 4,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "Voltage": {
+            "median_absolute_log_error": 0.0579507501592797,
+            "median_by_coordinate": [
+              0.0579507501592797,
+              0.24647808699921303,
+              0.015215731199489012,
+              0.13097414606479785
+            ],
+            "bound_hits": 3,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "Jacobian": {
+            "median_absolute_log_error": 0.060741352906491006,
+            "median_by_coordinate": [
+              0.060741352906491006,
+              0.24698305411673727,
+              0.01566246948020547,
+              0.13154564028631072
+            ],
+            "bound_hits": 4,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "Direct SPMe": {
+            "median_absolute_log_error": 0.07296281838685592,
+            "median_by_coordinate": [
+              0.07296281838685592,
+              0.2444968763928355,
+              0.016233356014280748,
+              0.13174678436091092
+            ],
+            "bound_hits": 4,
+            "failed_fits": 0,
+            "failed_starts": 0
+          }
+        }
+      }
+    }
+  },
+  "timing": {
+    "training_data_s": 37.53044258302543,
+    "Voltage_training_s": 0.43307858298067003,
+    "Jacobian_training_s": 2.359624542063102,
+    "pulse_anchor_s": 0.3202804169850424,
+    "wave_anchor_s": 0.3117048329440877,
+    "total_s": 120.73190050001722
+  },
+  "operator": {
+    "method_version": "1.0",
+    "seed": 14159,
+    "per_profile": 24,
+    "test_draws": 4,
+    "epochs": 600,
+    "slope_weight": 0.04,
+    "train_factors": [
+      0.75,
+      0.85,
+      0.95,
+      1.05
+    ],
+    "test_factor": 0.9,
+    "fit": {
+      "method_version": "1.0",
+      "log_bound": 0.25,
+      "starts": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          -0.15,
+          0.15,
+          -0.15,
+          0.15
+        ]
+      ],
+      "max_evaluations": 32,
+      "sensitivity": {
+        "method_version": "1.0",
+        "noise_sd_v": 0.00025,
+        "max_log_sd": 0.1,
+        "difference_step": 0.005,
+        "max_relative_error": 0.02
+      }
+    }
+  }
+}
