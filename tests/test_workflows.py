@@ -836,16 +836,19 @@ class WorkflowExecutionEndToEndTests(unittest.TestCase):
                         tool_version="1.0",
                         depends_on=("discover_hppc",),
                         arguments={
-                            "selection": {"design_ids": ["suite-design-1"]},
+                            "selection": {
+                                "protocol_family": "hppc",
+                                "design_ids": ["suite-design-1"],
+                            },
                             "method": {"measurement_times_s": [1.0, 10.0]},
                             "group_by": ["design"],
                         },
                         bindings=(
                             ArgumentBinding(
-                                target_field="selection.protocol_family",
+                                target_field="selection.origin",
                                 source=OutputRef(
                                     node_id="discover_hppc",
-                                    field_path="datasets.0.protocol_family",
+                                    field_path="datasets.0.dataset.origin",
                                 ),
                             ),
                         ),
@@ -856,16 +859,19 @@ class WorkflowExecutionEndToEndTests(unittest.TestCase):
                         tool_version="1.0",
                         depends_on=("discover_hppc",),
                         arguments={
-                            "selection": {"design_ids": ["suite-design-2"]},
+                            "selection": {
+                                "protocol_family": "hppc",
+                                "design_ids": ["suite-design-2"],
+                            },
                             "method": {"measurement_times_s": [1.0, 10.0]},
                             "group_by": ["design"],
                         },
                         bindings=(
                             ArgumentBinding(
-                                target_field="selection.protocol_family",
+                                target_field="selection.origin",
                                 source=OutputRef(
                                     node_id="discover_hppc",
-                                    field_path="datasets.0.protocol_family",
+                                    field_path="datasets.0.dataset.origin",
                                 ),
                             ),
                         ),

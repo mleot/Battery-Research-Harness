@@ -175,6 +175,139 @@ class AnalyzeDCRHandlerTests(unittest.TestCase):
                 assert summary.median_resistance_ohm is not None
                 self.assertAlmostEqual(summary.median_resistance_ohm, median(ref_values), places=5)
 
+    def test_suspect_estimates_are_excluded_from_median(self) -> None:
+        root = Path(self.enterContext(TemporaryDirectory())) / "db"
+        write_synthetic_database(root, cells_per_design=1, aging_cycles=1)
+        repo = LocalParquetRepository(root)
+        good, flipped, *_ = repo.list_datasets(protocol_family="hppc")
+        assert good.source.cell_id is not None and flipped.source.cell_id is not None
+        artifact = root / flipped.storage.uri
+        pl.read_parquet(artifact).with_columns(-pl.col("current_ampere")).write_parquet(artifact)
+        store = LocalArtifactStore(root / "artifacts")
+        method = DCRSpec(measurement_times_s=(10.0,))
+
+        def run(*cell_ids: str) -> DCRResult:
+            return analyze_dcr(
+                DCRRequest(
+                    method=method,
+                    selection=DatasetSelection(cell_ids=cell_ids, protocol_family="hppc"),
+                ),
+                repo=repo,
+                artifact_store=store,
+            )
+
+        reference = run(good.source.cell_id)
+        mixed = run(good.source.cell_id, flipped.source.cell_id)
+        self.assertEqual(mixed.status, "partial")
+        (summary,) = mixed.summaries
+        self.assertEqual(summary.pulses_analyzed, 1)
+        self.assertEqual(summary.pulses_excluded, 1)
+        self.assertEqual(summary.cells_analyzed, 1)
+        self.assertEqual(
+            summary.median_resistance_ohm, reference.summaries[0].median_resistance_ohm
+        )
+        self.assertEqual(
+            {diagnostic.code for diagnostic in mixed.diagnostics}, {"non_positive_resistance"}
+        )
+
+        all_suspect = run(flipped.source.cell_id)
+        self.assertEqual(all_suspect.status, "not_applicable")
+        (summary,) = all_suspect.summaries
+        self.assertEqual(summary.pulses_analyzed, 0)
+        self.assertEqual(summary.pulses_excluded, 1)
+        self.assertEqual(summary.cells_analyzed, 0)
+        self.assertIsNone(summary.median_resistance_ohm)
+        (artifact_ref,) = all_suspect.artifacts
+        self.assertEqual(artifact_ref.schema_version, "dcr_measurements.v1")
+        stored = pl.read_parquet(root / "artifacts" / artifact_ref.uri)
+        self.assertEqual(stored["quality"].to_list(), ["suspect"])
+        self.assertLess(stored.item(0, "resistance_ohm"), 0.0)
+
+        quiet = analyze_dcr(
+            DCRRequest(
+                method=method,
+                selection=DatasetSelection(
+                    cell_ids=(flipped.source.cell_id,), protocol_family="hppc"
+                ),
+                include_diagnostics=False,
+            ),
+            repo=repo,
+        )
+        self.assertEqual(quiet.status, "not_applicable")
+        self.assertEqual([diag.code for diag in quiet.diagnostics], ["no_valid_estimates"])
+
+    def test_unreadable_and_invalid_measurements_are_excluded(self) -> None:
+        root = Path(self.enterContext(TemporaryDirectory())) / "db"
+        write_synthetic_database(root, cells_per_design=2, aging_cycles=1)
+        repo = LocalParquetRepository(root)
+        missing, corrupt, nan, wrong_units, truncated, good = repo.list_datasets(
+            protocol_family="hppc"
+        )
+        (root / missing.storage.uri).unlink()
+        (root / corrupt.storage.uri).write_bytes(b"not parquet")
+        nan_path = root / nan.storage.uri
+        pl.read_parquet(nan_path).with_columns(
+            pl.when(pl.int_range(pl.len()) == 3)
+            .then(float("nan"))
+            .otherwise(pl.col("voltage_volt"))
+            .alias("voltage_volt")
+        ).write_parquet(nan_path)
+        unit_path = root / wrong_units.storage.uri
+        pl.read_parquet(unit_path).rename({"current_ampere": "current_milliampere"}).write_parquet(
+            unit_path
+        )
+        short_path = root / truncated.storage.uri
+        pl.read_parquet(short_path).slice(1).write_parquet(short_path)
+
+        request = DCRRequest(
+            selection=DatasetSelection(protocol_family="hppc"), include_diagnostics=False
+        )
+        mixed = analyze_dcr(request, repo=repo)
+        self.assertEqual(mixed.status, "partial")
+        self.assertEqual(len(mixed.summaries), 3)
+        for summary in mixed.summaries:
+            self.assertEqual(summary.pulses_analyzed, 1)
+            self.assertEqual(summary.pulses_excluded, 0)
+            assert summary.median_resistance_ohm is not None
+            self.assertGreater(summary.median_resistance_ohm, 0.0)
+
+        expected_diagnostics = {
+            ("dataset_unreadable", (missing.dataset_id,)),
+            ("dataset_unreadable", (corrupt.dataset_id,)),
+            ("invalid_cycling_data", (nan.dataset_id,)),
+            ("invalid_cycling_data", (wrong_units.dataset_id,)),
+            ("invalid_cycling_data", (truncated.dataset_id,)),
+        }
+        self.assertEqual(
+            {(diag.code, diag.affected_ids) for diag in mixed.diagnostics}, expected_diagnostics
+        )
+        self.assertEqual(
+            mixed.provenance.input_datasets, (missing, corrupt, nan, wrong_units, truncated, good)
+        )
+
+        bad_cell_ids = (missing, corrupt, nan, wrong_units, truncated)
+        failed = analyze_dcr(
+            request.model_copy(
+                update={
+                    "selection": DatasetSelection(
+                        protocol_family="hppc",
+                        cell_ids=tuple(
+                            dataset.source.cell_id
+                            for dataset in bad_cell_ids
+                            if dataset.source.cell_id is not None
+                        ),
+                    )
+                }
+            ),
+            repo=repo,
+        )
+        self.assertEqual(failed.status, "not_applicable")
+        self.assertEqual(failed.summaries, ())
+        self.assertEqual(failed.artifacts, ())
+        self.assertEqual(
+            {(diag.code, diag.affected_ids) for diag in failed.diagnostics}, expected_diagnostics
+        )
+
     def test_truncated_pulse_partial_status_and_mixed_modality_warning(self) -> None:
         with TemporaryDirectory() as tmp:
             root = Path(tmp) / "db"

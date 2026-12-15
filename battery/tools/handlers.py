@@ -13,9 +13,15 @@ from uuid import uuid4
 import polars as pl
 import pydantic
 
-from battery.data.repository import ArtifactStore, BatteryRepository
+from battery.data.repository import (
+    ArtifactStore,
+    BatteryRepository,
+    DatasetPreparationError,
+    RemoteDatasetSource,
+)
+from battery.data.validation import validate_cycling_data
 from battery.domain.cell import Cell, CellDesign
-from battery.domain.dataset import DatasetRef
+from battery.domain.dataset import DatasetKey, DatasetRef, RemoteDatasetRef
 from battery.domain.diagnostics import AnalysisWarning
 from battery.domain.protocol import ProtocolFamily
 from battery.domain.provenance import (
@@ -52,6 +58,9 @@ from battery.tools.schemas import (
     DCRResult,
     DCRResultStatus,
     DCRSummary,
+    PrepareDatasetRequest,
+    PrepareDatasetResult,
+    RemoteDatasetCatalogEntry,
 )
 
 _TEMPERATURE_COLUMN = "ambient_temperature_celsius"
@@ -84,7 +93,7 @@ def _environment_digest() -> str:
 
 
 def _filter_catalog_datasets(
-    selection: DatasetSelection, repo: BatteryRepository
+    selection: DatasetSelection, repo: BatteryRepository, *, exact: DatasetKey | None = None
 ) -> list[_DatasetContext]:
     candidates = repo.list_datasets(
         protocol_family=selection.protocol_family,
@@ -96,6 +105,11 @@ def _filter_catalog_datasets(
 
     matched: list[_DatasetContext] = []
     for dataset in candidates:
+        if exact is not None and (dataset.dataset_id, dataset.revision) != (
+            exact.dataset_id,
+            exact.revision,
+        ):
+            continue
         if run_filter is not None and dataset.source.test_run_id not in run_filter:
             continue
 
@@ -248,21 +262,20 @@ def _build_summaries(
             entries = buckets.get((group_values, elapsed_s), [])
             if not entries:
                 continue
-            measurements = [entry for entry in entries if isinstance(entry.outcome, DCRMeasurement)]
-            excluded_count = len(entries) - len(measurements)
-            resistances = [
-                entry.outcome.estimate.resistance_ohm
-                for entry in measurements
+            valid = [
+                (entry.cell_key, entry.outcome.estimate.resistance_ohm)
+                for entry in entries
                 if isinstance(entry.outcome, DCRMeasurement)
+                and entry.outcome.estimate.quality == "valid"
             ]
-            cells_analyzed = len({entry.cell_key for entry in measurements})
+            resistances = [resistance for _, resistance in valid]
             summaries.append(
                 DCRSummary(
                     measurement_time_s=elapsed_s,
                     group_values=group_values,
-                    cells_analyzed=cells_analyzed,
-                    pulses_analyzed=len(measurements),
-                    pulses_excluded=excluded_count,
+                    cells_analyzed=len({cell_key for cell_key, _ in valid}),
+                    pulses_analyzed=len(valid),
+                    pulses_excluded=len(entries) - len(valid),
                     median_resistance_ohm=median(resistances) if resistances else None,
                 )
             )
@@ -311,6 +324,33 @@ def _filter_diagnostics(
     if include_diagnostics:
         return tuple(diagnostics)
     return tuple(d for d in diagnostics if d.severity == "error")
+
+
+def _load_dcr_samples(
+    dataset: DatasetRef, repo: BatteryRepository
+) -> pl.DataFrame | AnalysisWarning:
+    try:
+        samples = repo.scan(dataset).collect()
+        row_count = validate_cycling_data(samples.lazy())
+        if row_count != dataset.storage.row_count:
+            raise ValueError(
+                f"catalog row count {dataset.storage.row_count} does not match {row_count} samples"
+            )
+    except (OSError, pl.exceptions.PolarsError) as error:
+        return AnalysisWarning(
+            code="dataset_unreadable",
+            severity="error",
+            message=f"Could not read {dataset.dataset_id} revision {dataset.revision}: {error}",
+            affected_ids=(dataset.dataset_id,),
+        )
+    except ValueError as error:
+        return AnalysisWarning(
+            code="invalid_cycling_data",
+            severity="error",
+            message=f"{dataset.dataset_id} revision {dataset.revision} failed cycling checks: {error}",
+            affected_ids=(dataset.dataset_id,),
+        )
+    return samples
 
 
 def analyze_dcr(
@@ -364,7 +404,11 @@ def analyze_dcr(
     had_dataset_gap = any(d.code == "unsupported_modality" for d in diagnostics)
 
     for ctx in selected_contexts:
-        samples = repo.scan(ctx.dataset).collect()
+        samples = _load_dcr_samples(ctx.dataset, repo)
+        if isinstance(samples, AnalysisWarning):
+            diagnostics.append(samples)
+            had_dataset_gap = True
+            continue
         pulses = detect_pulses(samples, dataset=ctx.dataset, spec=request.segmentation)
         if not pulses:
             had_dataset_gap = True
@@ -474,14 +518,22 @@ def analyze_dcr(
 
     summaries = _build_summaries(grouped_outcomes, request.method.measurement_times_s)
 
-    total_analyzed = len(persisted_rows)
-    total_excluded = sum(
-        1 for entry in grouped_outcomes if isinstance(entry.outcome, DCRUnavailable)
-    )
     status: DCRResultStatus
-    if total_analyzed == 0:
+    if not any(summary.pulses_analyzed for summary in summaries):
         status = "not_applicable"
-    elif total_excluded > 0 or had_dataset_gap:
+        if (
+            persisted_rows
+            and not request.include_diagnostics
+            and not any(diagnostic.severity == "error" for diagnostic in diagnostics)
+        ):
+            diagnostics.append(
+                AnalysisWarning(
+                    code="no_valid_estimates",
+                    severity="error",
+                    message="Every computed resistance estimate is suspect.",
+                )
+            )
+    elif had_dataset_gap or any(summary.pulses_excluded for summary in summaries):
         status = "partial"
     else:
         status = "success"
@@ -597,17 +649,99 @@ def _capacity_for_dataset(
     return records, diagnostics
 
 
+def _find_local_dataset(
+    repo: BatteryRepository, dataset_id: str, revision: int
+) -> DatasetRef | None:
+    try:
+        return repo.get_dataset(dataset_id, revision)
+    except KeyError:
+        return None
+
+
+def _remote_matches(dataset: RemoteDatasetRef, selection: DatasetSelection) -> bool:
+    # The pinned public source does not identify a cataloged cell or design.
+    return (
+        selection.cell_ids is None
+        and selection.design_ids is None
+        and selection.protocol_family in (None, dataset.protocol_family)
+        and selection.origin in (None, dataset.origin)
+        and (selection.test_run_ids is None or dataset.test_run_id in selection.test_run_ids)
+    )
+
+
+def prepare_dataset(
+    request: PrepareDatasetRequest,
+    *,
+    repo: BatteryRepository,
+    remote: RemoteDatasetSource | None = None,
+) -> PrepareDatasetResult:
+    """Verify a local revision or materialize a configured remote revision."""
+    dataset = _find_local_dataset(repo, request.dataset_id, request.revision)
+    try:
+        if dataset is not None:
+            repo.verify_dataset(dataset)
+            return PrepareDatasetResult(status="ready", dataset=dataset)
+        if remote is not None and (request.dataset_id, request.revision) == (
+            remote.dataset.dataset_id,
+            remote.dataset.revision,
+        ):
+            prepared = remote.prepare().get_dataset(request.dataset_id, request.revision)
+            return PrepareDatasetResult(status="ready", dataset=prepared)
+    except (OSError, ValueError, pl.exceptions.PolarsError) as error:
+        return PrepareDatasetResult(
+            status="unavailable",
+            diagnostics=(
+                AnalysisWarning(
+                    code="dataset_preparation_failed",
+                    severity="error",
+                    message=str(error),
+                    affected_ids=(request.dataset_id,),
+                ),
+            ),
+        )
+    return PrepareDatasetResult(
+        status="not_found",
+        diagnostics=(
+            AnalysisWarning(
+                code="dataset_not_found",
+                severity="error",
+                message=f"No configured dataset matches {request.dataset_id} revision {request.revision}.",
+                affected_ids=(request.dataset_id,),
+            ),
+        ),
+    )
+
+
 def analyze_cycle_capacity(
-    request: CapacityRequest, *, repo: BatteryRepository, code_revision: str = "0.1.0"
+    request: CapacityRequest,
+    *,
+    repo: BatteryRepository,
+    code_revision: str = "0.1.0",
+    remote: RemoteDatasetSource | None = None,
 ) -> CapacityResult:
     """Report one row per selected cycle, with lens-specific applicability."""
     selection = request.selection.model_copy(update={"protocol_family": request.lens})
     resolved_config, config_sha256 = serialize_resolved_config(
         request.model_copy(update={"selection": selection})
     )
-    contexts = _filter_catalog_datasets(selection, repo)
-    cycles: list[CycleCapacityRecord] = []
+    exact = request.dataset
     diagnostics: list[AnalysisWarning] = []
+    if (
+        exact is not None
+        and remote is not None
+        and (exact.dataset_id, exact.revision)
+        == (remote.dataset.dataset_id, remote.dataset.revision)
+        and _remote_matches(remote.dataset, selection)
+        and _find_local_dataset(repo, exact.dataset_id, exact.revision) is None
+    ):
+        try:
+            repo = remote.prepare()
+        except DatasetPreparationError as error:
+            diagnostics.append(
+                _capacity_diagnostic("dataset_preparation_failed", str(error), exact.dataset_id)
+            )
+    contexts = _filter_catalog_datasets(selection, repo, exact=exact)
+    cycles: list[CycleCapacityRecord] = []
     for ctx in contexts:
         records, dataset_diagnostics = _capacity_for_dataset(request, ctx=ctx, repo=repo)
         cycles.extend(records)
@@ -652,6 +786,7 @@ def list_datasets(
     request: DatasetCatalogRequest,
     *,
     repo: BatteryRepository,
+    remote: RemoteDatasetSource | None = None,
 ) -> DatasetCatalogResult:
     """Discover cataloged datasets matching selection filters without opening measurement files."""
     entries = tuple(
@@ -664,4 +799,15 @@ def list_datasets(
         )
         for ctx in _filter_catalog_datasets(request.selection, repo)
     )
+    if (
+        remote is not None
+        and _remote_matches(remote.dataset, request.selection)
+        and _find_local_dataset(repo, remote.dataset.dataset_id, remote.dataset.revision) is None
+    ):
+        entries = (
+            *entries,
+            RemoteDatasetCatalogEntry(
+                dataset=remote.dataset, status="cached" if remote.is_cached() else "remote"
+            ),
+        )
     return DatasetCatalogResult(datasets=entries, total_count=len(entries))
