@@ -12,7 +12,6 @@ each result with its reference, prints a Markdown table, and exits non-zero on a
 import argparse
 import sys
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from hashlib import file_digest
 from math import expm1
 from pathlib import Path
@@ -22,9 +21,8 @@ import polars as pl
 from battery.data.adapters.parquet import LocalParquetRepository, ParquetCatalog
 from battery.data.validation import CURRENT_COLUMN, CYCLING_SCHEMA_VERSION
 from battery.domain.cell import Cell, CellDesign, ElectrodeDesign
-from battery.domain.dataset import DatasetRef
+from battery.domain.dataset import DatasetRef, DatasetSource, DatasetStorage
 from battery.domain.protocol import Protocol
-from battery.domain.provenance import ExecutionContext
 from battery.science.capacity import CapacitySpec, calculate_cycle_metrics
 from battery.tools.handlers import analyze_dcr
 from battery.tools.schemas import DatasetSelection, DCRRequest, DCRResult
@@ -52,15 +50,6 @@ class BenchmarkCase:
     expected: str
     observed: str
     passed: bool
-
-
-def _context(label: str) -> ExecutionContext:
-    return ExecutionContext(
-        analysis_id=f"benchmark-{label}",
-        code_revision="benchmark",
-        environment_sha256="0" * 64,
-        executed_at=datetime(2026, 1, 1, tzinfo=UTC),
-    )
 
 
 def _analytic_dcr(circuit: Circuit, elapsed_s: float) -> float:
@@ -122,9 +111,10 @@ def write_failure_catalog(destination: Path) -> ParquetCatalog:
             batch_id="failure-batch",
         )
         relative = Path("datasets", f"{cell.cell_id}.parquet")
-        (destination / relative).parent.mkdir(parents=True, exist_ok=True)
-        frame.write_parquet(destination / relative)
-        with (destination / relative).open("rb") as artifact:
+        artifact_path = destination / relative
+        artifact_path.parent.mkdir(parents=True, exist_ok=True)
+        frame.write_parquet(artifact_path, compression="zstd")
+        with artifact_path.open("rb") as artifact:
             digest = file_digest(artifact, "sha256").hexdigest()
         cells.append(cell)
         datasets.append(
@@ -133,19 +123,25 @@ def write_failure_catalog(destination: Path) -> ParquetCatalog:
                 revision=1,
                 modality="cycling",
                 origin="simulated",
-                cell_id=cell.cell_id,
-                protocol_id=protocol.protocol_id,
-                protocol_revision=protocol.revision,
-                storage_uri=relative.as_posix(),
-                content_sha256=digest,
-                schema_version=CYCLING_SCHEMA_VERSION,
-                row_count=frame.height,
+                source=DatasetSource(
+                    cell_id=cell.cell_id,
+                    protocol_id=protocol.protocol_id,
+                    protocol_revision=protocol.revision,
+                ),
+                storage=DatasetStorage(
+                    uri=relative.as_posix(),
+                    content_sha256=digest,
+                    schema_version=CYCLING_SCHEMA_VERSION,
+                    row_count=frame.height,
+                ),
             )
         )
     catalog = ParquetCatalog(
         designs=(design,), cells=tuple(cells), protocols=(protocol,), datasets=tuple(datasets)
     )
-    (destination / "catalog.json").write_text(catalog.model_dump_json(indent=2) + "\n")
+    (destination / "catalog.json").write_text(
+        catalog.model_dump_json(indent=2) + "\n", encoding="utf-8"
+    )
     return catalog
 
 
@@ -159,7 +155,7 @@ def _dcr_reference_cases(suite: Path) -> list[BenchmarkCase]:
     result = analyze_dcr(
         DCRRequest(selection=DatasetSelection(protocol_family="hppc"), group_by=("cell",)),
         repo=repo,
-        context=_context("dcr-reference"),
+        code_revision="benchmark",
     )
     observed = {
         (summary.group_values[0].value, summary.measurement_time_s): summary.median_resistance_ohm
@@ -222,7 +218,7 @@ def _failure_cases(failures: Path, suite: Path) -> list[BenchmarkCase]:
         return analyze_dcr(
             DCRRequest(selection=DatasetSelection(cell_ids=(f"failure-{name}",))),
             repo=repo,
-            context=_context(name),
+            code_revision="benchmark",
         )
 
     nominal = run("nominal")
@@ -277,21 +273,21 @@ def _failure_cases(failures: Path, suite: Path) -> list[BenchmarkCase]:
         )
 
     suite_repo = LocalParquetRepository(suite)
-    for family, code in (
-        ("eis", "unsupported_modality"),
-        ("rate_capability", "no_pulses_detected"),
+    for family, expected_codes in (
+        ("eis", {"unsupported_modality", "no_matching_datasets"}),
+        ("rate_capability", {"incomplete_baseline", "missing_baseline"}),
     ):
         result = analyze_dcr(
             DCRRequest(selection=DatasetSelection(protocol_family=family)),
             repo=suite_repo,
-            context=_context(f"inapplicable-{family}"),
+            code_revision="benchmark",
         )
         cases.append(
             BenchmarkCase(
                 name=f"Inapplicable request ({family} data)",
-                expected=f"not_applicable, {code}",
+                expected=f"not_applicable, {sorted(expected_codes)}",
                 observed=f"{result.status}, {sorted(_codes(result))}",
-                passed=result.status == "not_applicable" and _codes(result) == {code},
+                passed=result.status == "not_applicable" and _codes(result) == expected_codes,
             )
         )
     return cases

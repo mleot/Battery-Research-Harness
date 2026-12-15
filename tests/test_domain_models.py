@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 from pydantic import ValidationError
 
 from battery.domain.cell import Cell, CellDesign, ElectrodeDesign
-from battery.domain.dataset import DatasetRef
+from battery.domain.dataset import DatasetRef, DatasetSource, DatasetStorage
 from battery.domain.protocol import Protocol, TestRun
 from battery.domain.segment import DataSegment
 
@@ -55,12 +55,16 @@ class DomainModelTests(unittest.TestCase):
             revision=1,
             modality="cycling",
             origin="experimental",
-            cell_id=self.cell.cell_id,
-            test_run_id=self.run.run_id,
-            storage_uri="datasets/run_0941.parquet",
-            content_sha256=sha256(b"synthetic cycling data").hexdigest(),
-            schema_version="cycling.v1",
-            row_count=12,
+            source=DatasetSource(
+                cell_id=self.cell.cell_id,
+                test_run_id=self.run.run_id,
+            ),
+            storage=DatasetStorage(
+                uri="datasets/run_0941.parquet",
+                content_sha256=sha256(b"synthetic cycling data").hexdigest(),
+                schema_version="cycling.v1",
+                row_count=12,
+            ),
         )
         self.segment = DataSegment(
             segment_id="pulse_01",
@@ -125,21 +129,28 @@ class DomainModelTests(unittest.TestCase):
 
     def test_dataset_requires_a_revision_hash_and_valid_origin(self) -> None:
         data = self.dataset.model_dump()
+        storage = self.dataset.storage.model_dump()
+        source = self.dataset.source.model_dump()
         for changes in (
             {"revision": 0},
             {"revision": True},
-            {"content_sha256": "1234"},
-            {"content_sha256": self.dataset.content_sha256.upper()},
-            {"row_count": -1},
-            {"row_count": True},
+            {"storage": {**storage, "content_sha256": "1234"}},
+            {"storage": {**storage, "content_sha256": self.dataset.storage.content_sha256.upper()}},
+            {"storage": {**storage, "row_count": -1}},
+            {"storage": {**storage, "row_count": True}},
             {"origin": "simulated"},
-            {"protocol_id": "pulse_protocol"},
-            {"protocol_revision": 1},
+            {"source": {**source, "protocol_id": "pulse_protocol"}},
+            {"source": {**source, "protocol_revision": 1}},
         ):
             with self.subTest(changes=changes), self.assertRaises(ValidationError):
                 DatasetRef.model_validate({**data, **changes})
         simulation = DatasetRef.model_validate(
-            {**data, "origin": "simulated", "test_run_id": None, "row_count": 0}
+            {
+                **data,
+                "origin": "simulated",
+                "source": {**source, "test_run_id": None},
+                "storage": {**storage, "row_count": 0},
+            }
         )
         self.assertEqual(simulation.modality, "cycling")
 
@@ -149,10 +160,15 @@ class DomainModelTests(unittest.TestCase):
             {"start_row": -1},
             {"stop_row_exclusive": self.segment.start_row},
             {"stop_row_exclusive": self.segment.start_row - 1},
-            {"stop_row_exclusive": self.dataset.row_count + 1},
+            {"stop_row_exclusive": self.dataset.storage.row_count + 1},
             {"cycle_index": -1},
-            {"dataset": {**self.dataset.model_dump(), "row_count": 0}},
+            {
+                "dataset": {
+                    **self.dataset.model_dump(),
+                    "storage": {**self.dataset.storage.model_dump(), "row_count": 0},
+                }
+            },
         ):
             with self.subTest(changes=changes), self.assertRaises(ValidationError):
                 DataSegment.model_validate({**data, **changes})
-        self.assertEqual(self.segment.stop_row_exclusive, self.dataset.row_count)
+        self.assertEqual(self.segment.stop_row_exclusive, self.dataset.storage.row_count)

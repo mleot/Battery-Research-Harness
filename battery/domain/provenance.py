@@ -87,12 +87,3 @@ class AnalysisRun(DomainModel):
         if self.provenance is not None and self.provenance.analysis_id != self.analysis_id:
             raise ValueError("provenance.analysis_id must match analysis_id")
         return self
-
-
-class ExecutionContext(DomainModel):
-    """Identity of one execution, captured at the application boundary and passed in explicitly."""
-
-    analysis_id: NonBlankText
-    code_revision: NonBlankText
-    environment_sha256: SHA256Hex
-    executed_at: AwareDatetime

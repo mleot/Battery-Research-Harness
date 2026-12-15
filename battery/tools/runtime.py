@@ -1,99 +1,44 @@
-"""Application entry point: capture execution identity and register concrete handlers."""
+"""Default runtime wiring of registered scientific and discovery tool handlers."""
 
-import platform
-import subprocess
-from collections.abc import Callable
-from datetime import UTC, datetime
-from hashlib import sha256
-from importlib.metadata import PackageNotFoundError, version
-from pathlib import Path
-from uuid import uuid4
-
-from battery.data.artifacts import ArtifactStore
-from battery.data.repository import BatteryRepository
-from battery.domain.base import DomainModel
-from battery.domain.provenance import ExecutionContext
-from battery.tools.capabilities import DCR_CAPABILITY
-from battery.tools.handlers import analyze_dcr
+from battery.data.repository import ArtifactStore, BatteryRepository
+from battery.tools.capabilities import DCR_TOOL_CAPABILITY, LIST_DATASETS_CAPABILITY
+from battery.tools.handlers import analyze_dcr, list_datasets
 from battery.tools.registry import RegisteredTool, ToolRegistry
-from battery.tools.schemas import DCRRequest, DCRResult
-
-_PACKAGE_ROOT = Path(__file__).resolve().parents[2]
-_ENVIRONMENT_PACKAGES = ("battery-research", "polars", "pydantic")
-
-
-def _installed_version(distribution: str) -> str:
-    try:
-        return version(distribution)
-    except PackageNotFoundError:
-        return "not-installed"
+from battery.tools.schemas import (
+    DatasetCatalogRequest,
+    DatasetCatalogResult,
+    DCRRequest,
+    DCRResult,
+)
 
 
-def current_code_revision() -> str:
-    """Return the Git commit, marked dirty when tracked files differ, or the package version."""
-    try:
-        commit = subprocess.run(
-            ["git", "rev-parse", "HEAD"],
-            cwd=_PACKAGE_ROOT,
-            capture_output=True,
-            check=True,
-            text=True,
-        ).stdout.strip()
-        dirty = subprocess.run(
-            ["git", "status", "--porcelain", "--untracked-files=no"],
-            cwd=_PACKAGE_ROOT,
-            capture_output=True,
-            check=True,
-            text=True,
-        ).stdout.strip()
-    except (OSError, subprocess.CalledProcessError):
-        return f"battery-research=={_installed_version('battery-research')}"
-    return f"{commit}-dirty" if dirty else commit
-
-
-def environment_sha256() -> str:
-    """Digest the interpreter, platform, and the scientific dependency versions."""
-    parts = [
-        f"python={platform.python_version()}",
-        f"implementation={platform.python_implementation()}",
-        f"platform={platform.system()}-{platform.machine()}",
-        *(f"{name}={_installed_version(name)}" for name in _ENVIRONMENT_PACKAGES),
-    ]
-    return sha256("\n".join(parts).encode("utf-8")).hexdigest()
-
-
-def capture_execution_context() -> ExecutionContext:
-    """Create a fresh execution identity at the moment of invocation."""
-    return ExecutionContext(
-        analysis_id=str(uuid4()),
-        code_revision=current_code_revision(),
-        environment_sha256=environment_sha256(),
-        executed_at=datetime.now(UTC),
-    )
-
-
-def build_registry(
+def build_default_registry(
     *,
     repo: BatteryRepository,
     artifact_store: ArtifactStore | None = None,
-    context_factory: Callable[[], ExecutionContext] = capture_execution_context,
+    code_revision: str = "0.1.0",
 ) -> ToolRegistry:
-    """Register every concrete handler with its storage dependencies bound."""
-
-    def invoke_dcr(request: DomainModel) -> DomainModel:
-        if not isinstance(request, DCRRequest):
-            raise TypeError(f"analyze_dcr expects DCRRequest, got {type(request).__name__}")
-        return analyze_dcr(
-            request, repo=repo, context=context_factory(), artifact_store=artifact_store
-        )
-
+    """Create a ToolRegistry wired to the default discovery and analysis handlers."""
     registry = ToolRegistry()
     registry.register(
         RegisteredTool(
-            capability=DCR_CAPABILITY,
+            capability=LIST_DATASETS_CAPABILITY,
+            request_type=DatasetCatalogRequest,
+            result_type=DatasetCatalogResult,
+            handler=lambda request: list_datasets(request, repo=repo),
+        )
+    )
+    registry.register(
+        RegisteredTool(
+            capability=DCR_TOOL_CAPABILITY,
             request_type=DCRRequest,
             result_type=DCRResult,
-            invoke=invoke_dcr,
+            handler=lambda request: analyze_dcr(
+                request,
+                repo=repo,
+                artifact_store=artifact_store,
+                code_revision=code_revision,
+            ),
         )
     )
     return registry

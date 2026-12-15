@@ -1,167 +1,241 @@
-"""Verify pulse and cycle detection over explicit cycling samples."""
+"""Tests for shared pulse, step, and cycle segmentation."""
 
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import polars as pl
 from pydantic import ValidationError
 
-from battery.domain.dataset import DatasetRef
+from battery.data.adapters.parquet import LocalParquetRepository
+from battery.domain.dataset import DatasetRef, DatasetStorage
+from battery.science.resistance import DCREstimate, DCRSpec, calculate_dcr
 from battery.science.segmentation import (
-    PulseWindow,
-    RowInterval,
     SegmentationSpec,
     detect_cycles,
     detect_pulses,
-    pulse_segments_for_window,
+    detect_steps,
+    recorded_cycle_windows,
 )
+from examples.synthetic_cycling import PULSE_START, PULSE_STOP, write_synthetic_dataset
+from examples.synthetic_database import write_synthetic_database
 
 
-def _trace(
-    steps: list[tuple[float, float]], *, sample_interval_s: float = 0.1, cycle: int = 1
-) -> pl.DataFrame:
-    """Piecewise-constant current; each step logs from its start, plus one final sample."""
-    times, currents = [], []
-    start_s = 0.0
-    for duration_s, current_a in steps:
-        count = round(duration_s / sample_interval_s)
-        times.extend(start_s + index * sample_interval_s for index in range(count))
-        currents.extend([current_a] * count)
-        start_s += duration_s
-    times.append(start_s)
-    currents.append(steps[-1][1])
-    return pl.DataFrame(
-        {
-            "test_time_second": times,
-            "voltage_volt": [3.7] * len(times),
-            "current_ampere": currents,
-            "cycle_count": pl.Series([cycle] * len(times), dtype=pl.Int32),
-        }
-    )
+class RecordedCycleTests(unittest.TestCase):
+    def test_recorded_cycles_preserve_repeated_runs(self) -> None:
+        samples = pl.DataFrame({"cycle_count": [1, 1, 2, 1]})
+        windows = recorded_cycle_windows(samples)
+        self.assertEqual(
+            [(w.cycle_index, w.rows.start_row, w.rows.stop_row_exclusive) for w in windows],
+            [(1, 0, 2), (2, 2, 3), (1, 3, 4)],
+        )
+        self.assertEqual(recorded_cycle_windows(samples.head(0)), ())
+
+    def test_invalid_cycle_channel(self) -> None:
+        for data in (
+            {"other": [1]},
+            {"cycle_count": [-1]},
+            {"cycle_count": [None]},
+            {"cycle_count": [1.5]},
+        ):
+            with self.assertRaisesRegex(ValueError, "cycle_count"):
+                recorded_cycle_windows(pl.DataFrame(data))
 
 
-def _dataset(row_count: int) -> DatasetRef:
+def _make_dataset(row_count: int, dataset_id: str = "seg-test") -> DatasetRef:
     return DatasetRef(
-        dataset_id="ds",
-        revision=2,
+        dataset_id=dataset_id,
+        revision=1,
         modality="cycling",
         origin="simulated",
-        storage_uri="ds.parquet",
-        content_sha256="b" * 64,
-        schema_version="cycling.v1",
-        row_count=row_count,
+        storage=DatasetStorage(
+            uri="cycling.parquet",
+            content_sha256="a" * 64,
+            schema_version="cycling.v1",
+            row_count=row_count,
+        ),
     )
 
 
-class PulseDetectionTests(unittest.TestCase):
-    def test_hppc_style_pulse_has_adjacent_baseline_and_relaxation(self) -> None:
-        samples = _trace([(5.0, 0.0), (15.0, -1.5), (10.0, 0.0)])
-        (window,) = detect_pulses(samples, spec=SegmentationSpec())
-        self.assertEqual(window.baseline, RowInterval(start_row=0, stop_row_exclusive=50))
-        self.assertEqual(window.pulse, RowInterval(start_row=50, stop_row_exclusive=200))
-        self.assertEqual(window.relaxation, RowInterval(start_row=200, stop_row_exclusive=301))
-        self.assertAlmostEqual(window.onset_time_s, 5.0)
-        self.assertAlmostEqual(window.duration_s, 15.0)
-        self.assertEqual(window.current_a, -1.5)
+class SegmentationSpecTests(unittest.TestCase):
+    def test_defaults_and_json_round_trip(self) -> None:
+        spec = SegmentationSpec()
+        self.assertEqual(spec.method_version, "1.0")
+        self.assertEqual(spec.current_threshold_a, 1e-3)
+        self.assertEqual(spec.minimum_duration_s, 0.5)
+        restored = SegmentationSpec.model_validate_json(spec.model_dump_json())
+        self.assertEqual(restored, spec)
 
-    def test_charge_and_discharge_pulses_keep_their_sign(self) -> None:
-        samples = _trace([(2.0, 0.0), (10.0, -1.0), (5.0, 0.0), (10.0, 0.75), (5.0, 0.0)])
-        discharge, charge = detect_pulses(samples, spec=SegmentationSpec())
-        self.assertEqual((discharge.current_a, charge.current_a), (-1.0, 0.75))
-        self.assertEqual(discharge.relaxation, charge.baseline)
-
-    def test_back_to_back_pulses_without_rest_have_no_shared_baseline(self) -> None:
-        samples = _trace([(2.0, 0.0), (10.0, -1.0), (10.0, 1.0), (5.0, 0.0)])
-        first, second = detect_pulses(samples, spec=SegmentationSpec())
-        self.assertIsNotNone(first.baseline)
-        self.assertIsNone(first.relaxation)
-        self.assertIsNone(second.baseline)
-        self.assertIsNotNone(second.relaxation)
-
-    def test_current_level_change_beyond_tolerance_splits_pulses(self) -> None:
-        samples = _trace([(2.0, 0.0), (5.0, -1.0), (5.0, -2.0), (2.0, 0.0)])
-        self.assertEqual(len(detect_pulses(samples, spec=SegmentationSpec())), 2)
-        merged = detect_pulses(samples, spec=SegmentationSpec(current_tolerance_a=1.5))
-        self.assertEqual(len(merged), 1)
-        self.assertAlmostEqual(merged[0].duration_s, 10.0)
-
-    def test_duration_bounds_exclude_cycling_steps_and_glitches(self) -> None:
-        samples = _trace([(2.0, 0.0), (0.5, -1.0), (2.0, 0.0), (600.0, -1.0), (2.0, 0.0)])
-        self.assertEqual(detect_pulses(samples, spec=SegmentationSpec()), ())
-        (long_step,) = detect_pulses(samples, spec=SegmentationSpec(maximum_duration_s=900.0))
-        self.assertAlmostEqual(long_step.duration_s, 600.0)
-
-    def test_pulse_running_to_end_of_data_uses_last_sample(self) -> None:
-        samples = _trace([(2.0, 0.0), (5.0, -1.0)])
-        (window,) = detect_pulses(samples, spec=SegmentationSpec())
-        self.assertIsNone(window.relaxation)
-        self.assertAlmostEqual(window.duration_s, 5.0)
-
-    def test_noise_below_threshold_is_rest(self) -> None:
-        samples = _trace([(2.0, 0.01), (5.0, -1.0), (2.0, -0.02)])
-        (window,) = detect_pulses(samples, spec=SegmentationSpec())
-        self.assertIsNotNone(window.baseline)
-        self.assertIsNotNone(window.relaxation)
-
-    def test_invalid_inputs(self) -> None:
-        self.assertEqual(detect_pulses(_trace([(1.0, 0.0)]).head(0), spec=SegmentationSpec()), ())
-        with self.assertRaisesRegex(ValueError, "current_ampere"):
-            detect_pulses(_trace([(1.0, 0.0)]).drop("current_ampere"), spec=SegmentationSpec())
-        with self.assertRaisesRegex(ValueError, "finite"):
-            detect_pulses(
-                pl.DataFrame({"test_time_second": [0.0, 1.0], "current_ampere": [0.0, None]}),
-                spec=SegmentationSpec(),
-            )
-        with self.assertRaisesRegex(ValueError, "non-decreasing"):
-            detect_pulses(
-                pl.DataFrame({"test_time_second": [1.0, 0.0], "current_ampere": [0.0, 0.0]}),
-                spec=SegmentationSpec(),
-            )
+    def test_rejects_invalid_thresholds_and_durations(self) -> None:
         with self.assertRaises(ValidationError):
-            SegmentationSpec(minimum_duration_s=10.0, maximum_duration_s=5.0)
+            SegmentationSpec(current_threshold_a=0.0)
         with self.assertRaises(ValidationError):
-            PulseWindow(
-                baseline=RowInterval(start_row=0, stop_row_exclusive=4),
-                pulse=RowInterval(start_row=5, stop_row_exclusive=9),
-                onset_time_s=0.5,
-                duration_s=1.0,
-                current_a=-1.0,
-            )
+            SegmentationSpec(minimum_duration_s=-1.0)
+        with self.assertRaises(ValidationError):
+            SegmentationSpec(unknown_field=1)  # type: ignore[call-arg]
 
-    def test_window_binds_to_dataset_rows_with_offset(self) -> None:
-        samples = _trace([(5.0, 0.0), (15.0, -1.5), (10.0, 0.0)])
-        (window,) = detect_pulses(samples, spec=SegmentationSpec())
-        segments = pulse_segments_for_window(
-            window,
-            dataset=_dataset(row_count=1000),
-            segment_id_prefix="ds@r2:pulse-1",
-            row_offset=100,
-            cycle_index=3,
+
+class SegmentationDetectionTests(unittest.TestCase):
+    def test_detect_pulses_on_synthetic_cycling_matches_exact_rows_and_dcr(self) -> None:
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp) / "pulse"
+            dataset = write_synthetic_dataset(root)
+            repo = LocalParquetRepository(root)
+            samples = repo.scan(dataset).collect()
+
+            pulses = detect_pulses(samples, dataset=dataset, spec=SegmentationSpec())
+            self.assertEqual(len(pulses), 1)
+            event = pulses[0]
+            assert event.baseline is not None
+            assert event.relaxation is not None
+            self.assertEqual(
+                (event.baseline.start_row, event.baseline.stop_row_exclusive), (0, PULSE_START)
+            )
+            self.assertEqual(
+                (event.pulse.start_row, event.pulse.stop_row_exclusive), (PULSE_START, PULSE_STOP)
+            )
+            self.assertEqual(
+                (event.relaxation.start_row, event.relaxation.stop_row_exclusive),
+                (PULSE_STOP, dataset.storage.row_count),
+            )
+            self.assertEqual(event.pulse.cycle_index, 1)
+            self.assertEqual(event.pulse.step_index, 2)
+
+            baseline_df = repo.scan_segment(event.baseline).collect()
+            pulse_df = repo.scan_segment(event.pulse).collect()
+            outcomes = calculate_dcr(
+                pulse_df,
+                baseline_samples=baseline_df,
+                spec=DCRSpec(measurement_times_s=(10.0,)),
+            )
+            self.assertEqual(len(outcomes), 1)
+            self.assertIsInstance(outcomes[0], DCREstimate)
+            assert isinstance(outcomes[0], DCREstimate)
+            self.assertAlmostEqual(outcomes[0].resistance_ohm, 0.044787, places=5)
+
+    def test_detect_pulses_handles_missing_baseline_missing_relaxation_and_glitches(self) -> None:
+        # Rows: 0..4 active charge (no baseline), 5..9 rest, 10 single-sample glitch,
+        # 11..15 rest, 16..20 active discharge (no relaxation)
+        times = [float(i) for i in range(21)]
+        currents = [1.0] * 5 + [0.0] * 5 + [-2.0] + [0.0] * 5 + [-1.5] * 5
+        frame = pl.DataFrame({"test_time_second": times, "current_ampere": currents})
+        dataset = _make_dataset(frame.height)
+
+        pulses = detect_pulses(
+            frame,
+            dataset=dataset,
+            spec=SegmentationSpec(current_threshold_a=0.05, minimum_duration_s=2.0),
         )
-        self.assertEqual(segments.pulse.segment_id, "ds@r2:pulse-1:pulse")
-        self.assertEqual((segments.pulse.start_row, segments.pulse.stop_row_exclusive), (150, 300))
-        self.assertEqual(segments.baseline.kind, "rest")
-        self.assertEqual(segments.relaxation.stop_row_exclusive, 401)
-        self.assertEqual(segments.pulse.cycle_index, 3)
-        with self.assertRaises(ValidationError):
-            pulse_segments_for_window(
-                window, dataset=_dataset(row_count=250), segment_id_prefix="ds"
-            )
+        self.assertEqual(len(pulses), 2)
 
+        first, second = pulses
+        self.assertIsNone(first.baseline)
+        self.assertEqual((first.pulse.start_row, first.pulse.stop_row_exclusive), (0, 5))
+        assert first.relaxation is not None
+        self.assertEqual((first.relaxation.start_row, first.relaxation.stop_row_exclusive), (5, 10))
 
-class CycleDetectionTests(unittest.TestCase):
-    def test_contiguous_cycle_runs_in_row_order(self) -> None:
-        samples = pl.concat([_trace([(1.0, 0.0)], cycle=cycle) for cycle in (1, 1, 2, 4)])
-        cycles = detect_cycles(samples)
-        self.assertEqual([c.cycle_index for c in cycles], [1, 2, 4])
-        self.assertEqual(cycles[0].rows, RowInterval(start_row=0, stop_row_exclusive=22))
-        self.assertEqual(cycles[-1].rows.stop_row_exclusive, samples.height)
+        assert second.baseline is not None
+        self.assertEqual((second.baseline.start_row, second.baseline.stop_row_exclusive), (11, 16))
+        self.assertEqual((second.pulse.start_row, second.pulse.stop_row_exclusive), (16, 21))
+        self.assertIsNone(second.relaxation)
 
-    def test_missing_or_invalid_cycle_channel(self) -> None:
-        self.assertEqual(detect_cycles(_trace([(1.0, 0.0)]).head(0)), ())
-        with self.assertRaisesRegex(ValueError, "cycle_count"):
-            detect_cycles(_trace([(1.0, 0.0)]).drop("cycle_count"))
-        with self.assertRaisesRegex(ValueError, "non-negative"):
-            detect_cycles(_trace([(1.0, 0.0)], cycle=-1))
+    def test_detect_steps_separates_charge_rest_and_discharge(self) -> None:
+        frame = pl.DataFrame(
+            {
+                "test_time_second": [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0],
+                "current_ampere": [1.0, 1.0, 1.0, 0.0, 0.0, 0.0, -1.0, -1.0, -1.0],
+            }
+        )
+        dataset = _make_dataset(frame.height)
+        steps = detect_steps(
+            frame,
+            dataset=dataset,
+            spec=SegmentationSpec(current_threshold_a=0.01, minimum_duration_s=1.5),
+        )
+        self.assertEqual([step.kind for step in steps], ["charge", "rest", "discharge"])
+        self.assertEqual(
+            [(step.start_row, step.stop_row_exclusive) for step in steps],
+            [(0, 3), (3, 6), (6, 9)],
+        )
+
+    def test_detect_cycles_uses_cycle_count_on_synthetic_database(self) -> None:
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp) / "db"
+            write_synthetic_database(root, cells_per_design=1, aging_cycles=2)
+            repo = LocalParquetRepository(root)
+            rate_dataset = repo.list_datasets(
+                cell_id="suite-cell-1-01", protocol_family="rate_capability"
+            )[0]
+            samples = repo.scan(rate_dataset).collect()
+
+            cycles = detect_cycles(samples, dataset=rate_dataset, spec=SegmentationSpec())
+            self.assertEqual([c.cycle_index for c in cycles], [1, 2, 3])
+            self.assertEqual(cycles[0].start_row, 0)
+            self.assertEqual(cycles[-1].stop_row_exclusive, rate_dataset.storage.row_count)
+
+    def test_detect_cycles_infers_boundaries_without_cycle_count_column(self) -> None:
+        # Two charge -> rest -> discharge -> rest cycles without cycle_count
+        times = [float(i * 10) for i in range(16)]
+        currents = [
+            1.0,
+            1.0,
+            0.0,
+            0.0,
+            -1.0,
+            -1.0,
+            0.0,
+            0.0,
+            1.0,
+            1.0,
+            0.0,
+            0.0,
+            -1.0,
+            -1.0,
+            0.0,
+            0.0,
+        ]
+        frame = pl.DataFrame({"test_time_second": times, "current_ampere": currents})
+        dataset = _make_dataset(frame.height)
+
+        cycles = detect_cycles(
+            frame,
+            dataset=dataset,
+            spec=SegmentationSpec(current_threshold_a=0.05, minimum_duration_s=5.0),
+        )
+        self.assertEqual(len(cycles), 2)
+        self.assertEqual(
+            (cycles[0].start_row, cycles[0].stop_row_exclusive, cycles[0].cycle_index), (0, 8, 1)
+        )
+        self.assertEqual(
+            (cycles[1].start_row, cycles[1].stop_row_exclusive, cycles[1].cycle_index), (8, 16, 2)
+        )
+
+    def test_rejects_mismatched_height_missing_columns_and_bad_timestamps(self) -> None:
+        frame = pl.DataFrame({"test_time_second": [0.0, 1.0], "current_ampere": [0.0, 1.0]})
+        with self.assertRaises(ValueError):
+            detect_pulses(frame, dataset=_make_dataset(3), spec=SegmentationSpec())
+
+        missing_col = pl.DataFrame({"test_time_second": [0.0, 1.0]})
+        with self.assertRaises(ValueError):
+            detect_pulses(missing_col, dataset=_make_dataset(2), spec=SegmentationSpec())
+
+        non_monotonic = pl.DataFrame({"test_time_second": [2.0, 1.0], "current_ampere": [0.0, 1.0]})
+        with self.assertRaises(ValueError):
+            detect_pulses(non_monotonic, dataset=_make_dataset(2), spec=SegmentationSpec())
+
+        non_finite = pl.DataFrame(
+            {"test_time_second": [0.0, 1.0], "current_ampere": [0.0, float("nan")]}
+        )
+        with self.assertRaises(ValueError):
+            detect_pulses(non_finite, dataset=_make_dataset(2), spec=SegmentationSpec())
+
+    def test_empty_dataset_returns_empty_tuples(self) -> None:
+        empty = pl.DataFrame(schema={"test_time_second": pl.Float64, "current_ampere": pl.Float64})
+        dataset = _make_dataset(0)
+        spec = SegmentationSpec()
+        self.assertEqual(detect_steps(empty, dataset=dataset, spec=spec), ())
+        self.assertEqual(detect_pulses(empty, dataset=dataset, spec=spec), ())
+        self.assertEqual(detect_cycles(empty, dataset=dataset, spec=spec), ())
 
 
 if __name__ == "__main__":

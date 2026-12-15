@@ -146,7 +146,7 @@ repo = LocalParquetRepository(Path("examples/generated/bda-protocol-catalog"))
 for recipe in repo.list_protocols(family="gitt"):
     for run in repo.list_test_runs(protocol=recipe):
         (dataset,) = repo.list_datasets(test_run_id=run.run_id)
-        print(recipe.name, run.run_id, dataset.row_count)
+        print(recipe.name, run.run_id, dataset.storage.row_count)
 ```
 
 Each run's source and derived digests, notes, release DOI, and license are in `sources.json`.
@@ -154,44 +154,13 @@ Each recipe links to the source manifest. The measured release covers cycling an
 time series. The synthetic suite also provides aging and impedance data with reference answers.
 Omit `--all` to import just the rate and HPPC starter files.
 
-## DC resistance tool
+## Next implementation
 
-`analyze_dcr` detects every constant-current pulse in the selected cycling datasets, estimates DC
-resistance at each configured time after onset, and summarizes the valid estimates by cell, design,
-batch, or cycle. The same registered handler serves direct Python calls and MCP clients.
-
-```python
-from pathlib import Path
-
-from battery.data.adapters.parquet import LocalParquetRepository
-from battery.tools.runtime import build_registry
-from battery.tools.schemas import DatasetSelection, DCRRequest
-
-registry = build_registry(repo=LocalParquetRepository(Path("examples/generated/synthetic-database")))
-dcr = registry.get("analyze_dcr", "1.0.0")
-result = dcr.call(
-    DCRRequest(selection=DatasetSelection(protocol_family="hppc"), group_by=("design",))
-)
-for summary in result.summaries:
-    print(summary.group_values, summary.measurement_time_s, summary.median_resistance_ohm)
-```
-
-A result is `success`, `partial`, or `not_applicable`. Datasets that cannot be read, fail cycling.v1
-checks, or lack a channel that a requested filter or grouping needs are excluded with a diagnostic
-that names the dataset. Per-pulse diagnostics name the pulse segment. Unavailable and suspect
-(non-positive) estimates count as excluded and do not enter the median. The provenance records the
-evaluated dataset revisions, the full resolved request and its digest, the code revision, and an
-environment digest. Pass `artifact_store=LocalArtifactStore(path)` to `build_registry` to persist
-every attempt as a `dcr_attempts.v1` Parquet table.
-
-Install the optional MCP SDK and serve a catalog over stdio:
-
-```sh
-python -m pip install -e ".[mcp]"
-python -m battery.tools.mcp_server examples/generated/synthetic-database --artifacts examples/generated/dcr-artifacts
-```
-
-The server exposes `analyze_dcr` with the `DCRRequest` schema and `list_capabilities`.
+Build cycle capacity analysis on top of the shared cycle segmentation, then benchmark DCR and
+capacity against validated manual analyses (including missing channels, insufficient sampling,
+current sign errors, truncated pulses, unit mismatches, and scientifically inapplicable requests).
+Next, exercise workflow compilation and execution (`WorkflowSpec` / `compile_workflow`) and the
+PyBaMM model-options introspection catalog (`inspect_pybamm_model`).
 
 `battery.science.capacity.calculate_cycle_metrics` integrates charge, discharge, energy, and
 coulombic efficiency per recorded cycle. The default zero-order-hold rule matches cyclers that log
@@ -209,9 +178,3 @@ values to 1e-9, and checks that each flawed trace gets the expected status and d
 pulse, 1 Hz sampling, a current sign error, current stored in milliamperes, a pulse with no preceding
 rest, and DCR requests on impedance or rate-capability data. It prints a Markdown table and exits
 non-zero on any failure. The unit tests run a reduced suite.
-
-## Next implementation
-
-Benchmark against validated manual analyses of the measured BDA HPPC and DCIR runs. Add a capacity
-tool contract that reuses the DCR request, summary, and provenance shapes. Then compile two-node
-workflows against the registry, with `OutputRef` type checks.

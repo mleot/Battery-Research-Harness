@@ -23,6 +23,6 @@ class DataSegment(DomainModel):
     def _validate_row_interval(self) -> Self:
         if self.start_row >= self.stop_row_exclusive:
             raise ValueError("start_row must be less than stop_row_exclusive")
-        if self.stop_row_exclusive > self.dataset.row_count:
+        if self.stop_row_exclusive > self.dataset.storage.row_count:
             raise ValueError("stop_row_exclusive must not exceed the dataset row_count")
         return self

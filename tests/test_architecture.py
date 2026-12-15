@@ -16,7 +16,7 @@ class ArchitectureTests(unittest.TestCase):
             ("tools/schemas.py", "from ..science.resistance import DCRSpec"),
             ("tools/registry.py", "from .capabilities import ToolCapability"),
             ("tools/handlers.py", "from ..data.repository import BatteryRepository"),
-            ("tools/mcp_server.py", "from mcp.server.fastmcp import FastMCP"),
+            ("tools/mcp_server.py", "from mcp.server.mcpserver import MCPServer"),
             ("workflows/executor.py", "from ..tools.registry import ToolRegistry"),
         )
         for path, source in cases:
@@ -40,6 +40,12 @@ class ArchitectureTests(unittest.TestCase):
             ("tools/__init__.py", "from .handlers import analyze_dcr", "package initialization"),
             ("tools/capabilities.py", "from ..data import repository", "independent of storage"),
             ("tools/handlers.py", "import mcp", "only in battery.tools.mcp_server"),
+            (
+                "tools/mcp_server.py",
+                "from mcp.server.fastmcp import FastMCP",
+                "instead of FastMCP",
+            ),
+            ("tools/mcp_server.py", "import fastmcp", "instead of FastMCP"),
             (
                 "workflows/executor.py",
                 "from battery.tools import mcp_server",

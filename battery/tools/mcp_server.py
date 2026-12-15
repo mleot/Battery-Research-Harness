@@ -1,61 +1,167 @@
-"""Expose registered battery tools over the Model Context Protocol.
-
-The MCP SDK is an optional dependency (``pip install -e ".[mcp]"``) and is imported only here.
-The server calls the same registered handlers as direct Python and workflow callers.
-"""
+"""MCP transport adapter exposing registered scientific tools over Model Context Protocol."""
 
 import argparse
+from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import Protocol as Interface
 
-from mcp.server.fastmcp import FastMCP
+from pydantic import JsonValue
 
-from battery.data.adapters.local_artifacts import LocalArtifactStore
-from battery.data.adapters.parquet import LocalParquetRepository
-from battery.tools.capabilities import DCR_CAPABILITY, ToolCapability
-from battery.tools.registry import ToolRegistry
-from battery.tools.runtime import build_registry
-from battery.tools.schemas import DCRRequest, DCRResult
+from battery.data.adapters.parquet import LocalArtifactStore, LocalParquetRepository
+from battery.data.repository import ArtifactStore, BatteryRepository
+from battery.tools.registry import RegisteredTool, ToolRegistry
+from battery.tools.runtime import build_default_registry
+from battery.tools.schemas import ToolResult
 
 
-def create_server(registry: ToolRegistry) -> FastMCP:
-    """Build an MCP server whose tools delegate to ``registry``."""
-    server = FastMCP("battery-research")
-    dcr = registry.get(DCR_CAPABILITY.name, DCR_CAPABILITY.version)
+def list_mcp_tools(registry: ToolRegistry) -> tuple[dict[str, JsonValue], ...]:
+    """Export MCP-compatible tool definitions with JSON schemas and capability metadata."""
+    definitions: list[dict[str, JsonValue]] = []
+    for capability in registry.list_capabilities():
+        tool = registry.get(capability.name, capability.version)
+        definitions.append(
+            {
+                "name": capability.name,
+                "version": capability.version,
+                "description": capability.description,
+                "inputSchema": tool.request_type.model_json_schema(),
+                "outputSchema": tool.result_type.model_json_schema(),
+                "meta": capability.model_dump(mode="json"),
+            }
+        )
+    return tuple(definitions)
 
-    def analyze_dcr(request: DCRRequest) -> DCRResult:
-        result = dcr.call(request)
-        if not isinstance(result, DCRResult):
-            raise TypeError(f"analyze_dcr returned {type(result).__name__}")
-        return result
 
-    def list_capabilities() -> list[ToolCapability]:
-        return list(registry.capabilities())
+def call_mcp_tool(
+    registry: ToolRegistry,
+    name: str,
+    arguments: Mapping[str, JsonValue],
+    *,
+    version: str | None = None,
+) -> dict[str, JsonValue]:
+    """Validate JSON arguments against a registered tool contract and return JSON output."""
+    tool = _resolve_tool(registry, name=name, version=version)
+    request = tool.request_type.model_validate(arguments)
+    result = tool.handler(request)
+    return result.model_dump(mode="json")
 
-    server.add_tool(
-        analyze_dcr,
-        name=DCR_CAPABILITY.name,
-        description=DCR_CAPABILITY.description,
-        structured_output=True,
-    )
-    server.add_tool(
-        list_capabilities,
-        name="list_capabilities",
-        description="List each tool's accepted data, required columns, and scientific checks.",
-        structured_output=True,
-    )
-    return server
+
+def _resolve_tool(
+    registry: ToolRegistry, *, name: str, version: str | None = None
+) -> RegisteredTool:
+    if version is not None:
+        return registry.get(name, version)
+    matches = [cap for cap in registry.list_capabilities() if cap.name == name]
+    if not matches:
+        raise KeyError(f"unknown tool: {name}")
+    if len(matches) > 1:
+        raise ValueError(f"multiple versions registered for {name}; specify version explicitly")
+    return registry.get(matches[0].name, matches[0].version)
+
+
+def _make_mcp_tool_handler(tool: RegisteredTool) -> Callable[..., ToolResult]:
+    """Build a keyword-argument callable validated against tool.request_type."""
+
+    def _invoke(**kwargs: object) -> ToolResult:
+        request = tool.request_type.model_validate(kwargs)
+        return tool.handler(request)
+
+    _invoke.__name__ = tool.capability.name
+    _invoke.__doc__ = tool.capability.description
+    return _invoke
+
+
+class _RunnableServer(Interface):
+    def run(self) -> None: ...
+
+
+_SERVER_INSTRUCTIONS = (
+    "Scientific battery analysis server. Workflow: "
+    "(1) Call list_datasets (with {} or catalog metadata filters) to discover available "
+    "dataset_id, cell_id, design_id, test_run_id, modality, origin, and protocol_family values. "
+    "(2) Check each analysis tool's capability metadata (accepted_modalities, required_columns, "
+    "scientific_requirements) to ensure the selected datasets are applicable. "
+    "(3) Invoke analyze_dcr with discovered IDs under selection (use dataset_ids to target "
+    "specific datasets, or cell_ids/design_ids/protocol_family for cohort queries; omit "
+    "group_by=['cell'] for archival runs where cell_id is null). "
+    "Conventions: stored cycling current is charging-positive (A), time in seconds (s), "
+    "voltage in volts (V), temperature in Celsius (C), and resistance in ohms."
+)
+
+
+def create_mcp_server(
+    *,
+    registry: ToolRegistry | None = None,
+    repo: BatteryRepository | None = None,
+    artifact_store: ArtifactStore | None = None,
+    code_revision: str = "0.1.0",
+    name: str = "battery-research",
+) -> _RunnableServer:
+    """Create an MCPServer exposing every tool with strict request validation and metadata."""
+    if registry is None:
+        if repo is None:
+            raise ValueError("either registry or repo must be provided")
+        registry = build_default_registry(
+            repo=repo,
+            artifact_store=artifact_store,
+            code_revision=code_revision,
+        )
+
+    try:
+        from mcp.server.mcpserver import MCPServer
+        from mcp.server.mcpserver.tools import Tool
+        from mcp.server.mcpserver.utilities.func_metadata import ArgModelBase, FuncMetadata
+    except ImportError as error:
+        raise ImportError(
+            "The optional 'mcp' package (>=2.0) is required to run the MCP server. "
+            "Install it with: python -m pip install -e '.[mcp]'"
+        ) from error
+
+    mcp_tools = []
+    for capability in registry.list_capabilities():
+        tool = registry.get(capability.name, capability.version)
+        strict_arg_model = type(
+            f"{capability.name}Arguments",
+            (tool.request_type, ArgModelBase),
+            {
+                "__doc__": tool.request_type.__doc__,
+                "model_config": tool.request_type.model_config,
+            },
+        )
+        fn_metadata = FuncMetadata(
+            arg_model=strict_arg_model,
+            output_model=tool.result_type,
+        )
+        mcp_tools.append(
+            Tool(
+                fn=_make_mcp_tool_handler(tool),
+                name=capability.name,
+                description=capability.description,
+                parameters=strict_arg_model.model_json_schema(by_alias=True),
+                fn_metadata=fn_metadata,
+                is_async=False,
+                meta=capability.model_dump(mode="json"),
+            )
+        )
+
+    return MCPServer(name, instructions=_SERVER_INSTRUCTIONS, tools=mcp_tools)
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Serve battery tools over MCP stdio.")
-    parser.add_argument("catalog", type=Path, help="Directory containing catalog.json")
-    parser.add_argument("--artifacts", type=Path, help="Directory for per-pulse result tables")
-    args = parser.parse_args()
-    registry = build_registry(
-        repo=LocalParquetRepository(args.catalog),
-        artifact_store=LocalArtifactStore(args.artifacts) if args.artifacts else None,
+    """Run the local MCP server against a Parquet catalog directory."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("catalog", type=Path, help="Directory containing catalog.json and Parquet")
+    parser.add_argument(
+        "--artifacts",
+        type=Path,
+        default=None,
+        help="Optional directory for persisting detailed analysis artifacts",
     )
-    create_server(registry).run()
+    args = parser.parse_args()
+    repo = LocalParquetRepository(args.catalog)
+    store = LocalArtifactStore(args.artifacts) if args.artifacts is not None else None
+    server = create_mcp_server(repo=repo, artifact_store=store)
+    server.run()
 
 
 if __name__ == "__main__":

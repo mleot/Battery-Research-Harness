@@ -24,20 +24,53 @@ DCRQuality = Literal["valid", "suspect"]
 class DCRSpec(DomainModel):
     """Settings for estimating DC resistance from a current pulse."""
 
-    method_version: Literal["1.0"] = "1.0"
+    method_version: Literal["1.0"] = Field(
+        default="1.0",
+        description="Version of the DC resistance calculation specification.",
+    )
     measurement_times_s: tuple[PositiveFloat, ...] = Field(
         default=(0.1, 1.0, 10.0),
         min_length=1,
-        description="Elapsed seconds after pulse onset at which to estimate resistance.",
+        description=(
+            "Elapsed seconds after pulse onset at which to evaluate R = |dV / dI| "
+            "(for example [0.1, 1.0, 10.0]; times exceeding pulse duration are excluded)."
+        ),
     )
     baseline_window_s: PositiveFloat = Field(
-        default=1.0, description="Duration of the baseline window before pulse onset."
+        default=1.0,
+        description=(
+            "Duration in seconds immediately before pulse onset used to compute the "
+            "pre-pulse reference voltage and current."
+        ),
     )
-    minimum_current_change_a: PositiveFloat = 0.1
-    interpolation: Literal["linear", "nearest"] = "linear"
-    maximum_interpolation_gap_s: PositiveFloat = 0.2
+    minimum_current_change_a: PositiveFloat = Field(
+        default=0.1,
+        description=(
+            "Minimum absolute current step |dI| in amperes required to treat a pulse as "
+            "valid; smaller steps are excluded as insufficient_current_step."
+        ),
+    )
+    interpolation: Literal["linear", "nearest"] = Field(
+        default="linear",
+        description=(
+            "Method used to evaluate voltage and current when no sample lands exactly on "
+            "a requested measurement_time_s ('linear' or 'nearest')."
+        ),
+    )
+    maximum_interpolation_gap_s: PositiveFloat = Field(
+        default=0.2,
+        description=(
+            "Maximum allowed time gap in seconds between bracketing samples for "
+            "interpolation; larger gaps fail with insufficient_sampling."
+        ),
+    )
     normalize_by_area: bool = Field(
-        default=False, description="Request area-specific resistance using caller-supplied area."
+        default=False,
+        description=(
+            "When true, also compute area-specific resistance (ohm*cm^2) using the cell "
+            "design's positive electrode active_area_cm2; fails with missing_active_area "
+            "if area metadata is absent."
+        ),
     )
 
 

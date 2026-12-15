@@ -8,7 +8,7 @@ from pydantic import Field, NonNegativeFloat, PositiveFloat
 
 from battery.domain.base import DomainModel
 from battery.domain.diagnostics import AnalysisWarning
-from battery.science.segmentation import RowInterval, detect_cycles
+from battery.science.segmentation import RowInterval, recorded_cycle_windows
 
 _TIME_COLUMN = "test_time_second"
 _VOLTAGE_COLUMN = "voltage_volt"
@@ -29,8 +29,12 @@ class CapacitySpec(DomainModel):
     step boundary by up to half a sampling interval.
     """
 
-    method_version: Literal["1.0"] = "1.0"
-    integration_rule: IntegrationRule = "zero_order_hold"
+    method_version: Literal["1.0"] = Field(
+        default="1.0", description="Cycle integration method version."
+    )
+    integration_rule: IntegrationRule = Field(
+        default="zero_order_hold", description="Interpolation rule between consecutive samples."
+    )
     maximum_gap_s: PositiveFloat = Field(
         default=60.0, description="Largest sampling interval accepted inside a cycle."
     )
@@ -120,7 +124,7 @@ def calculate_cycle_metrics(
     discharge_power = [max(-watts, 0.0) for watts in power]
 
     metrics: list[CycleMetrics] = []
-    for window in detect_cycles(samples):
+    for window in recorded_cycle_windows(samples):
         first = window.rows.start_row
         last = min(window.rows.stop_row_exclusive, samples.height - 1)
         largest_gap_s = max(

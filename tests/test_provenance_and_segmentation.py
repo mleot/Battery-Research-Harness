@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 
 from pydantic import ValidationError
 
-from battery.domain.dataset import DatasetRef
+from battery.domain.dataset import DatasetRef, DatasetStorage
 from battery.domain.diagnostics import AnalysisWarning
 from battery.domain.provenance import (
     AnalysisProvenance,
@@ -24,10 +24,12 @@ def _dataset(dataset_id: str = "ds-1", revision: int = 1, row_count: int = 200) 
         revision=revision,
         modality="cycling",
         origin="experimental",
-        storage_uri="cycling.parquet",
-        content_sha256="a" * 64,
-        schema_version="cycling.v1",
-        row_count=row_count,
+        storage=DatasetStorage(
+            uri="cycling.parquet",
+            content_sha256="a" * 64,
+            schema_version="cycling.v1",
+            row_count=row_count,
+        ),
     )
 
 

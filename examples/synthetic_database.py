@@ -16,7 +16,7 @@ from battery.data.validation import (
     VOLTAGE_COLUMN,
 )
 from battery.domain.cell import Cell, CellDesign, ElectrodeDesign
-from battery.domain.dataset import DatasetRef
+from battery.domain.dataset import DatasetRef, DatasetSource, DatasetStorage
 from battery.domain.protocol import Protocol, ProtocolFamily
 
 _TEMPERATURE_C = 25.0
@@ -162,13 +162,17 @@ def _write_artifact(root: Path, cell: Cell, protocol: Protocol, frame: pl.DataFr
         revision=1,
         modality="impedance" if protocol.family == "eis" else "cycling",
         origin="simulated",
-        cell_id=cell.cell_id,
-        protocol_id=protocol.protocol_id,
-        protocol_revision=protocol.revision,
-        storage_uri=file_path.as_posix(),
-        content_sha256=digest,
-        schema_version="eis.v1" if protocol.family == "eis" else CYCLING_SCHEMA_VERSION,
-        row_count=frame.height,
+        source=DatasetSource(
+            cell_id=cell.cell_id,
+            protocol_id=protocol.protocol_id,
+            protocol_revision=protocol.revision,
+        ),
+        storage=DatasetStorage(
+            uri=file_path.as_posix(),
+            content_sha256=digest,
+            schema_version="eis.v1" if protocol.family == "eis" else CYCLING_SCHEMA_VERSION,
+            row_count=frame.height,
+        ),
     )
 
 
@@ -318,7 +322,7 @@ def main() -> None:
     repository = LocalParquetRepository(args.destination)
     for dataset in repository.list_datasets():
         repository.verify_dataset(dataset)
-    total_rows = sum(dataset.row_count for dataset in catalog.datasets)
+    total_rows = sum(dataset.storage.row_count for dataset in catalog.datasets)
     print(
         f"{len(catalog.cells)} cells, {len(catalog.datasets)} verified datasets, {total_rows:,} rows"
     )
