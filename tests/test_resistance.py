@@ -74,9 +74,15 @@ class DCRSpecTests(unittest.TestCase):
         defaults = DCRSpec()
         self.assertEqual(defaults.measurement_times_s, (0.1, 1.0, 10.0))
         self.assertEqual(defaults.method_version, "1.0")
-        spec = DCRSpec(measurement_times_s=(5.0, 0.5), interpolation="nearest")
+        self.assertEqual(defaults.maximum_baseline_voltage_span_v, 0.005)
+        spec = DCRSpec(
+            measurement_times_s=(5.0, 0.5),
+            interpolation="nearest",
+            maximum_baseline_voltage_span_v=None,
+        )
         restored = DCRSpec.model_validate_json(spec.model_dump_json())
         self.assertEqual(restored.measurement_times_s, (5.0, 0.5))
+        self.assertIsNone(restored.maximum_baseline_voltage_span_v)
         self.assertEqual(restored, spec)
 
     def test_invalid_settings_are_rejected(self) -> None:
@@ -88,6 +94,9 @@ class DCRSpecTests(unittest.TestCase):
             {"baseline_window_s": -1.0},
             {"minimum_current_change_a": 0.0},
             {"maximum_interpolation_gap_s": float("nan")},
+            {"maximum_baseline_voltage_span_v": 0.0},
+            {"maximum_baseline_voltage_span_v": -0.001},
+            {"maximum_baseline_voltage_span_v": float("nan")},
             {"interpolation": "cubic"},
             {"dataset_id": "pulse"},
         ):
@@ -457,3 +466,101 @@ class DCRCalculationTests(unittest.TestCase):
         self.assertIsInstance(dropout, DCRUnavailable)
         assert isinstance(dropout, DCRUnavailable)
         self.assertEqual(dropout.diagnostics[0].code, "incomplete_baseline")
+
+    def test_drifting_baseline_matches_review_framework_table(self) -> None:
+        baseline, pulse = _synthetic_pulse_frames()
+        full_window = baseline.filter(pl.col("test_time_second") >= 3.9999)
+        short_window = baseline.filter(pl.col("test_time_second") >= 4.5999)
+        self.assertEqual(full_window.height, 10)
+        self.assertEqual(short_window.height, 4)
+
+        def add_linear_drift(frame: pl.DataFrame, *, span_v: float = 0.006) -> pl.DataFrame:
+            n = frame.height
+            offsets = [-span_v * (1.0 - idx / (n - 1)) for idx in range(n)]
+            return frame.with_columns(
+                (pl.col("voltage_volt") + pl.Series(offsets)).alias("voltage_volt")
+            )
+
+        full_drift = add_linear_drift(full_window)
+        short_drift = add_linear_drift(short_window)
+
+        # 1. Full, flat: 10 samples, 0 mV span -> valid ~44.787 mOhm
+        full_flat_res = calculate_dcr(
+            pulse, baseline_samples=full_window, spec=DCRSpec(measurement_times_s=(10.0,))
+        )[0]
+        assert isinstance(full_flat_res, DCREstimate)
+        self.assertEqual(full_flat_res.quality, "valid")
+        self.assertEqual(full_flat_res.diagnostics, ())
+        self.assertAlmostEqual(full_flat_res.resistance_ohm, 0.044787, places=5)
+
+        # 2. Short, flat: 4 samples, 0 mV span -> incomplete_baseline at 1.0 s, valid at 0.4 s
+        short_flat_1s = calculate_dcr(
+            pulse, baseline_samples=short_window, spec=DCRSpec(measurement_times_s=(10.0,))
+        )[0]
+        assert isinstance(short_flat_1s, DCRUnavailable)
+        self.assertEqual(short_flat_1s.diagnostics[0].code, "incomplete_baseline")
+
+        short_flat_04s = calculate_dcr(
+            pulse,
+            baseline_samples=short_window,
+            spec=DCRSpec(measurement_times_s=(10.0,), baseline_window_s=0.4),
+        )[0]
+        assert isinstance(short_flat_04s, DCREstimate)
+        self.assertEqual(short_flat_04s.quality, "valid")
+        self.assertAlmostEqual(short_flat_04s.resistance_ohm, 0.044787, places=5)
+
+        # 3. Full, 6 mV drifting: 10 samples, 6 mV span -> suspect unstable_baseline, ~42.787 mOhm
+        full_drift_res = calculate_dcr(
+            pulse, baseline_samples=full_drift, spec=DCRSpec(measurement_times_s=(10.0,))
+        )[0]
+        assert isinstance(full_drift_res, DCREstimate)
+        self.assertEqual(full_drift_res.quality, "suspect")
+        self.assertEqual([d.code for d in full_drift_res.diagnostics], ["unstable_baseline"])
+        self.assertEqual(full_drift_res.diagnostics[0].severity, "warning")
+        self.assertAlmostEqual(full_drift_res.resistance_ohm, 0.042787, places=5)
+
+        # Disabling the threshold or raising it above 6 mV marks the same estimate valid.
+        relaxed = calculate_dcr(
+            pulse,
+            baseline_samples=full_drift,
+            spec=DCRSpec(measurement_times_s=(10.0,), maximum_baseline_voltage_span_v=None),
+        )[0]
+        assert isinstance(relaxed, DCREstimate)
+        self.assertEqual(relaxed.quality, "valid")
+
+        # 4. Short, 6 mV drifting: incomplete_baseline at 1.0 s, suspect unstable_baseline at 0.4 s
+        short_drift_1s = calculate_dcr(
+            pulse, baseline_samples=short_drift, spec=DCRSpec(measurement_times_s=(10.0,))
+        )[0]
+        assert isinstance(short_drift_1s, DCRUnavailable)
+        self.assertEqual(short_drift_1s.diagnostics[0].code, "incomplete_baseline")
+
+        short_drift_04s = calculate_dcr(
+            pulse,
+            baseline_samples=short_drift,
+            spec=DCRSpec(measurement_times_s=(10.0,), baseline_window_s=0.4),
+        )[0]
+        assert isinstance(short_drift_04s, DCREstimate)
+        self.assertEqual(short_drift_04s.quality, "suspect")
+        self.assertEqual([d.code for d in short_drift_04s.diagnostics], ["unstable_baseline"])
+        self.assertAlmostEqual(short_drift_04s.resistance_ohm, 0.042787, places=5)
+
+    def test_unstable_baseline_combines_with_non_positive_resistance(self) -> None:
+        baseline, pulse = _synthetic_pulse_frames(current_a=-1.5)
+        full_window = baseline.filter(pl.col("test_time_second") >= 3.9999)
+        offsets = [
+            -0.006 * (1.0 - idx / (full_window.height - 1)) for idx in range(full_window.height)
+        ]
+        drifting = full_window.with_columns(
+            (pl.col("voltage_volt") + pl.Series(offsets)).alias("voltage_volt")
+        )
+        inverted = pulse.with_columns((2.0 * _OCV_V - pl.col("voltage_volt")).alias("voltage_volt"))
+        attempt = calculate_dcr(
+            inverted, baseline_samples=drifting, spec=DCRSpec(measurement_times_s=(1.0,))
+        )[0]
+        assert isinstance(attempt, DCREstimate)
+        self.assertEqual(attempt.quality, "suspect")
+        self.assertEqual(
+            [d.code for d in attempt.diagnostics],
+            ["unstable_baseline", "non_positive_resistance"],
+        )

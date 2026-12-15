@@ -194,6 +194,7 @@ class DCRSummary(DomainModel):
     pulses_analyzed: int = Field(ge=0, strict=True)
     pulses_excluded: int = Field(ge=0, strict=True)
     median_resistance_ohm: float | None = None
+    median_area_specific_resistance_ohm_cm2: float | None = None
 
 
 class DCRResult(AnalysisToolResult):
