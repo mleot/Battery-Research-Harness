@@ -168,3 +168,10 @@ and an optional C-rate for rate tests.
 
 Next, exercise workflow compilation and execution (`WorkflowSpec` / `compile_workflow`) with
 DCR and capacity, then the PyBaMM model-options introspection catalog (`inspect_pybamm_model`).
+
+## Modeling and ML roadmap
+
+The [December 14 weekly briefing](docs/briefings/2026-12-14.md) proposes a small SPMe
+inverse-parameter benchmark. Its first milestone is to establish which parameter combinations
+two current protocol families can resolve. The second is to test whether teaching a DeepONet
+voltage sensitivities improves recovery of those combinations on held-out protocols.
