@@ -26,6 +26,7 @@ class Trajectory:
     voltage_v: np.ndarray
     fields: dict[str, np.ndarray]
     jacobian_v: np.ndarray | None
+    field_jacobians: dict[str, np.ndarray] | None = None
 
 
 class Simulator:
@@ -102,10 +103,16 @@ class Simulator:
         self._simulation.build()
 
     def solve(
-        self, q: tuple[float, ...] | np.ndarray = (), *, derivatives: bool = False
+        self,
+        q: tuple[float, ...] | np.ndarray = (),
+        *,
+        derivatives: bool = False,
+        field_derivatives: bool = False,
     ) -> Trajectory:
         if np.shape(q) != (len(self.coordinates),) or not np.isfinite(q).all():
             raise ValueError("provide one finite log ratio per coordinate")
+        if field_derivatives:
+            derivatives = True
         if derivatives and not self.coordinates:
             raise ValueError("derivatives require coordinates")
         inputs = dict(zip(self.coordinates, map(float, q), strict=True))
@@ -120,17 +127,31 @@ class Simulator:
             if solution.termination != "final time" or not np.array_equal(solution.t, self.time_s):
                 raise SimulationError(f"incomplete trajectory: {solution.termination}")
             fields = {name: solution[name].entries for name in self.spec.requested_fields}
-            jacobian = None
+            gradients = {}
             if derivatives:
-                sensitivities = solution["Voltage [V]"].sensitivities
-                jacobian = np.column_stack(
-                    [np.asarray(sensitivities[k]).reshape(-1) for k in self.coordinates]
-                )
-                if not np.isfinite(jacobian).all():
-                    raise SimulationError("non-finite sensitivity")
+                # The inverse ML model uses scalar field traces on the voltage grid.
+                for name in fields if field_derivatives else ("Voltage [V]",):
+                    if fields[name].shape != self.time_s.shape:
+                        raise SimulationError("field derivatives require scalar time traces")
+                    sensitivities = solution[name].sensitivities
+                    gradient = np.column_stack(
+                        [np.asarray(sensitivities[k]).reshape(-1) for k in self.coordinates]
+                    )
+                    if (
+                        gradient.shape != (len(self.time_s), len(self.coordinates))
+                        or not np.isfinite(gradient).all()
+                    ):
+                        raise SimulationError("invalid field sensitivity")
+                    gradients[name] = gradient
             if any(not np.isfinite(v).all() for v in fields.values()):
                 raise SimulationError("non-finite field")
-            return Trajectory(solution.t, fields["Voltage [V]"], fields, jacobian)
+            return Trajectory(
+                solution.t,
+                fields["Voltage [V]"],
+                fields,
+                gradients.get("Voltage [V]"),
+                gradients if field_derivatives else None,
+            )
         except (pybamm.SolverError, pybamm.ModelError, RuntimeError, KeyError, ValueError) as exc:
             raise SimulationError(str(exc)) from exc
 

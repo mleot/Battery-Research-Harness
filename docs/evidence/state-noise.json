@@ -1,0 +1,44 @@
+{
+  "seed": 31782,
+  "noise_sd_v": 0.00025,
+  "weights": "9e8aff17d777bf4b9980283802ede7480419da737e2b7ca02d74eb5e59dadca0",
+  "test": "c2960b32c02cf6c67f6c3b0e9beeef25170b0c663b66dc7cdb3a958ee51c3f5e",
+  "results": {
+    "stairs": {
+      "noise_draws": 1000,
+      "state_win_fraction": 0.449,
+      "state_gate_fraction": 0.179,
+      "clean_medians": {
+        "masked": 0.0033290107480312137,
+        "state": 0.004586568989362955
+      },
+      "noisy_medians": {
+        "masked": 0.007660074290965631,
+        "state": 0.007850848576465917
+      },
+      "paired_change_quantiles": [
+        -0.18433052136573552,
+        0.01892027614720493,
+        0.30117802062912596
+      ]
+    },
+    "chirp": {
+      "noise_draws": 1000,
+      "state_win_fraction": 0.644,
+      "state_gate_fraction": 0.408,
+      "clean_medians": {
+        "masked": 0.004595806925195305,
+        "state": 0.0023485762150869905
+      },
+      "noisy_medians": {
+        "masked": 0.007359475601914659,
+        "state": 0.006881944917128992
+      },
+      "paired_change_quantiles": [
+        -0.31127137337388566,
+        -0.061442004959071095,
+        0.2845926814318521
+      ]
+    }
+  }
+}

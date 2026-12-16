@@ -1,0 +1,326 @@
+{
+  "replay_source_sha256": "848c78a758f83b5f42c2d11f15b95bc6618eec23cd5d72e43070b99d3b88c5c7",
+  "settings": {
+    "method_version": "1.0",
+    "seed": 31781,
+    "train_draws": 10,
+    "test_draws": 6,
+    "log_bound": 0.25,
+    "improvement": 0.1,
+    "minimum_pairs": 8
+  },
+  "fit": {
+    "method_version": "1.0",
+    "log_bound": 0.25,
+    "starts": [
+      [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        -0.15,
+        0.15,
+        -0.15,
+        0.15
+      ]
+    ],
+    "max_evaluations": 32,
+    "sensitivity": {
+      "method_version": "1.0",
+      "noise_sd_v": 0.00025,
+      "max_log_sd": 0.1,
+      "difference_step": 0.005,
+      "max_relative_error": 0.02
+    }
+  },
+  "training": {
+    "train": "372c85dbd0bc4475bb65a2a80537b33a21e66d807dc78d7105eab1f06a994657",
+    "torch": "2.14.1+cu130",
+    "accelerator": "Tesla T4",
+    "seeds": [
+      17,
+      29,
+      43
+    ],
+    "epochs": 1500,
+    "network": "f54ae600ee720a1fa5f0d9788fdb373c33c77e1242e3ef632f0920b80e848659"
+  },
+  "sha256": {
+    "weights.npz": "9e8aff17d777bf4b9980283802ede7480419da737e2b7ca02d74eb5e59dadca0",
+    "design.json": "af93d74d0c625038865dbecb0f334f0da62b31fba8753c21afcfe8180dbcfc7d",
+    "test.npz": "c2960b32c02cf6c67f6c3b0e9beeef25170b0c663b66dc7cdb3a958ee51c3f5e",
+    "train.npz": "372c85dbd0bc4475bb65a2a80537b33a21e66d807dc78d7105eab1f06a994657",
+    "stairs-0.json": "60a83c91fbdb1c1e484481ab21f6c37433a980692aa4f67090c75ff348763f58",
+    "stairs-1.json": "e5df9fa5c84bd039190be81785d27e58592c99a4c8e64267a8fc665399dfef2e",
+    "chirp-0.json": "752b4748d55c9e89c39ee931f476b5ea1fe58213a7c99d91fb82a807ca0b03d9",
+    "chirp-1.json": "9cabfec17bad59f852894b6569a9591af1a94711a5a82550e203a4bd389862d9"
+  },
+  "results": {
+    "stairs": {
+      "median_rmse_mv": {
+        "raw": 1.8784061311610771,
+        "masked": 0.07925762879943216,
+        "state": 0.06726786082275864,
+        "tangent": 0.01911167595735689
+      },
+      "excluded_rows": [],
+      "supported": {
+        "observations": 12,
+        "paired": 12,
+        "methods": {
+          "raw": {
+            "median_absolute_log_error": 0.10324459982209008,
+            "median_by_coordinate": [
+              0.10324459982209008,
+              0.29237219692877076,
+              0.010499253679703904,
+              0.1542189485034039
+            ],
+            "bound_hits": 9,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "tangent": {
+            "median_absolute_log_error": 0.0031609377008983766,
+            "median_by_coordinate": [
+              0.011176872579986924,
+              0.004952829874541528,
+              0.002172241911773315,
+              0.002762858869485074
+            ],
+            "bound_hits": 0,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "masked": {
+            "median_absolute_log_error": 0.007482193894365476,
+            "median_by_coordinate": [
+              0.012390897881050366,
+              0.012776795714230349,
+              0.001454970908725789,
+              0.006349294922498529
+            ],
+            "bound_hits": 0,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "state": {
+            "median_absolute_log_error": 0.008188499266780808,
+            "median_by_coordinate": [
+              0.009286766713643452,
+              0.017385703109875895,
+              0.0022288317452891365,
+              0.009010497186172167
+            ],
+            "bound_hits": 0,
+            "failed_fits": 0,
+            "failed_starts": 0
+          }
+        }
+      },
+      "all_rows": {
+        "observations": 12,
+        "paired": 12,
+        "methods": {
+          "raw": {
+            "median_absolute_log_error": 0.10324459982209008,
+            "median_by_coordinate": [
+              0.10324459982209008,
+              0.29237219692877076,
+              0.010499253679703904,
+              0.1542189485034039
+            ],
+            "bound_hits": 9,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "tangent": {
+            "median_absolute_log_error": 0.0031609377008983766,
+            "median_by_coordinate": [
+              0.011176872579986924,
+              0.004952829874541528,
+              0.002172241911773315,
+              0.002762858869485074
+            ],
+            "bound_hits": 0,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "masked": {
+            "median_absolute_log_error": 0.007482193894365476,
+            "median_by_coordinate": [
+              0.012390897881050366,
+              0.012776795714230349,
+              0.001454970908725789,
+              0.006349294922498529
+            ],
+            "bound_hits": 0,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "state": {
+            "median_absolute_log_error": 0.008188499266780808,
+            "median_by_coordinate": [
+              0.009286766713643452,
+              0.017385703109875895,
+              0.0022288317452891365,
+              0.009010497186172167
+            ],
+            "bound_hits": 0,
+            "failed_fits": 0,
+            "failed_starts": 0
+          }
+        }
+      },
+      "forward_pass": true,
+      "inverse_pass": false,
+      "beats_tangent_inverse": false,
+      "individual_seed_rmse_mv": {
+        "masked": [
+          0.09434054156417603,
+          0.08700054165306113,
+          0.08584274154752031
+        ],
+        "state": [
+          0.07441584415024588,
+          0.0718801157751157,
+          0.06924805384130005
+        ]
+      }
+    },
+    "chirp": {
+      "median_rmse_mv": {
+        "raw": 1.7732546618358438,
+        "masked": 0.056396944997344885,
+        "state": 0.04873706976358977,
+        "tangent": 0.01650072452204521
+      },
+      "excluded_rows": [],
+      "supported": {
+        "observations": 12,
+        "paired": 12,
+        "methods": {
+          "raw": {
+            "median_absolute_log_error": 0.07852663848467481,
+            "median_by_coordinate": [
+              0.061248577555172365,
+              0.28117816236872206,
+              0.014941016292238485,
+              0.15124229925615706
+            ],
+            "bound_hits": 9,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "tangent": {
+            "median_absolute_log_error": 0.004425494468102878,
+            "median_by_coordinate": [
+              0.007854981347408946,
+              0.008816142529453688,
+              0.0023895204498218664,
+              0.0046263224369940195
+            ],
+            "bound_hits": 0,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "masked": {
+            "median_absolute_log_error": 0.004349818919444609,
+            "median_by_coordinate": [
+              0.010786903486204945,
+              0.00627119075597715,
+              0.001142553803697502,
+              0.003453172839910642
+            ],
+            "bound_hits": 0,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "state": {
+            "median_absolute_log_error": 0.004496288609105045,
+            "median_by_coordinate": [
+              0.009346448805731572,
+              0.008111924675656374,
+              0.0016005556048174913,
+              0.0038662524391779793
+            ],
+            "bound_hits": 0,
+            "failed_fits": 0,
+            "failed_starts": 0
+          }
+        }
+      },
+      "all_rows": {
+        "observations": 12,
+        "paired": 12,
+        "methods": {
+          "raw": {
+            "median_absolute_log_error": 0.07852663848467481,
+            "median_by_coordinate": [
+              0.061248577555172365,
+              0.28117816236872206,
+              0.014941016292238485,
+              0.15124229925615706
+            ],
+            "bound_hits": 9,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "tangent": {
+            "median_absolute_log_error": 0.004425494468102878,
+            "median_by_coordinate": [
+              0.007854981347408946,
+              0.008816142529453688,
+              0.0023895204498218664,
+              0.0046263224369940195
+            ],
+            "bound_hits": 0,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "masked": {
+            "median_absolute_log_error": 0.004349818919444609,
+            "median_by_coordinate": [
+              0.010786903486204945,
+              0.00627119075597715,
+              0.001142553803697502,
+              0.003453172839910642
+            ],
+            "bound_hits": 0,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "state": {
+            "median_absolute_log_error": 0.004496288609105045,
+            "median_by_coordinate": [
+              0.009346448805731572,
+              0.008111924675656374,
+              0.0016005556048174913,
+              0.0038662524391779793
+            ],
+            "bound_hits": 0,
+            "failed_fits": 0,
+            "failed_starts": 0
+          }
+        }
+      },
+      "forward_pass": true,
+      "inverse_pass": false,
+      "beats_tangent_inverse": false,
+      "individual_seed_rmse_mv": {
+        "masked": [
+          0.06324474124392733,
+          0.06038402444205488,
+          0.06265056229127985
+        ],
+        "state": [
+          0.05248923942657911,
+          0.05036207029283498,
+          0.055825854537692815
+        ]
+      }
+    }
+  }
+}
