@@ -43,7 +43,7 @@ colab status -s "$session"
 colab stop -s "$session"
 ```
 
-**Acceptance evidence.** [Lifecycle tests](../tests/test_modeling_colab.py) simulate allocation, execution, download, timeouts and cleanup, reject an unconfirmed balance, preserve existing runs and reject a CPU result. The CPU evidence below comes from a local kernel. A successful CLI run additionally requires a real GPU allocation and verified download.
+**Acceptance evidence.** [Lifecycle tests](../tests/test_modeling_colab.py) simulate allocation, execution, download, timeouts and cleanup, reject an unconfirmed balance, preserve existing runs and reject a CPU result. The CPU evidence below comes from a local kernel. The [live CLI report](evidence/physics-learning-cli.json) records the GPU allocation, archive digest, timings and paired scores.
 
 ## Intent and use
 
@@ -62,17 +62,21 @@ For local execution also install `ipykernel`, `matplotlib` and a Jupyter client.
 
 ## Colab T4 verification · 2026-12-15
 
-The Drive copy of the [browser notebook](https://github.com/mleot/Battery-Research-Harness/blob/06b437de46969a285ea890da02839ba27da55549/examples/Battery_Physics_ML.ipynb) ran on a Tesla T4 with PyTorch 2.14.1+cu130 and PyBaMM 26.12.0.0. Both environments used the same pinned scientific code. The CLI still needs its own authenticated end-to-end check.
+The Drive copy of the [browser notebook](https://github.com/mleot/Battery-Research-Harness/blob/06b437de46969a285ea890da02839ba27da55549/examples/Battery_Physics_ML.ipynb) ran on a Tesla T4 with PyTorch 2.14.1+cu130 and PyBaMM 26.12.0.0. The CLI run used the [notebook from e5c5dbc](https://github.com/mleot/Battery-Research-Harness/blob/e5c5dbcc1884a09043e32ef95dcfabe840d180b3/examples/Battery_Physics_ML.ipynb) with the same scientific revision and accelerator.
 
-The archive verifier checked all 31 files and reconstructed the six cell-level score sets and 64 fits. The parameter draws and currents were identical to the CPU run. All measured RMSE means agreed to three decimal places and all median log errors agreed to five. No fit or individual start failed. The same direct fits reached parameter bounds with DFN observations. This rerun checks reproducibility on another runtime using the same data and seeds.
+Google Colab CLI 0.8.1 executed all seven code cells. It saved the notebook with both figures and downloaded the ZIP. The runner released its named runtime, and a separate session check confirmed zero active assignments. The [CLI results](evidence/physics-learning-cli.json) matched the browser T4 run exactly for the six mean RMSEs and 16 pooled median log errors.
 
-| Timed work | Local CPU, seconds | Colab T4 runtime, seconds |
-| --- | ---: | ---: |
-| Six aging folds including archive read | 25.04 | 19.10 |
-| SPMe training data | 37.53 | 124.46 |
-| Voltage network training | 0.43 | 1.25 |
-| Jacobian network training | 2.36 | 6.14 |
-| Full inverse study including data, training and fitting | 120.73 | 402.94 |
+Reloading the 18 GRU checkpoints on CPU reproduced the saved retention forecasts within 0.000001 in fractional retention. Replaying the linear tangent and both neural surrogates at the recorded solutions reproduced all 96 corresponding trial voltage RMSEs within 0.00000001 V. Across all four methods, 36 of 64 fits reached a bound despite convergence. The rerun checks the execution path using the same data and seeds.
+
+The archive verifier checked all 31 files and reconstructed the six cell-level score sets and 64 fits. The parameter draws and currents were identical to the CPU run. All measured RMSE means agreed to three decimal places and all median log errors agreed to five. No fit or individual start failed. The same direct fits reached parameter bounds with DFN observations.
+
+| Timed work | Local CPU, seconds | Browser T4, seconds | CLI T4, seconds |
+| --- | ---: | ---: | ---: |
+| Six aging folds including archive read | 25.04 | 19.10 | 14.18 |
+| SPMe training data | 37.53 | 124.46 | 114.29 |
+| Voltage network training | 0.43 | 1.25 | 1.42 |
+| Jacobian network training | 2.36 | 6.14 | 5.35 |
+| Full inverse study including data, training and fitting | 120.73 | 402.94 | 368.93 |
 
 These timings exclude environment setup and downloads. PyBaMM and the inverse fitting loop use the host CPU on both machines. Retain the local CPU for this small inverse study. For a larger GPU experiment, cache the solver trajectories and measure training separately before scaling up.
 
