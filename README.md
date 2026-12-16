@@ -236,3 +236,8 @@ runs both studies and exports weights, predictions, fit diagnostics and checksum
 Run the same study from the [Colab CLI or Python](docs/physics-learning.md#run-from-a-terminal-or-python).
 After setup, `python -m scripts.colab_study examples/generated/t4-001` requests one
 T4, runs the notebook, retrieves the archive, releases the session and verifies the results.
+
+The [DFN discrepancy study](docs/dfn-discrepancy.md) tests why SPMe estimates
+reached their bounds. A first-order correction improved noisy recovery on both
+profiles with direct SPMe and the two frozen Colab networks. Interpolating the
+correction to new recipes is next.
