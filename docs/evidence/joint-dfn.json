@@ -1,0 +1,514 @@
+{
+  "settings": {
+    "method_version": "1.0",
+    "seed": 41607,
+    "train_draws": 10,
+    "test_draws": 6,
+    "minimum_pairs": 8,
+    "improvement": 0.1,
+    "fit": {
+      "method_version": "1.0",
+      "log_bound": 0.25,
+      "starts": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          -0.15,
+          0.15,
+          -0.15,
+          0.15
+        ]
+      ],
+      "max_evaluations": 32,
+      "sensitivity": {
+        "method_version": "1.0",
+        "noise_sd_v": 0.00025,
+        "max_log_sd": 0.1,
+        "difference_step": 0.005,
+        "max_relative_error": 0.02
+      }
+    }
+  },
+  "training": {
+    "train": "ea6c6a88bbcaac0a116cbad426aebffdce97e2d068a3984bf3fa8bf82532d4bd",
+    "torch": "2.14.1+cu130",
+    "accelerator": "Tesla T4",
+    "seeds": [
+      17,
+      29,
+      43
+    ],
+    "epochs": 1500,
+    "sources": {
+      "state_network.py": "f54ae600ee720a1fa5f0d9788fdb373c33c77e1242e3ef632f0920b80e848659",
+      "joint_network.py": "e567a86bf7b89b029c537dec61d659e95848eed61a96f24cb8a3f75b8c2485ae"
+    }
+  },
+  "fields": [
+    "Negative particle surface concentration [mol.m-3]",
+    "Positive particle surface concentration [mol.m-3]",
+    "Negative electrolyte concentration [mol.m-3]",
+    "Separator electrolyte concentration [mol.m-3]",
+    "Positive electrolyte concentration [mol.m-3]"
+  ],
+  "noise_seed": 41608,
+  "damping_v": 0.0025,
+  "field_weight_mv": 0.1,
+  "shift_weight_mv": 3.0,
+  "replay_source_sha256": "0652ba2097b0ecd684638e6c1a6d2b927fe313762f2060b34d646746c5d85c54",
+  "sha256": {
+    "train.npz": "ea6c6a88bbcaac0a116cbad426aebffdce97e2d068a3984bf3fa8bf82532d4bd",
+    "test.npz": "3b88a9c86fb5b379980bb3db82105acde8c5a754d18631f756d6ade6ab27eb6e",
+    "weights.npz": "f146b7fe134999b1e235a14c9e29b5b1029c26e15f991d9610a65e7bcacf6009",
+    "design.json": "2d774a8798c28ee5aaa82ff5b7227e0b789eeefb25d774f225e20694bc680e02",
+    "fitted.npz": "3e6fe9e209aaab1a916bcd2ae76a02bb2a86d00e425082c53fc2663da3f607de",
+    "row-00.json": "5fce29714fce4eac62aa916fa92b33943cbbf50101ae99272cb016ba59397016",
+    "row-01.json": "cced5b5055bdebd180c2828c503960762b5e1d7823de21e13c210a80e181d06e",
+    "row-02.json": "e14ce75db976f90d905cdfa186753c6e5f92478e09bc984c64ff1b92c1e2471c",
+    "row-03.json": "c1bf8ae48909c76d4228cf0e15673653275739151fddc1f0967fe2a167990fcd",
+    "row-04.json": "c40019123ff244b18a119aecb487797a6f31a517a563673117f6146a7c70aa9e",
+    "row-05.json": "32901824f389a34eaa055827ca3c439fddcc78ed404806dcd8e4871eeebfd0de",
+    "row-06.json": "3056f6a42a3607afbc174f4f29e80fe12c011e4ed5b236b7cbe28199ed25d80a",
+    "row-07.json": "556506089b711de836f956eba167542f623ba773f383b2381dc0de5c2a42e69d",
+    "row-08.json": "84fefe70b55a5321b61e696e1a6f78e73706899dae365ab934499bf3399a444f",
+    "row-09.json": "946f7923f5d0f4525bd448e207aca2912770d40e03404f1922e413b3285483b5",
+    "row-10.json": "4fb99d38bdcbf423f70e59d5de8b32ecdfc2e543b2bf86f78958ee91b833a4ce",
+    "row-11.json": "e47613dbafaec05ac0040e4e8bd169a4ca0c2cfd25abd547a3b812a76855f313",
+    "row-12.json": "7c73c00b0b1b0901a9db9db744f1f0e16f17cb2c1b85f99bcd5b88daf18b5844",
+    "row-13.json": "59e7b64c01cc24bb83eada67c145692b6454c336051a8138c11af44e74404811",
+    "row-14.json": "b9700f46493b1e05fab5b93692b3ba005ad83f441a097906dde79d7fdf681a72",
+    "row-15.json": "b80db7f3907f5b0c9c249a9a872ee4b3d95369a02f513e936867c2ecf5ff6b93",
+    "row-16.json": "261c359de2eabf143273434a530cdc539271b44cd8d6991e86e56dab426e8498",
+    "row-17.json": "00a2626d7431bfa44241295dc73b7deddac65866e75eb79aef813935e039ab27",
+    "row-18.json": "517558291470a5d2533c52c08eace9c760a3308851cb20a94a72ce48c81aa6ef",
+    "row-19.json": "c7ae0411f34cb09e0fcf2329a50905e757f248df3e6ff4c1d4e79e435f92ef98",
+    "row-20.json": "ac671f55be24e7d8d6e9914fea792418eab2abbc82ae021cc64ead9e62e82687",
+    "row-21.json": "04246caa5de46b88f21ac55ac3a8b5964146c391871c395352cef5a8629c970b",
+    "row-22.json": "fece8457d47b2ea2911d21f1c61f2434bf5534bea3f3155837f1a453680219a4",
+    "row-23.json": "44ab2b6a8b8d903f9f104dc3ce42068b9a637b44fd32218bc46e01fb84e166fc"
+  },
+  "results": {
+    "stairs": {
+      "supported": {
+        "observations": 12,
+        "paired": 12,
+        "methods": {
+          "voltage": {
+            "median_absolute_log_error": 0.005584271794490846,
+            "median_by_coordinate": [
+              0.010074042383632405,
+              0.01189563445248705,
+              0.0018391634786734216,
+              0.006600897839822435
+            ],
+            "bound_hits": 1,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "sensitivity": {
+            "median_absolute_log_error": 0.008381336822890148,
+            "median_by_coordinate": [
+              0.011197541629182121,
+              0.01966079105783107,
+              0.0023343700987593953,
+              0.009344393208864737
+            ],
+            "bound_hits": 0,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "spatial": {
+            "median_absolute_log_error": 0.005516124829804597,
+            "median_by_coordinate": [
+              0.009844732519541044,
+              0.011080651425681737,
+              0.0020776053356901802,
+              0.006076295602380445
+            ],
+            "bound_hits": 1,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "joint": {
+            "median_absolute_log_error": 0.008223646753205853,
+            "median_by_coordinate": [
+              0.011199833018171068,
+              0.018771206503112772,
+              0.002207865457672164,
+              0.00903006020598255
+            ],
+            "bound_hits": 0,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "tangent": {
+            "median_absolute_log_error": 0.007930052358536041,
+            "median_by_coordinate": [
+              0.011691500686032003,
+              0.01576169456576748,
+              0.002040458103316503,
+              0.00816800265399182
+            ],
+            "bound_hits": 1,
+            "failed_fits": 0,
+            "failed_starts": 0
+          }
+        }
+      },
+      "all_rows": {
+        "observations": 12,
+        "paired": 12,
+        "methods": {
+          "voltage": {
+            "median_absolute_log_error": 0.005584271794490846,
+            "median_by_coordinate": [
+              0.010074042383632405,
+              0.01189563445248705,
+              0.0018391634786734216,
+              0.006600897839822435
+            ],
+            "bound_hits": 1,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "sensitivity": {
+            "median_absolute_log_error": 0.008381336822890148,
+            "median_by_coordinate": [
+              0.011197541629182121,
+              0.01966079105783107,
+              0.0023343700987593953,
+              0.009344393208864737
+            ],
+            "bound_hits": 0,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "spatial": {
+            "median_absolute_log_error": 0.005516124829804597,
+            "median_by_coordinate": [
+              0.009844732519541044,
+              0.011080651425681737,
+              0.0020776053356901802,
+              0.006076295602380445
+            ],
+            "bound_hits": 1,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "joint": {
+            "median_absolute_log_error": 0.008223646753205853,
+            "median_by_coordinate": [
+              0.011199833018171068,
+              0.018771206503112772,
+              0.002207865457672164,
+              0.00903006020598255
+            ],
+            "bound_hits": 0,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "tangent": {
+            "median_absolute_log_error": 0.007930052358536041,
+            "median_by_coordinate": [
+              0.011691500686032003,
+              0.01576169456576748,
+              0.002040458103316503,
+              0.00816800265399182
+            ],
+            "bound_hits": 1,
+            "failed_fits": 0,
+            "failed_starts": 0
+          }
+        }
+      },
+      "excluded": [],
+      "passes_inverse": {
+        "voltage": false,
+        "sensitivity": false,
+        "spatial": false,
+        "tangent": false
+      },
+      "passes_fields": true,
+      "voltage_rmse_mv": {
+        "voltage": 0.06788254172057014,
+        "sensitivity": 0.06911889819572874,
+        "spatial": 0.06806775790837846,
+        "joint": 0.06899804168985155,
+        "tangent": 0.00721487792245562
+      },
+      "region_rmse_mol_m3": {
+        "SPMe": [
+          440.3519745328269,
+          164.86420145664408,
+          32.815263684921305,
+          12.781000273383956,
+          11.30287269141975
+        ],
+        "spatial": [
+          30.073560125892314,
+          10.416126834873918,
+          3.7729273504804173,
+          1.1670652290748447,
+          1.0186656618196521
+        ],
+        "joint": [
+          28.685886543506818,
+          11.473478908832295,
+          3.7185770225720325,
+          1.175308724882949,
+          1.0618121081900167
+        ]
+      },
+      "jacobian_relative_error": {
+        "voltage": 0.0014691965337196213,
+        "sensitivity": 0.0015134364489922105,
+        "spatial": 0.0014291010965826467,
+        "joint": 0.0015045991049118914,
+        "tangent": 0.000995557426125001
+      },
+      "at_joint_fit_rmse_mol_m3": {
+        "low": [
+          440.384739705407,
+          164.91082953454773,
+          32.8152636884996,
+          12.78100027540981,
+          11.30287269241845
+        ],
+        "joint": [
+          29.37829907343143,
+          11.563933487936724,
+          3.734402514435592,
+          1.1829974659549187,
+          1.0621887353039208
+        ]
+      },
+      "linearized_noise": {
+        "draws": 1000,
+        "joint_win_fraction": 0.54,
+        "joint_gain_at_least_10pct": 0.33,
+        "change_quantiles": [
+          -0.27894566078306726,
+          -0.018726316207650917,
+          0.37190952953884127
+        ],
+        "clean_medians": {
+          "voltage": 0.0034654852922068637,
+          "joint": 0.0027793824896821615
+        }
+      }
+    },
+    "chirp": {
+      "supported": {
+        "observations": 12,
+        "paired": 12,
+        "methods": {
+          "voltage": {
+            "median_absolute_log_error": 0.008131766482332478,
+            "median_by_coordinate": [
+              0.013437973129032978,
+              0.012511669105756185,
+              0.003145977512111618,
+              0.006853367988986878
+            ],
+            "bound_hits": 0,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "sensitivity": {
+            "median_absolute_log_error": 0.0074684334174744075,
+            "median_by_coordinate": [
+              0.013966865622175542,
+              0.010460890097100814,
+              0.0033486269333977466,
+              0.004912924647189634
+            ],
+            "bound_hits": 0,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "spatial": {
+            "median_absolute_log_error": 0.008317200959713854,
+            "median_by_coordinate": [
+              0.013479766892129812,
+              0.012528116281703673,
+              0.0031104921635987243,
+              0.0068505370999018544
+            ],
+            "bound_hits": 0,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "joint": {
+            "median_absolute_log_error": 0.007604303738734884,
+            "median_by_coordinate": [
+              0.013994873573617825,
+              0.010328345218053592,
+              0.0033675479807913546,
+              0.004934208713089555
+            ],
+            "bound_hits": 0,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "tangent": {
+            "median_absolute_log_error": 0.0061595739880992845,
+            "median_by_coordinate": [
+              0.013731827743978423,
+              0.010832551143438732,
+              0.002754690827363229,
+              0.004579962159957603
+            ],
+            "bound_hits": 0,
+            "failed_fits": 0,
+            "failed_starts": 0
+          }
+        }
+      },
+      "all_rows": {
+        "observations": 12,
+        "paired": 12,
+        "methods": {
+          "voltage": {
+            "median_absolute_log_error": 0.008131766482332478,
+            "median_by_coordinate": [
+              0.013437973129032978,
+              0.012511669105756185,
+              0.003145977512111618,
+              0.006853367988986878
+            ],
+            "bound_hits": 0,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "sensitivity": {
+            "median_absolute_log_error": 0.0074684334174744075,
+            "median_by_coordinate": [
+              0.013966865622175542,
+              0.010460890097100814,
+              0.0033486269333977466,
+              0.004912924647189634
+            ],
+            "bound_hits": 0,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "spatial": {
+            "median_absolute_log_error": 0.008317200959713854,
+            "median_by_coordinate": [
+              0.013479766892129812,
+              0.012528116281703673,
+              0.0031104921635987243,
+              0.0068505370999018544
+            ],
+            "bound_hits": 0,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "joint": {
+            "median_absolute_log_error": 0.007604303738734884,
+            "median_by_coordinate": [
+              0.013994873573617825,
+              0.010328345218053592,
+              0.0033675479807913546,
+              0.004934208713089555
+            ],
+            "bound_hits": 0,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "tangent": {
+            "median_absolute_log_error": 0.0061595739880992845,
+            "median_by_coordinate": [
+              0.013731827743978423,
+              0.010832551143438732,
+              0.002754690827363229,
+              0.004579962159957603
+            ],
+            "bound_hits": 0,
+            "failed_fits": 0,
+            "failed_starts": 0
+          }
+        }
+      },
+      "excluded": [],
+      "passes_inverse": {
+        "voltage": false,
+        "sensitivity": false,
+        "spatial": false,
+        "tangent": false
+      },
+      "passes_fields": true,
+      "voltage_rmse_mv": {
+        "voltage": 0.04454619493220763,
+        "sensitivity": 0.04853767414426999,
+        "spatial": 0.04379849344449534,
+        "joint": 0.04869630513714625,
+        "tangent": 0.007718218100041379
+      },
+      "region_rmse_mol_m3": {
+        "SPMe": [
+          446.98570145496416,
+          167.024512906457,
+          33.71356032261489,
+          12.919686976872487,
+          11.6523848054849
+        ],
+        "spatial": [
+          28.694899364728293,
+          9.249599830325229,
+          3.2691549494468246,
+          0.9803743980304902,
+          0.8364791454843025
+        ],
+        "joint": [
+          27.728173485695724,
+          10.738572524112566,
+          3.097536801081282,
+          0.9560640183687147,
+          0.8373461255312759
+        ]
+      },
+      "jacobian_relative_error": {
+        "voltage": 0.0015530671181933245,
+        "sensitivity": 0.001529020121196078,
+        "spatial": 0.0015251484219872635,
+        "joint": 0.0015197686429825438,
+        "tangent": 0.0010120545663888912
+      },
+      "at_joint_fit_rmse_mol_m3": {
+        "low": [
+          447.03951345475764,
+          167.06348056337924,
+          33.71356032723016,
+          12.919686975498909,
+          11.652384806699416
+        ],
+        "joint": [
+          28.43316033665073,
+          11.805020932537774,
+          3.11488385454057,
+          0.9582439180174411,
+          0.8417138956932491
+        ]
+      },
+      "linearized_noise": {
+        "draws": 1000,
+        "joint_win_fraction": 0.5,
+        "joint_gain_at_least_10pct": 0.224,
+        "change_quantiles": [
+          -0.2139587204547211,
+          -0.0007345065200363154,
+          0.30386080260075726
+        ],
+        "clean_medians": {
+          "voltage": 0.001638389198301113,
+          "joint": 0.0013875094146177267
+        }
+      }
+    }
+  }
+}
