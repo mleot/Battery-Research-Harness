@@ -1,24 +1,15 @@
 """Optional modeling tools. Load only when explicitly enabled by the host."""
 
-import platform
-from datetime import UTC, datetime
-from importlib.metadata import version
 from typing import Self
-from uuid import uuid4
 
 import numpy as np
 import polars as pl
 from pydantic import Field, model_validator
 
 from battery.data.repository import ArtifactStore, BatteryRepository
-from battery.domain.dataset import DatasetKey, DatasetRef
+from battery.domain.dataset import DatasetKey
 from battery.domain.diagnostics import AnalysisWarning
 from battery.domain.parameter import ScalarParameter
-from battery.domain.provenance import (
-    AnalysisProvenance,
-    canonical_config_sha256,
-    serialize_resolved_config,
-)
 from battery.science.impedance import CircuitFit, ImpedanceFitSpec, fit_impedance
 from battery.simulation.inference import ParameterFitResult, ParameterFitSpec, fit_parameters
 from battery.simulation.models import (
@@ -31,6 +22,7 @@ from battery.simulation.parameters import Coordinate
 from battery.simulation.sensitivities import SensitivityResult, SensitivitySpec, screen
 from battery.simulation.solver import SimulationError, Simulator
 from battery.tools.capabilities import ToolCapability
+from battery.tools.model_provenance import model_provenance
 from battery.tools.registry import RegisteredTool, ToolRegistry
 from battery.tools.schemas import AnalysisToolResult, ToolRequest, ToolResult
 
@@ -106,27 +98,6 @@ class ImpedanceResult(AnalysisToolResult):
     fit: CircuitFit | None = None
 
 
-def _provenance(
-    request: ToolRequest, name: str, revision: str, datasets: tuple[DatasetRef, ...] = ()
-) -> AnalysisProvenance:
-    config, digest = serialize_resolved_config(request)
-    env = {p: version(p) for p in ("numpy", "scipy", "pybamm", "pybammsolvers", "casadi", "polars")}
-    env["python"] = platform.python_version()
-    return AnalysisProvenance(
-        analysis_id=uuid4().hex,
-        tool_name=name,
-        tool_version="1.0",
-        method_name=name,
-        method_version="1.0",
-        code_revision=revision,
-        input_datasets=datasets,
-        resolved_config=config,
-        resolved_config_sha256=digest,
-        environment_sha256=canonical_config_sha256(env),
-        executed_at=datetime.now(UTC),
-    )
-
-
 def _failure(exc: Exception) -> tuple[AnalysisWarning, ...]:
     return (AnalysisWarning(code="model_unavailable", severity="error", message=str(exc)),)
 
@@ -134,7 +105,7 @@ def _failure(exc: Exception) -> tuple[AnalysisWarning, ...]:
 def simulate_cell(
     request: SimulationRequest, *, store: ArtifactStore | None, code_revision: str
 ) -> SimulationResult:
-    provenance = _provenance(request, "simulate_cell", code_revision)
+    provenance = model_provenance(request, "simulate_cell", code_revision)
     try:
         sim = Simulator(request.simulation, request.coordinates)
         trajectory = sim.solve(
@@ -182,7 +153,7 @@ def simulate_cell(
 
 
 def fit_cell(request: FitRequest, *, code_revision: str) -> FitResult:
-    provenance = _provenance(request, "fit_cell", code_revision)
+    provenance = model_provenance(request, "fit_cell", code_revision)
     try:
         sim = Simulator(request.simulation, request.coordinates)
         fit = fit_parameters(
@@ -226,7 +197,7 @@ def analyze_impedance(
         status="success" if fit else "not_applicable",
         fit=fit,
         diagnostics=diagnostics,
-        provenance=_provenance(request, "analyze_impedance", code_revision, datasets),
+        provenance=model_provenance(request, "analyze_impedance", code_revision, datasets),
     )
 
 
@@ -237,7 +208,29 @@ def register_modeling(
     store: ArtifactStore | None,
     code_revision: str,
 ) -> None:
+    from battery.tools.cell import (
+        ModelCard,
+        PredictionRequest,
+        PredictionResult,
+        describe_predictor,
+        predict_cell,
+    )
+
     for name, description, request, result, handler in (
+        (
+            "describe_predictor",
+            "Get available cell models, the calibrated voltage limits and an example recipe.",
+            ToolRequest,
+            ModelCard,
+            lambda r: describe_predictor(),
+        ),
+        (
+            "predict_cell",
+            "Predict a charging-positive trajectory. Learned modes fall back to SPMe or DFN when uncertain. See describe_predictor.",
+            PredictionRequest,
+            PredictionResult,
+            lambda r: predict_cell(r, code_revision=code_revision),
+        ),
         (
             "inspect_pybamm_model",
             "Inspect symbolic PyBaMM parameters, fields and Chen2020 compatibility.",

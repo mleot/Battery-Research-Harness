@@ -1,0 +1,16 @@
+{
+  "weights_sha256": "fb06b4bd0105034a93a0b432dfbb8ca78e9f61959b40a70bb2814860ae12f505",
+  "train_sha256": "236053479865e663ba08f00a6100ab764deb74a5d426262c14e9e2f126764e0e",
+  "calibration": {
+    "corrected": {
+      "count": 48,
+      "spread_limit_mv": 0.06236312446942145,
+      "offset_mv": 0.10545775588574607
+    },
+    "coupled": {
+      "count": 48,
+      "spread_limit_mv": 0.024865841893547815,
+      "offset_mv": 0.3171025858897057
+    }
+  }
+}

@@ -1,0 +1,47 @@
+"""Decode portable numerical weights at the host boundary."""
+
+import json
+from hashlib import sha256
+from importlib.resources import files
+from io import BytesIO
+
+import numpy as np
+
+from battery.domain.base import DomainModel
+from battery.ml.adaptive import Calibration, Learned
+from battery.simulation.neural import Network
+
+
+def decode(data: bytes, mode: Learned, train_sha256: str) -> tuple[Network, ...]:
+    with np.load(BytesIO(data), allow_pickle=False) as archive:
+        info = json.loads(str(archive["metadata"]))
+        if (
+            info["version"] != "1.0"
+            or info["seeds"] != [83, 97, 109]
+            or info["train"] != train_sha256
+        ):
+            raise ValueError("unexpected ensemble metadata")
+        return tuple(
+            Network(*(archive[f"{mode}.{seed}.{k}"] for k in "wbvcud")) for seed in info["seeds"]
+        )
+
+
+MANIFEST_SHA256 = "d38b3a0559415555b043d9f9dca331961921e5a0401741ac729c34db1e1b68a5"
+
+
+class Manifest(DomainModel):
+    weights_sha256: str
+    train_sha256: str
+    calibration: dict[Learned, Calibration]
+
+
+def load_ensemble(mode: Learned) -> tuple[Manifest, tuple[Network, ...]]:
+    root = files("battery.tools")
+    meta = root.joinpath("conditions.json").read_bytes()
+    if sha256(meta).hexdigest() != MANIFEST_SHA256:
+        raise ValueError("calibration manifest mismatch")
+    manifest = Manifest.model_validate_json(meta)
+    data = root.joinpath("conditions.npz").read_bytes()
+    if sha256(data).hexdigest() != manifest.weights_sha256:
+        raise ValueError("ensemble digest mismatch")
+    return manifest, decode(data, mode, manifest.train_sha256)

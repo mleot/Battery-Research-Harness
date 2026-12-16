@@ -252,5 +252,15 @@ class ModelingToolsTests(unittest.TestCase):
                 )
                 self.assertFalse(result.is_error, result.content)
                 self.assertEqual(len(result.structured_content["voltage_v"]), 5)
+                self.assertTrue({"describe_predictor", "predict_cell"} <= names)
+                card = await session.call_tool("describe_predictor", {})
+                self.assertFalse(card.is_error, card.content)
+                example = card.structured_content["example"]
+                example["max_spread_mv"] = 0
+                result = await session.call_tool("predict_cell", example)
+                self.assertFalse(result.is_error, result.content)
+                prediction = result.structured_content["prediction"]
+                self.assertEqual(prediction["used"], "spme")
+                self.assertEqual(prediction["fallback_reasons"], ["ensemble_spread"])
 
         asyncio.run(run())

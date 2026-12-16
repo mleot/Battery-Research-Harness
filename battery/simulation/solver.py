@@ -9,6 +9,7 @@ from battery.domain.parameter import ScalarParameter
 from battery.domain.protocol import ProtocolProgram
 from battery.simulation.feedback import ElectrolyteTarget
 from battery.simulation.models import SimulationSpec, build_model
+from battery.simulation.neural import Network
 from battery.simulation.parameters import BACKEND_KEYS, DEFINITIONS, Coordinate
 
 
@@ -39,6 +40,7 @@ class Simulator:
         coordinates: tuple[Coordinate, ...] = (),
         *,
         temperature_k: float | None = None,
+        neural_source: Network | None = None,
         feedback: ElectrolyteTarget | None = None,
         initial_step_s: float | None = None,
     ) -> None:
@@ -52,6 +54,9 @@ class Simulator:
             raise ValueError("require a positive finite initial step in seconds")
         self.initial_step_s = initial_step_s
         self.temperature_k = temperature_k
+        if neural_source is not None and feedback is not None:
+            raise ValueError("select only one electrolyte correction")
+        self.neural_source = neural_source
         self.feedback = feedback
         if len(set(coordinates)) != len(coordinates) or not set(coordinates) <= DEFINITIONS.keys():
             raise ValueError("expected distinct supported coordinates")
@@ -78,10 +83,12 @@ class Simulator:
             values["Ambient temperature [K]"] = self.temperature_k
         if self.feedback is not None:
             self.feedback.attach(model, values, spec, self.coordinates, self.temperature_k)
+        if self.neural_source is not None:
+            self.neural_source.attach(model, values, spec, self.coordinates, self.temperature_k)
         unknown = set(spec.requested_fields).difference(model.variables)
         if unknown:
             raise SimulationError(f"unknown output fields: {sorted(unknown)}")
-        required = {p.name for p in model.parameters}
+        required = {p.name for p in model.parameters if not isinstance(p, pybamm.InputParameter)}
         missing = required.difference(values.keys())
         if missing:
             raise SimulationError(f"missing Chen2020 parameters: {sorted(missing)}")

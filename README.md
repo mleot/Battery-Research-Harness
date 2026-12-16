@@ -257,3 +257,10 @@ operating conditions and optional electrolyte feedback. Feedback passed the synt
 comparison at 75% initial SOC and failed at 40%. It stays off by default.
 Use `python -m benchmarks.transfer --help` for simulation controls and
 `python -m benchmarks.review_joint --help` to re-score saved inverse fits.
+
+[Multi-condition prediction and live coupling](docs/coupled-ensemble.md) ships two
+trained ensembles, calibrated voltage disagreement checks and automatic SPMe or
+DFN fallback. The Python SDK, HTTP API, MCP tools and CLI share a
+[request format](examples/prediction.json). With the simulation extra installed,
+try `python -m battery.tools.predict --request examples/prediction.json`.
+Physics remains the default. The evidence is synthetic.
