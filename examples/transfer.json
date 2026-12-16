@@ -1,0 +1,18 @@
+{
+  "options": {
+    "arm": "joint",
+    "allow_transfer": true,
+    "restore_initial": true,
+    "conserve_lithium": true,
+    "enforce_boundaries": true,
+    "feedback_tau_s": 10.0
+  },
+  "soc": [0.4, 0.75],
+  "temperature_c": [10, 25, 40],
+  "directions": ["discharge", "charge"],
+  "profiles": ["stairs", "chirp"],
+  "amplitude": 0.25,
+  "include_reference": true,
+  "draws": 3,
+  "improvement": 0.10
+}
