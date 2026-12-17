@@ -2,6 +2,7 @@
 
 import asyncio
 import importlib.util
+import json
 import os
 import sys
 import unittest
@@ -262,5 +263,19 @@ class ModelingToolsTests(unittest.TestCase):
                 prediction = result.structured_content["prediction"]
                 self.assertEqual(prediction["used"], "spme")
                 self.assertEqual(prediction["fallback_reasons"], ["ensemble_spread"])
+                for tool, fixture in (
+                    ("replay_cell", "replay"),
+                    ("fit_particle_radii", "fit-radii"),
+                ):
+                    payload = json.loads(
+                        (
+                            Path(__file__).resolve().parents[1]
+                            / "battery/tools/examples"
+                            / f"{fixture}.json"
+                        ).read_text()
+                    )
+                    measured = await session.call_tool(tool, payload)
+                    self.assertFalse(measured.is_error, measured.content)
+                    self.assertEqual(measured.structured_content["status"], "success")
 
         asyncio.run(run())

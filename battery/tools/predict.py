@@ -6,7 +6,15 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from battery.tools.cell import PredictionRequest, describe_predictor, predict_cell
+from battery.tools.cell import (
+    PredictionRequest,
+    RadiusRequest,
+    ReplayRequest,
+    describe_predictor,
+    fit_particle_radii,
+    predict_cell,
+    replay_cell,
+)
 
 
 def main() -> int:
@@ -19,8 +27,15 @@ def main() -> int:
     group.add_argument(
         "--request", metavar="FILE", help="Read a JSON request from a file or - for stdin"
     )
+    group.add_argument(
+        "--replay", metavar="FILE", help="Compare timed observations, or - for stdin"
+    )
+    group.add_argument(
+        "--fit-radii", metavar="FILE", help="Fit radii from grid voltages, or - for stdin"
+    )
     args = parser.parse_args()
-    if args.request is None:
+    source = args.request or args.replay or args.fit_radii
+    if source is None:
         card = describe_predictor()
         print(
             card.example.model_dump_json(exclude_unset=True)
@@ -29,13 +44,17 @@ def main() -> int:
         )
         return 0
     try:
-        payload = sys.stdin.read() if args.request == "-" else Path(args.request).read_bytes()
-        req = PredictionRequest.model_validate_json(payload)
+        payload = sys.stdin.read() if source == "-" else Path(source).read_bytes()
+        if args.fit_radii:
+            result = fit_particle_radii(RadiusRequest.model_validate_json(payload))
+        elif args.replay:
+            result = replay_cell(ReplayRequest.model_validate_json(payload))
+        else:
+            result = predict_cell(PredictionRequest.model_validate_json(payload))
     except (OSError, ValidationError) as exc:
         parser.error(str(exc))
-    result = predict_cell(req)
     print(result.model_dump_json())
-    return int(result.prediction is None)
+    return int(result.status == "not_applicable")
 
 
 if __name__ == "__main__":

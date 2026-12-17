@@ -223,3 +223,10 @@ change weights from a fresh training run.
 python -m benchmarks.condition_verify "$run"
 python -m benchmarks.condition_challenge > "$run/challenge.json"
 ```
+
+## Follow-up
+
+The [solid-phase and measured study](solid-recovery.md) adds a third learned
+mode using the same reaction networks, a separate calibration and two new
+tools. The current evaluation and release verification commands include all
+three learned modes. The original two-mode results above remain unchanged.

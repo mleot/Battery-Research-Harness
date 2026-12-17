@@ -41,6 +41,7 @@ class Simulator:
         *,
         temperature_k: float | None = None,
         neural_source: Network | None = None,
+        solid: bool = False,
         feedback: ElectrolyteTarget | None = None,
         initial_step_s: float | None = None,
     ) -> None:
@@ -56,6 +57,9 @@ class Simulator:
         self.temperature_k = temperature_k
         if neural_source is not None and feedback is not None:
             raise ValueError("select only one electrolyte correction")
+        if solid and neural_source is None:
+            raise ValueError("solid redistribution requires a learned reaction source")
+        self.solid = solid
         self.neural_source = neural_source
         self.feedback = feedback
         if len(set(coordinates)) != len(coordinates) or not set(coordinates) <= DEFINITIONS.keys():
@@ -84,7 +88,9 @@ class Simulator:
         if self.feedback is not None:
             self.feedback.attach(model, values, spec, self.coordinates, self.temperature_k)
         if self.neural_source is not None:
-            self.neural_source.attach(model, values, spec, self.coordinates, self.temperature_k)
+            self.neural_source.attach(
+                model, values, spec, self.coordinates, self.temperature_k, self.solid
+            )
         unknown = set(spec.requested_fields).difference(model.variables)
         if unknown:
             raise SimulationError(f"unknown output fields: {sorted(unknown)}")

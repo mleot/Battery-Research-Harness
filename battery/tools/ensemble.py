@@ -13,6 +13,8 @@ from battery.simulation.neural import Network
 
 
 def decode(data: bytes, mode: Learned, train_sha256: str) -> tuple[Network, ...]:
+    if mode == "solid":
+        mode = "coupled"
     with np.load(BytesIO(data), allow_pickle=False) as archive:
         info = json.loads(str(archive["metadata"]))
         if (
@@ -26,7 +28,7 @@ def decode(data: bytes, mode: Learned, train_sha256: str) -> tuple[Network, ...]
         )
 
 
-MANIFEST_SHA256 = "d38b3a0559415555b043d9f9dca331961921e5a0401741ac729c34db1e1b68a5"
+MANIFEST_SHA256 = "43926d6b2edc063852af7ab831c0ac795903d9e4dfaae85e863c32cac34c1e04"
 
 
 class Manifest(DomainModel):

@@ -1,6 +1,10 @@
 """Typed prediction SDK shared with the HTTP and MCP adapters."""
 
-from pydantic import Field
+import json
+from importlib.resources import files
+from typing import Self
+
+from pydantic import Field, JsonValue, model_validator
 
 from battery.domain.diagnostics import AnalysisWarning
 from battery.ml.adaptive import (
@@ -13,6 +17,9 @@ from battery.ml.adaptive import (
     PredictionSpec,
     predict,
 )
+from battery.ml.radii import RadiusResult, RadiusSpec, recover_radii
+from battery.ml.replay import VoltageSamples, VoltageScore, score_voltage
+from battery.simulation.neural import Network
 from battery.tools.ensemble import load_ensemble
 from battery.tools.model_provenance import model_provenance
 from battery.tools.schemas import AnalysisToolResult, ToolRequest, ToolResult
@@ -38,8 +45,17 @@ class ModelCard(ToolResult):
     current_convention: str = "charging_positive"
     limitations: str
     example: PredictionRequest
+    synthetic_examples: dict[str, dict[str, JsonValue]]
     calibration: dict[Learned, Calibration] = Field(default_factory=dict)
     weights_sha256: str | None = None
+
+
+def synthetic_examples() -> dict[str, dict[str, JsonValue]]:
+    root = files("battery.tools").joinpath("examples")
+    return {
+        name: json.loads(root.joinpath(path).read_text())
+        for name, path in (("fit_particle_radii", "fit-radii.json"), ("replay_cell", "replay.json"))
+    }
 
 
 def describe_predictor() -> ModelCard:
@@ -52,6 +68,7 @@ def describe_predictor() -> ModelCard:
     digest = None
     for mode, description in (
         ("corrected", "SPMe with residual voltage and constrained concentration corrections"),
+        ("solid", "Learned reaction redistribution driving electrolyte and local solid diffusion"),
         ("coupled", "SPMe with a neural reaction distribution inside the electrolyte equation"),
     ):
         try:
@@ -66,25 +83,29 @@ def describe_predictor() -> ModelCard:
         calibration=calibration,
         weights_sha256=digest,
         envelope=ENVELOPE,
-        limitations="Synthetic Chen2020 research only. Disagreement and error indicators apply to candidate voltage only. They cannot guarantee accuracy or detect all unseen profiles.",
+        synthetic_examples=synthetic_examples(),
+        limitations="Synthetic Chen2020 research only. Disagreement and error indicators apply to candidate voltage only. On measured Faraday discharge windows every learned mode exceeded its error indicator. Use replay_cell to check local errors.",
         example=EXAMPLE if "corrected" in modes else EXAMPLE.model_copy(update={"mode": "spme"}),
     )
+
+
+def _ensemble(
+    request: PredictionSpec,
+) -> tuple[tuple[Network, ...], Calibration | None, str | None]:
+    """Only fetch weights inside the learned domain. Missing data triggers physics."""
+    if request.mode in ("corrected", "coupled", "solid") and not request.outside():
+        try:
+            manifest, members = load_ensemble(request.mode)
+            return members, manifest.calibration[request.mode], manifest.weights_sha256
+        except (OSError, ValueError, KeyError):
+            pass
+    return (), None, None
 
 
 def predict_cell(request: PredictionRequest, *, code_revision: str = "0.1.0") -> PredictionResult:
     """Execute a guarded trajectory with provenance and explicit fallback diagnostics."""
     provenance = model_provenance(request, "predict_cell", code_revision)
-    members = ()
-    calibration = None
-    digest = None
-    if request.mode in ("corrected", "coupled") and not request.outside():
-        try:
-            manifest, members = load_ensemble(request.mode)
-            calibration = manifest.calibration[request.mode]
-            digest = manifest.weights_sha256
-        except (OSError, ValueError, KeyError):
-            # The scientific selector handles unavailable weights like any other rejection.
-            members = ()
+    members, calibration, digest = _ensemble(request)
     try:
         prediction = predict(request, members, calibration)
     except (ValueError, RuntimeError, FloatingPointError) as exc:
@@ -110,4 +131,106 @@ def predict_cell(request: PredictionRequest, *, code_revision: str = "0.1.0") ->
         weights_sha256=digest,
         diagnostics=diagnostics,
         provenance=provenance,
+    )
+
+
+class ReplayRequest(ToolRequest):
+    profile: PredictionSpec = Field(
+        description="Charging-positive simulation profile, with a known initial SOC."
+    )
+    samples: VoltageSamples = Field(
+        description="Measured samples in the same time origin. Predictions are interpolated to these times."
+    )
+    source_sha256: str | None = Field(
+        default=None,
+        pattern="^[a-f0-9]{64}$",
+        description="Optional caller-supplied measurement digest.",
+    )
+
+    @model_validator(mode="after")
+    def check_grid(self) -> Self:
+        if self.samples.time_s[-1] > self.profile.time_s[-1]:
+            raise ValueError("samples must lie inside the profile")
+        return self
+
+
+class ReplayResult(AnalysisToolResult):
+    prediction: Prediction | None = None
+    score: VoltageScore | None = None
+    weights_sha256: str | None = None
+
+
+def replay_cell(request: ReplayRequest, *, code_revision: str = "0.1.0") -> ReplayResult:
+    """Compare one prediction to explicit measurements without fitting them."""
+    r = predict_cell(
+        PredictionRequest.model_validate(request.profile.model_dump()), code_revision=code_revision
+    )
+    score = None
+    if r.prediction:
+        score = score_voltage(request.samples, r.prediction.time_s, r.prediction.voltage_v)
+    diagnostics = r.diagnostics
+    if (
+        r.prediction
+        and r.prediction.uncertainty
+        and not r.prediction.fallback_reasons
+        and score.rmse_mv > r.prediction.uncertainty.error_indicator_mv
+    ):
+        diagnostics += (
+            AnalysisWarning(
+                code="indicator_exceeded",
+                severity="warning",
+                message="Observed RMSE exceeds the synthetic voltage indicator. Check cell parameters and initial conditions before relying on this prediction.",
+            ),
+        )
+    return ReplayResult(
+        status="partial" if score and diagnostics else r.status,
+        prediction=r.prediction,
+        score=score,
+        diagnostics=diagnostics,
+        weights_sha256=r.weights_sha256,
+        provenance=model_provenance(request, "replay_cell", code_revision),
+    )
+
+
+class RadiusRequest(RadiusSpec, ToolRequest):
+    """Fit R_n and R_p with fixed D_n and D_p. Supply voltage on the exact recipe grid."""
+
+
+class RadiusFitResult(AnalysisToolResult):
+    recovery: RadiusResult | None = None
+    weights_sha256: str | None = None
+
+
+def fit_particle_radii(request: RadiusRequest, *, code_revision: str = "0.1.0") -> RadiusFitResult:
+    provenance = model_provenance(request, "fit_particle_radii", code_revision)
+    members, gate, digest = _ensemble(request.profile)
+    try:
+        recovery = recover_radii(request, members, gate)
+    except (ValueError, RuntimeError, FloatingPointError) as exc:
+        return RadiusFitResult(
+            status="not_applicable",
+            provenance=provenance,
+            weights_sha256=digest,
+            diagnostics=(
+                AnalysisWarning(code="fit_unavailable", severity="error", message=str(exc)),
+            ),
+        )
+    warnings = tuple(
+        AnalysisWarning(
+            code=reason,
+            severity="warning",
+            message=f"Refit with {recovery.used} after {reason.replace('_', ' ')}.",
+        )
+        for reason in recovery.fallback_reasons
+    )
+    warnings += recovery.radii.diagnostics if recovery.fit is None else recovery.fit.diagnostics
+    status = "partial" if warnings else "success"
+    if not recovery.fit or not recovery.fit.estimates:
+        status = "not_applicable"
+    return RadiusFitResult(
+        status=status,
+        provenance=provenance,
+        weights_sha256=digest,
+        recovery=recovery,
+        diagnostics=warnings,
     )

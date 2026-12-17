@@ -29,7 +29,8 @@ def candidates(root: Path, case: Case, train: str) -> dict:
         raise ValueError(spec.outside())
     data = (root / "conditions.npz").read_bytes()
     return {
-        name: estimate(spec, name, decode(data, name, train)) for name in ("corrected", "coupled")
+        name: estimate(spec, name, decode(data, name, train))
+        for name in ("corrected", "coupled", "solid")
     }
 
 
@@ -62,7 +63,7 @@ def run(root: Path, workers: int) -> None:
             with np.load(labels, allow_pickle=False) as data:
                 target, baseline = data["dfn_v"], data["spme_v"]
                 high, low = data["high_fields"], data["low_fields"]
-            for mode in ("corrected", "coupled"):
+            for mode in ("corrected", "coupled", "solid"):
                 volts = np.stack([p[mode].voltage_v for p in predictions])
                 fields = np.stack([p[mode].fields for p in predictions])
                 spread = np.array([p[mode].spread_mv for p in predictions])

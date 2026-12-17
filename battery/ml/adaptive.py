@@ -15,9 +15,10 @@ from battery.ml.state_design import FIELDS
 from battery.simulation.models import ModelSpec, SimulationSpec
 from battery.simulation.neural import SALT, Network, features
 from battery.simulation.parameters import COORDINATES
-from battery.simulation.solver import Simulator
+from battery.simulation.solid import DEVIATIONS
+from battery.simulation.solver import Simulator, Trajectory
 
-Learned = Literal["corrected", "coupled"]
+Learned = Literal["corrected", "coupled", "solid"]
 Physics = Literal["spme", "dfn"]
 Engine = Learned | Physics
 GRID = tuple(range(0, 1201, 15))
@@ -172,19 +173,34 @@ class Estimate:
     spread_mv: float | None = None
 
 
+def check_particles(trace: Trajectory, geometry: Geometry) -> None:
+    """Check every shell, including the learned deviations omitted from SPMe's total."""
+    for i, key in enumerate(DEVIATIONS):
+        delta = trace.fields[key]
+        actual = trace.fields[RADIAL[i]][:, None, :] + delta
+        if (
+            np.max(abs(delta.mean(axis=1))) > 1e-6
+            or np.any(actual <= 0)
+            or np.any(actual >= geometry.maximum_mol_m3[i])
+        ):
+            raise ValueError("solid inventory or shell concentration check failed")
+
+
 def estimate(spec: PredictionSpec, engine: Engine, members: tuple[Network, ...] = ()) -> Estimate:
     """Compute a candidate without reference labels. Call predict for guarded serving."""
-    if engine not in ("corrected", "coupled", "spme", "dfn"):
+    if engine not in ("corrected", "coupled", "solid", "spme", "dfn"):
         raise ValueError("unknown prediction engine")
-    learned = engine in ("corrected", "coupled")
+    learned = engine in ("corrected", "coupled", "solid")
     if learned and (
-        len(members) != 3 or any(m.d.size != (8 if engine == "coupled" else 101) for m in members)
+        len(members) != 3 or any(m.d.size != (101 if engine == "corrected" else 8) for m in members)
     ):
         raise ValueError("expected three members of the selected architecture")
     temp = spec.temperature_c + 273.15
     q = np.array(spec.log_ratios)
     options = FieldOptions(limit_solid=True)
     fields = (*OUTPUTS, *FIELDS, SALT[1], *RADIAL) if engine == "corrected" else OUTPUTS
+    if engine == "solid":
+        fields = (*OUTPUTS, *RADIAL, *DEVIATIONS)
     request = SimulationSpec(
         model=ModelSpec(family="DFN" if engine == "dfn" else "SPMe"),
         experiment=spec.program(),
@@ -192,13 +208,14 @@ def estimate(spec: PredictionSpec, engine: Engine, members: tuple[Network, ...] 
         requested_fields=fields,
     )
     traces = []
-    for source in members if engine == "coupled" else (None,):
+    for source in members if engine in ("coupled", "solid") else (None,):
         # IDA can fail at a resting DFN initial state followed by a current ramp.
         trace = Simulator(
             request,
             COORDINATES,
             temperature_k=temp,
             neural_source=source,
+            solid=engine == "solid",
             initial_step_s=1e-7 if engine == "dfn" else None,
         ).solve(q)
         check_solver(trace, temp, options)
@@ -216,6 +233,9 @@ def estimate(spec: PredictionSpec, engine: Engine, members: tuple[Network, ...] 
         raw = low + outputs[:, :, 1:].mean(0).reshape(low.shape)
         profiles = constrain(raw, low, radial, geometry, options).concentration_mol_m3
     else:
+        if engine == "solid":
+            for trace in traces:
+                check_particles(trace, geometry)
         volts = np.stack([t.voltage_v for t in traces])
         solved = np.stack([spatial(t) for t in traces])
         if np.any(solved <= 0) or np.any(solved[:, :, :2] >= geometry.maximum_mol_m3[:, None]):
@@ -243,7 +263,7 @@ def predict(
     reasons = ()
     risk = None
     candidate = None
-    if spec.mode in ("corrected", "coupled"):
+    if spec.mode in ("corrected", "coupled", "solid"):
         reasons = tuple(f"outside_{axis}" for axis in spec.outside())
         if not reasons:
             if calibration is None or not members:
