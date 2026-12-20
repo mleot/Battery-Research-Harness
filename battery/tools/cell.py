@@ -19,6 +19,7 @@ from battery.ml.adaptive import (
 )
 from battery.ml.radii import RadiusResult, RadiusSpec, recover_radii
 from battery.ml.replay import VoltageSamples, VoltageScore, score_voltage
+from battery.simulation.calibration import CalibrationSpec, CellCurve, calibrate
 from battery.simulation.neural import Network
 from battery.tools.ensemble import load_ensemble
 from battery.tools.model_provenance import model_provenance
@@ -45,6 +46,7 @@ class ModelCard(ToolResult):
     current_convention: str = "charging_positive"
     limitations: str
     example: PredictionRequest
+    calibrated_example: PredictionRequest
     synthetic_examples: dict[str, dict[str, JsonValue]]
     calibration: dict[Learned, Calibration] = Field(default_factory=dict)
     weights_sha256: str | None = None
@@ -56,6 +58,13 @@ def synthetic_examples() -> dict[str, dict[str, JsonValue]]:
         name: json.loads(root.joinpath(path).read_text())
         for name, path in (("fit_particle_radii", "fit-radii.json"), ("replay_cell", "replay.json"))
     }
+
+
+def calibrated_example() -> PredictionRequest:
+    """Packaged LG M50 example with the frozen cell 02 curve."""
+    return PredictionRequest.model_validate_json(
+        files("battery.tools").joinpath("examples/calibrated.json").read_bytes()
+    )
 
 
 def describe_predictor() -> ModelCard:
@@ -83,8 +92,9 @@ def describe_predictor() -> ModelCard:
         calibration=calibration,
         weights_sha256=digest,
         envelope=ENVELOPE,
+        calibrated_example=calibrated_example(),
         synthetic_examples=synthetic_examples(),
-        limitations="Synthetic Chen2020 research only. Disagreement and error indicators apply to candidate voltage only. On measured Faraday discharge windows every learned mode exceeded its error indicator. Use replay_cell to check local errors.",
+        limitations="Research only. The measured SPMe calibration supports constant LG M50 discharges near 25 °C. Disagreement and error indicators apply to candidate voltage only. On measured Faraday discharge windows every learned mode exceeded its error indicator. Use replay_cell to check local errors.",
         example=EXAMPLE if "corrected" in modes else EXAMPLE.model_copy(update={"mode": "spme"}),
     )
 
@@ -114,7 +124,13 @@ def predict_cell(request: PredictionRequest, *, code_revision: str = "0.1.0") ->
             provenance=provenance,
             weights_sha256=digest,
             diagnostics=(
-                AnalysisWarning(code="physics_failed", severity="error", message=str(exc)),
+                AnalysisWarning(
+                    code="calibrated_prediction_failed"
+                    if request.cell_calibration
+                    else "physics_failed",
+                    severity="error",
+                    message=str(exc),
+                ),
             ),
         )
     diagnostics = tuple(
@@ -125,6 +141,23 @@ def predict_cell(request: PredictionRequest, *, code_revision: str = "0.1.0") ->
         )
         for reason in prediction.fallback_reasons
     )
+    applied = prediction.applied_calibration
+    if applied and applied.rate_extrapolated:
+        diagnostics += (
+            AnalysisWarning(
+                code="rate_extrapolation",
+                severity="warning",
+                message="Current outside fitted discharge rates. Effective resistance may change with rate.",
+            ),
+        )
+    if applied and applied.full_voltage_clamped:
+        diagnostics += (
+            AnalysisWarning(
+                code="rest_voltage_clamped",
+                severity="info",
+                message="Rested voltage slightly exceeded the fitted endpoint. Initial SOC was capped at full charge.",
+            ),
+        )
     return PredictionResult(
         status="partial" if diagnostics else "success",
         prediction=prediction,
@@ -234,3 +267,29 @@ def fit_particle_radii(request: RadiusRequest, *, code_revision: str = "0.1.0") 
         recovery=recovery,
         diagnostics=warnings,
     )
+
+
+class CalibrationRequest(CalibrationSpec, ToolRequest):
+    """Measured current (charging positive), terminal voltage and rest anchor for two full discharges."""
+
+
+class CalibrationResult(AnalysisToolResult):
+    curve: CellCurve | None = None
+
+
+def calibrate_cell(
+    request: CalibrationRequest, *, code_revision: str = "0.1.0"
+) -> CalibrationResult:
+    """Return a portable numeric calibration. Caller-supplied data stays local."""
+    provenance = model_provenance(request, "calibrate_cell", code_revision)
+    try:
+        curve = calibrate(request)
+    except (ValueError, RuntimeError, FloatingPointError) as exc:
+        return CalibrationResult(
+            status="not_applicable",
+            provenance=provenance,
+            diagnostics=(
+                AnalysisWarning(code="calibration_failed", severity="error", message=str(exc)),
+            ),
+        )
+    return CalibrationResult(status="success", curve=curve, provenance=provenance)

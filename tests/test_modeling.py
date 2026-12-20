@@ -256,6 +256,15 @@ class ModelingToolsTests(unittest.TestCase):
                 self.assertTrue({"describe_predictor", "predict_cell"} <= names)
                 card = await session.call_tool("describe_predictor", {})
                 self.assertFalse(card.is_error, card.content)
+                self.assertIn("calibrate_cell", names)
+                calibrated = await session.call_tool(
+                    "predict_cell", card.structured_content["calibrated_example"]
+                )
+                self.assertFalse(calibrated.is_error, calibrated.content)
+                self.assertEqual(
+                    calibrated.structured_content["prediction"]["applied_calibration"]["cell_id"],
+                    "LGM50_cell02",
+                )
                 example = card.structured_content["example"]
                 example["max_spread_mv"] = 0
                 result = await session.call_tool("predict_cell", example)

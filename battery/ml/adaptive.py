@@ -12,6 +12,11 @@ from battery.ml.field_constraints import RADIAL, FieldOptions, Geometry, constra
 from battery.ml.joint_design import SPATIAL, spatial
 from battery.ml.solver_checks import OUTPUTS, check_solver
 from battery.ml.state_design import FIELDS
+from battery.simulation.calibration import (
+    AppliedCalibration,
+    CalibrationOptions,
+    calibrated_program,
+)
 from battery.simulation.models import ModelSpec, SimulationSpec
 from battery.simulation.neural import SALT, Network, features
 from battery.simulation.parameters import COORDINATES
@@ -56,7 +61,27 @@ class PredictionSpec(DomainModel):
         max_length=512,
         description="Charging positive amperes at each knot, interpolated linearly.",
     )
-    initial_soc: float = Field(gt=0, lt=1, description="Initial state of charge as a fraction.")
+    initial_soc: float | None = Field(
+        default=None,
+        gt=0,
+        lt=1,
+        description="Initial SOC fraction. Supply this or a calibrated rested voltage.",
+    )
+    rested_voltage_v: float | None = Field(
+        default=None,
+        gt=0,
+        lt=6,
+        description="Pre-discharge voltage after at least an hour of rest. Requires cell calibration.",
+    )
+    rest_s: float | None = Field(
+        default=None,
+        ge=3600,
+        description="Duration of the preceding zero-current rest in seconds when using rested_voltage_v.",
+    )
+    cell_calibration: CalibrationOptions | None = Field(
+        default=None,
+        description="Optional constant-discharge calibration for nominal Chen2020 SPMe.",
+    )
     temperature_c: float = Field(
         default=25,
         ge=-20,
@@ -85,9 +110,23 @@ class PredictionSpec(DomainModel):
             protocol_id="prediction", revision=1, time_s=self.time_s, current_a=self.current_a
         )
 
+    def starting_soc(self) -> float:
+        if self.initial_soc is not None:
+            return self.initial_soc
+        if self.cell_calibration is None or self.rested_voltage_v is None:
+            raise ValueError("rested voltage requires a cell calibration")
+        return self.cell_calibration.curve.initial_soc(self.rested_voltage_v)
+
     @model_validator(mode="after")
     def _validate(self) -> Self:
         self.program()
+        if (self.initial_soc is None) == (self.rested_voltage_v is None):
+            raise ValueError("supply either initial_soc or rested_voltage_v")
+        if (self.rest_s is None) != (self.rested_voltage_v is None):
+            raise ValueError("provide rest_s together with rested_voltage_v")
+        self.starting_soc()
+        if self.cell_calibration and (self.mode != "spme" or any(self.log_ratios)):
+            raise ValueError("cell calibration requires nominal spme with zero log ratios")
         if (
             self.time_s[-1] > 86400
             or max(map(abs, self.current_a)) > 25
@@ -104,7 +143,7 @@ class PredictionSpec(DomainModel):
             axis
             for axis, invalid in (
                 ("time_grid", self.time_s != ENVELOPE.time_s),
-                ("soc", not soc_min <= self.initial_soc <= soc_max),
+                ("soc", not soc_min <= self.starting_soc() <= soc_max),
                 ("temperature", not temp_min <= self.temperature_c <= temp_max),
                 ("current", max(map(abs, self.current_a)) > ENVELOPE.peak_current_a),
                 ("reversal", min(self.current_a) < 0 < max(self.current_a)),
@@ -171,6 +210,7 @@ class Estimate:
     voltage_v: np.ndarray
     fields: np.ndarray
     spread_mv: float | None = None
+    applied_calibration: AppliedCalibration | None = None
 
 
 def check_particles(trace: Trajectory, geometry: Geometry) -> None:
@@ -201,10 +241,20 @@ def estimate(spec: PredictionSpec, engine: Engine, members: tuple[Network, ...] 
     fields = (*OUTPUTS, *FIELDS, SALT[1], *RADIAL) if engine == "corrected" else OUTPUTS
     if engine == "solid":
         fields = (*OUTPUTS, *RADIAL, *DEVIATIONS)
+    initial_soc = spec.starting_soc()
+    program = spec.program()
+    applied = None
+    shift = 0.0
+    if spec.cell_calibration:
+        if engine != "spme" or any(spec.log_ratios):
+            raise ValueError("unsupported calibrated model")
+        program, shift, applied = calibrated_program(
+            program, initial_soc, spec.temperature_c, spec.cell_calibration, spec.rested_voltage_v
+        )
     request = SimulationSpec(
         model=ModelSpec(family="DFN" if engine == "dfn" else "SPMe"),
-        experiment=spec.program(),
-        initial_soc=spec.initial_soc,
+        experiment=program,
+        initial_soc=initial_soc,
         requested_fields=fields,
     )
     traces = []
@@ -222,7 +272,10 @@ def estimate(spec: PredictionSpec, engine: Engine, members: tuple[Network, ...] 
         traces.append(trace)
     low = spatial(traces[0])
     if not learned:
-        return Estimate(traces[0].voltage_v, low)
+        voltage = traces[0].voltage_v + shift
+        if applied and np.any((voltage < 2.5) | (voltage > 4.2)):
+            raise ValueError("calibrated voltage outside Chen2020 cutoffs")
+        return Estimate(voltage, low, applied_calibration=applied)
     geometry = Geometry.chen()
     if engine == "corrected":
         trace = traces[0]
@@ -247,6 +300,7 @@ def estimate(spec: PredictionSpec, engine: Engine, members: tuple[Network, ...] 
 
 
 class Prediction(DomainModel):
+    applied_calibration: AppliedCalibration | None = None
     requested: Engine
     used: Engine
     fallback_reasons: tuple[str, ...] = ()
@@ -279,6 +333,7 @@ def predict(
     result = estimate(spec, used) if candidate is None or reasons else candidate
     return Prediction(
         requested=spec.mode,
+        applied_calibration=result.applied_calibration,
         used=used,
         fallback_reasons=reasons,
         uncertainty=risk,

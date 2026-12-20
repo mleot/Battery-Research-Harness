@@ -209,6 +209,8 @@ def register_modeling(
     code_revision: str,
 ) -> None:
     from battery.tools.cell import (
+        CalibrationRequest,
+        CalibrationResult,
         ModelCard,
         PredictionRequest,
         PredictionResult,
@@ -216,6 +218,7 @@ def register_modeling(
         RadiusRequest,
         ReplayRequest,
         ReplayResult,
+        calibrate_cell,
         describe_predictor,
         fit_particle_radii,
         predict_cell,
@@ -236,6 +239,13 @@ def register_modeling(
             PredictionRequest,
             PredictionResult,
             lambda r: predict_cell(r, code_revision=code_revision),
+        ),
+        (
+            "calibrate_cell",
+            "Fit a Chen2020 SPMe calibration from two full LG M50 discharges near C/10 and C/2. Return the curve for predict_cell and replay_cell.",
+            CalibrationRequest,
+            CalibrationResult,
+            lambda r: calibrate_cell(r, code_revision=code_revision),
         ),
         (
             "replay_cell",

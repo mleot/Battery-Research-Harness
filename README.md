@@ -269,3 +269,8 @@ Physics remains the default. The evidence is synthetic.
 adds `mode="solid"`, `replay_cell` and `fit_particle_radii`. On the Faraday
 record, SPMe had lower voltage error than the learned modes. Use measured
 replay to check local accuracy before relying on synthetic uncertainty.
+
+[Measured LG M50 calibration](docs/measured-calibration.md) fits a capacity,
+quasi-OCV and effective resistance curve from two full discharges, estimates
+initial SOC from rested voltage, and tests transfer on two other cells.
+Try `python -m battery.tools.predict --calibrated-example | python -m battery.tools.predict --request -`.
