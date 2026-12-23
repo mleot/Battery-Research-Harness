@@ -228,6 +228,10 @@ Choose an unused directory for generation. Use `.[simulation]` for physics witho
 The first synthetic transfer comparison missed its 10% recovery target in both directions.
 Use direct SPMe for the reference fit. The saved networks are research artifacts.
 
+The [anode diffusion study](docs/particle-study.md) compares data-only, physics-only
+and hybrid DeepONets with 1, 10 and 100 PyBaMM profiles. Try the offline particle
+predictor with `python -m battery.tools.predict --particle-example | python -m battery.tools.predict --particle -`.
+
 The [Colab experiments](docs/physics-learning.md) compare current-conditioned SPMe
 surrogates on synthetic SPMe and DFN observations and recurrent capacity forecasts
 on six measured cells with cycle-resolved impedance. The [notebook](examples/Battery_Physics_ML.ipynb)

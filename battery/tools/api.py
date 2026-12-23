@@ -23,12 +23,35 @@ from battery.tools.cell import (
     replay_cell,
     synthetic_examples,
 )
+from battery.tools.particle import EXAMPLE as PARTICLE_EXAMPLE
+from battery.tools.particle import ParticleRequest, ParticleResult, predict_particle
 
 app = FastAPI(
     title="Battery Research • Cell prediction",
     version="1.0",
     description="Simulate one charging-positive Chen2020 profile. Start with the model card for a runnable example. Check partial results for fallback or accuracy warnings. An inapplicable run has no prediction.",
 )
+
+
+@app.post(
+    "/v1/particles",
+    tags=["Anode diffusion"],
+    summary="Predict a 600 s SPM anode concentration profile",
+)
+def create_particle(
+    request: Annotated[
+        ParticleRequest,
+        Body(
+            openapi_examples={
+                "pulse": {
+                    "summary": "Guarded hybrid discharge and rest",
+                    "value": PARTICLE_EXAMPLE.model_dump(mode="json", exclude_unset=True),
+                }
+            }
+        ),
+    ],
+) -> ParticleResult:
+    return predict_particle(request)
 
 
 @app.get("/v1/predictor", tags=["Cell prediction"], summary="Explore models and calibration")

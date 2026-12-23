@@ -21,8 +21,14 @@ def run(root: Path, remote: bool) -> None:
     if not remote:
         fit(root, expected, "cpu")
         return
+    run_colab(root, expected, "condition", output)
+
+
+def run_colab(
+    root: Path, expected: str, study: str, output: Path, *, time_control: bool = False
+) -> None:
     _check_balance()
-    session = "conditions-" + uuid4().hex[:12]
+    session = study + "-" + uuid4().hex[:12]
     (root / "session.txt").write_text(session + "\n")
 
     def call(cmd: str, *args: str) -> None:
@@ -37,17 +43,18 @@ def run(root: Path, remote: bool) -> None:
         call("new", "--gpu", "T4")
         for path in (
             root / "train.npz",
-            Path(__file__).resolve().parents[1] / "battery/ml/condition_training.py",
+            Path(__file__).resolve().parents[1] / f"battery/ml/{study}_training.py",
         ):
             call("upload", str(path), path.name)
         call(
             "exec",
             "--timeout",
-            "240",
+            "720" if study == "particle" else "240",
             "--env",
             f"TRAIN_DIGEST={expected}",
+            *(["--env", "TIME_CONTROL=1"] if time_control else []),
             "-f",
-            str(Path(__file__).with_name("condition_fit.py")),
+            str(Path(__file__).with_name(f"{study}_fit.py")),
         )
         call("download", output.name, str(output))
     finally:
