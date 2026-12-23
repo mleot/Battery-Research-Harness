@@ -1,0 +1,538 @@
+{
+  "weights": "aacfaf013f7e590d90d208289cb402e463bba1e1bf3e0d14bf80837bddc750d9",
+  "source": {
+    "02": "650e7f9ac5217b4db158047e50b6b464100b13f4859002421114edebca629b35",
+    "03": "fcc13423786d6044f3ec41b1b278fb1d42ff55018666be743243f7c34b1b98cb",
+    "04": "e1cbb60e79911824d5559f12db8e8ecdd4781d077a45f5b1ecbcf103aa271d9e",
+    "fzj": "ca25e0eb233c0af6447dc3c794419b80a258a333d08eddd384a4d95f0b15f8dd"
+  },
+  "dt_s": 5,
+  "lg": [
+    {
+      "cell": "03",
+      "step": 7,
+      "nominal": {
+        "initial_soc": 0.999999,
+        "temperature_c": 26.7297,
+        "count": 840,
+        "spme": {
+          "count": 840,
+          "rmse_mv": 57.09038332135123,
+          "bias_mv": 55.477647185997455,
+          "max_absolute_mv": 75.271243397113
+        },
+        "linear": {
+          "count": 840,
+          "rmse_mv": 57.11150559896251,
+          "bias_mv": 55.49935109378736,
+          "max_absolute_mv": 75.29310445238791
+        },
+        "spme_physics": {
+          "count": 840,
+          "rmse_mv": 57.08712887101135,
+          "bias_mv": 55.47430153481897,
+          "max_absolute_mv": 75.26788137515305
+        },
+        "spme_data": {
+          "count": 840,
+          "rmse_mv": 57.09034055503262,
+          "bias_mv": 55.47760313128489,
+          "max_absolute_mv": 75.27119972475882
+        },
+        "spme_hybrid": {
+          "count": 840,
+          "rmse_mv": 57.08933880771443,
+          "bias_mv": 55.4765733740538,
+          "max_absolute_mv": 75.27016456474512
+        }
+      },
+      "calibrated": {
+        "initial_soc": 0.9998450630947389,
+        "temperature_c": 26.7297,
+        "count": 840,
+        "spme": {
+          "count": 840,
+          "rmse_mv": 0.42185830094972177,
+          "bias_mv": -0.29781899180255067,
+          "max_absolute_mv": 1.5604910452657883
+        },
+        "linear": {
+          "count": 840,
+          "rmse_mv": 0.4068347107599083,
+          "bias_mv": -0.2760960730016579,
+          "max_absolute_mv": 1.5389030629204825
+        },
+        "spme_physics": {
+          "count": 840,
+          "rmse_mv": 0.4242270187168041,
+          "bias_mv": -0.3011676907430232,
+          "max_absolute_mv": 1.5638251337950493
+        },
+        "spme_data": {
+          "count": 840,
+          "rmse_mv": 0.42188946538699285,
+          "bias_mv": -0.29786305168862304,
+          "max_absolute_mv": 1.5605363996384902
+        },
+        "spme_hybrid": {
+          "count": 840,
+          "rmse_mv": 0.42261723905102977,
+          "bias_mv": -0.29889390739286886,
+          "max_absolute_mv": 1.5615621128790558
+        }
+      }
+    },
+    {
+      "cell": "03",
+      "step": 12,
+      "nominal": {
+        "initial_soc": 0.999999,
+        "temperature_c": 26.7629,
+        "count": 168,
+        "spme": {
+          "count": 168,
+          "rmse_mv": 58.81559096864449,
+          "bias_mv": 56.28611273625791,
+          "max_absolute_mv": 79.85483363049096
+        },
+        "linear": {
+          "count": 168,
+          "rmse_mv": 59.21682831116785,
+          "bias_mv": 56.704159880087346,
+          "max_absolute_mv": 80.27551679304823
+        },
+        "spme_physics": {
+          "count": 168,
+          "rmse_mv": 58.85984542572199,
+          "bias_mv": 56.33227818963384,
+          "max_absolute_mv": 79.9012265581478
+        },
+        "spme_data": {
+          "count": 168,
+          "rmse_mv": 58.83116637982116,
+          "bias_mv": 56.30237032785773,
+          "max_absolute_mv": 79.87115070982532
+        },
+        "spme_hybrid": {
+          "count": 168,
+          "rmse_mv": 58.84917632908143,
+          "bias_mv": 56.321151379385356,
+          "max_absolute_mv": 79.89003644467462
+        }
+      },
+      "calibrated": {
+        "initial_soc": 0.999999,
+        "temperature_c": 26.7629,
+        "count": 168,
+        "spme": {
+          "count": 168,
+          "rmse_mv": 3.183320216897497,
+          "bias_mv": -3.152817953313741,
+          "max_absolute_mv": 4.39289377326979
+        },
+        "linear": {
+          "count": 168,
+          "rmse_mv": 2.769903119073136,
+          "bias_mv": -2.7343935596679323,
+          "max_absolute_mv": 3.982668163654779
+        },
+        "spme_physics": {
+          "count": 168,
+          "rmse_mv": 3.1373857994901853,
+          "bias_mv": -3.1064099135449044,
+          "max_absolute_mv": 4.346993043301772
+        },
+        "spme_data": {
+          "count": 168,
+          "rmse_mv": 3.167162222420309,
+          "bias_mv": -3.1364982663807375,
+          "max_absolute_mv": 4.376682423147038
+        },
+        "spme_hybrid": {
+          "count": 168,
+          "rmse_mv": 3.148478672305122,
+          "bias_mv": -3.1176194377312165,
+          "max_absolute_mv": 4.358064888875912
+        }
+      }
+    },
+    {
+      "cell": "04",
+      "step": 7,
+      "nominal": {
+        "initial_soc": 0.999999,
+        "temperature_c": 26.7131,
+        "count": 841,
+        "spme": {
+          "count": 841,
+          "rmse_mv": 57.69822736519947,
+          "bias_mv": 56.05118818827755,
+          "max_absolute_mv": 75.89884776900435
+        },
+        "linear": {
+          "count": 841,
+          "rmse_mv": 57.71933901775204,
+          "bias_mv": 56.07288753000272,
+          "max_absolute_mv": 75.92071392608979
+        },
+        "spme_physics": {
+          "count": 841,
+          "rmse_mv": 57.69497448100672,
+          "bias_mv": 56.047843154833934,
+          "max_absolute_mv": 75.89548379519906
+        },
+        "spme_data": {
+          "count": 841,
+          "rmse_mv": 57.698184632268216,
+          "bias_mv": 56.051144150863834,
+          "max_absolute_mv": 75.89880409366589
+        },
+        "spme_hybrid": {
+          "count": 841,
+          "rmse_mv": 57.69718337342292,
+          "bias_mv": 56.0501145919591,
+          "max_absolute_mv": 75.89776822551286
+        }
+      },
+      "calibrated": {
+        "initial_soc": 0.999999,
+        "temperature_c": 26.7131,
+        "count": 841,
+        "spme": {
+          "count": 841,
+          "rmse_mv": 0.548678202512773,
+          "bias_mv": 0.46774086053785535,
+          "max_absolute_mv": 1.2394741408692234
+        },
+        "linear": {
+          "count": 841,
+          "rmse_mv": 0.5673419239139126,
+          "bias_mv": 0.48945915530886575,
+          "max_absolute_mv": 1.2609973543078468
+        },
+        "spme_physics": {
+          "count": 841,
+          "rmse_mv": 0.5458228145853589,
+          "bias_mv": 0.4643927837350035,
+          "max_absolute_mv": 1.236147086093986
+        },
+        "spme_data": {
+          "count": 841,
+          "rmse_mv": 0.5486407053910343,
+          "bias_mv": 0.4676968159408462,
+          "max_absolute_mv": 1.2394284514773979
+        },
+        "spme_hybrid": {
+          "count": 841,
+          "rmse_mv": 0.5477610763878697,
+          "bias_mv": 0.46666616065052324,
+          "max_absolute_mv": 1.238405203663806
+        }
+      }
+    },
+    {
+      "cell": "04",
+      "step": 12,
+      "nominal": {
+        "initial_soc": 0.999999,
+        "temperature_c": 26.7795,
+        "count": 168,
+        "spme": {
+          "count": 168,
+          "rmse_mv": 58.40876177232527,
+          "bias_mv": 55.94403990347092,
+          "max_absolute_mv": 79.06857005279555
+        },
+        "linear": {
+          "count": 168,
+          "rmse_mv": 58.81040857774751,
+          "bias_mv": 56.36217566339593,
+          "max_absolute_mv": 79.48911647972335
+        },
+        "spme_physics": {
+          "count": 168,
+          "rmse_mv": 58.45306000083401,
+          "bias_mv": 55.99021366537839,
+          "max_absolute_mv": 79.11493063253428
+        },
+        "spme_data": {
+          "count": 168,
+          "rmse_mv": 58.424350571302384,
+          "bias_mv": 55.96029822002184,
+          "max_absolute_mv": 79.08487188755542
+        },
+        "spme_hybrid": {
+          "count": 168,
+          "rmse_mv": 58.4423794660211,
+          "bias_mv": 55.97908387093596,
+          "max_absolute_mv": 79.10374725116709
+        }
+      },
+      "calibrated": {
+        "initial_soc": 0.999999,
+        "temperature_c": 26.7795,
+        "count": 168,
+        "spme": {
+          "count": 168,
+          "rmse_mv": 3.5232691293516685,
+          "bias_mv": -3.5102196505578216,
+          "max_absolute_mv": 4.516341371395338
+        },
+        "linear": {
+          "count": 168,
+          "rmse_mv": 3.106579373760944,
+          "bias_mv": -3.091706297608981,
+          "max_absolute_mv": 4.102916420701597
+        },
+        "spme_physics": {
+          "count": 168,
+          "rmse_mv": 3.477028818385256,
+          "bias_mv": -3.4638029626396936,
+          "max_absolute_mv": 4.470097075181645
+        },
+        "spme_data": {
+          "count": 168,
+          "rmse_mv": 3.50700910262504,
+          "bias_mv": -3.493898928842818,
+          "max_absolute_mv": 4.5000065680360635
+        },
+        "spme_hybrid": {
+          "count": 168,
+          "rmse_mv": 3.488198054670546,
+          "bias_mv": -3.4750154854419586,
+          "max_absolute_mv": 4.481247483316242
+        }
+      }
+    }
+  ],
+  "fzj": [
+    {
+      "start": 23193,
+      "initial_soc": 0.7710805615925963,
+      "temperature_c": 25,
+      "count": 1202,
+      "spme": {
+        "count": 1202,
+        "rmse_mv": 16.44481751288676,
+        "bias_mv": 3.3239047974193054,
+        "max_absolute_mv": 44.15834810152708
+      },
+      "linear": {
+        "count": 1202,
+        "rmse_mv": 16.37088348093112,
+        "bias_mv": 3.5583871756641208,
+        "max_absolute_mv": 44.67943197666591
+      },
+      "spme_physics": {
+        "count": 1202,
+        "rmse_mv": 16.43959312649878,
+        "bias_mv": 3.341931073588266,
+        "max_absolute_mv": 44.201885751346204
+      },
+      "spme_data": {
+        "count": 1202,
+        "rmse_mv": 16.444274161212345,
+        "bias_mv": 3.3308996455356117,
+        "max_absolute_mv": 44.184852233114746
+      },
+      "spme_hybrid": {
+        "count": 1202,
+        "rmse_mv": 16.440409849752278,
+        "bias_mv": 3.338335653950237,
+        "max_absolute_mv": 44.197273278025584
+      }
+    },
+    {
+      "start": 26389,
+      "initial_soc": 0.6384071926158402,
+      "temperature_c": 25,
+      "count": 1202,
+      "spme": {
+        "count": 1202,
+        "rmse_mv": 52.62658011992502,
+        "bias_mv": -50.1938502456459,
+        "max_absolute_mv": 75.28772126491079
+      },
+      "linear": {
+        "count": 1202,
+        "rmse_mv": 52.349732637611424,
+        "bias_mv": -49.95736848598009,
+        "max_absolute_mv": 74.87309937752195
+      },
+      "spme_physics": {
+        "count": 1202,
+        "rmse_mv": 52.60332826410557,
+        "bias_mv": -50.175746755337876,
+        "max_absolute_mv": 75.2418586722925
+      },
+      "spme_data": {
+        "count": 1202,
+        "rmse_mv": 52.617962931209505,
+        "bias_mv": -50.186847201143,
+        "max_absolute_mv": 75.27154494588828
+      },
+      "spme_hybrid": {
+        "count": 1202,
+        "rmse_mv": 52.6083035320983,
+        "bias_mv": -50.17935942459033,
+        "max_absolute_mv": 75.25290354702507
+      }
+    },
+    {
+      "start": 29585,
+      "initial_soc": 0.527057048917831,
+      "temperature_c": 25,
+      "count": 1202,
+      "spme": {
+        "count": 1202,
+        "rmse_mv": 62.386828796990926,
+        "bias_mv": -60.2595965991897,
+        "max_absolute_mv": 78.65666673094208
+      },
+      "linear": {
+        "count": 1202,
+        "rmse_mv": 62.12233080508921,
+        "bias_mv": -60.02318610013919,
+        "max_absolute_mv": 78.24388219317501
+      },
+      "spme_physics": {
+        "count": 1202,
+        "rmse_mv": 62.36595589200153,
+        "bias_mv": -60.24149517405611,
+        "max_absolute_mv": 78.61187057304298
+      },
+      "spme_data": {
+        "count": 1202,
+        "rmse_mv": 62.37935756690215,
+        "bias_mv": -60.25259289307417,
+        "max_absolute_mv": 78.64138505371531
+      },
+      "spme_hybrid": {
+        "count": 1202,
+        "rmse_mv": 62.37023373850984,
+        "bias_mv": -60.24510566695268,
+        "max_absolute_mv": 78.62281826859618
+      }
+    },
+    {
+      "start": 32781,
+      "initial_soc": 0.4340738306697837,
+      "temperature_c": 25,
+      "count": 1202,
+      "spme": {
+        "count": 1202,
+        "rmse_mv": 32.6533017166128,
+        "bias_mv": -23.879470518453182,
+        "max_absolute_mv": 59.886134764062234
+      },
+      "linear": {
+        "count": 1202,
+        "rmse_mv": 32.417544155143645,
+        "bias_mv": -23.64432235931592,
+        "max_absolute_mv": 59.887195823048245
+      },
+      "spme_physics": {
+        "count": 1202,
+        "rmse_mv": 32.63711747292271,
+        "bias_mv": -23.86141273382621,
+        "max_absolute_mv": 59.88762008668802
+      },
+      "spme_data": {
+        "count": 1202,
+        "rmse_mv": 32.648291028486156,
+        "bias_mv": -23.87246629544248,
+        "max_absolute_mv": 59.887868961438606
+      },
+      "spme_hybrid": {
+        "count": 1202,
+        "rmse_mv": 32.63993455620462,
+        "bias_mv": -23.8650097081817,
+        "max_absolute_mv": 59.88775017164372
+      }
+    },
+    {
+      "start": 35977,
+      "initial_soc": 0.30423898817462597,
+      "temperature_c": 25,
+      "count": 1202,
+      "spme": {
+        "count": 1202,
+        "rmse_mv": 48.47342899257219,
+        "bias_mv": -46.02909133686696,
+        "max_absolute_mv": 62.40016138318971
+      },
+      "linear": {
+        "count": 1202,
+        "rmse_mv": 48.213010471534766,
+        "bias_mv": -45.79800245378698,
+        "max_absolute_mv": 61.99791500653484
+      },
+      "spme_physics": {
+        "count": 1202,
+        "rmse_mv": 48.452119183576876,
+        "bias_mv": -46.011168872068964,
+        "max_absolute_mv": 62.354855302091835
+      },
+      "spme_data": {
+        "count": 1202,
+        "rmse_mv": 48.46576022678253,
+        "bias_mv": -46.0220820251075,
+        "max_absolute_mv": 62.38403234625211
+      },
+      "spme_hybrid": {
+        "count": 1202,
+        "rmse_mv": 48.45648050681418,
+        "bias_mv": -46.0147248028708,
+        "max_absolute_mv": 62.36572376906446
+      }
+    },
+    {
+      "start": 39173,
+      "initial_soc": 0.19128674401417894,
+      "temperature_c": 25,
+      "count": 1202,
+      "spme": {
+        "count": 1202,
+        "rmse_mv": 99.96393843559149,
+        "bias_mv": -96.42578922548736,
+        "max_absolute_mv": 161.2747592514072
+      },
+      "linear": {
+        "count": 1202,
+        "rmse_mv": 99.74496169378008,
+        "bias_mv": -96.2015781767045,
+        "max_absolute_mv": 160.89126191514856
+      },
+      "spme_physics": {
+        "count": 1202,
+        "rmse_mv": 99.94454009411857,
+        "bias_mv": -96.4080946153403,
+        "max_absolute_mv": 161.23030031475284
+      },
+      "spme_data": {
+        "count": 1202,
+        "rmse_mv": 99.95602560947553,
+        "bias_mv": -96.41877095505693,
+        "max_absolute_mv": 161.2586968969838
+      },
+      "spme_hybrid": {
+        "count": 1202,
+        "rmse_mv": 99.9486509042538,
+        "bias_mv": -96.41158177806763,
+        "max_absolute_mv": 161.24089951534648
+      }
+    }
+  ],
+  "fzj_median_mv": {
+    "spme": 50.55000455624861,
+    "linear": 50.2813715545731,
+    "spme_physics": 50.52772372384122,
+    "spme_data": 50.54186157899602,
+    "spme_hybrid": 50.53239201945624
+  },
+  "passed": {
+    "spme_physics": false,
+    "spme_data": false,
+    "spme_hybrid": false
+  }
+}

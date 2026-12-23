@@ -1,6 +1,9 @@
 """Voltage-only transfer on a discharge and relaxation window at nominal Chen2020."""
 
+from __future__ import annotations
+
 from time import perf_counter
+from typing import TYPE_CHECKING
 
 import numpy as np
 import pybamm
@@ -8,11 +11,12 @@ import pybamm
 from battery.domain.base import DomainModel
 from battery.domain.protocol import ProtocolProgram
 from battery.ml.field_constraints import FieldOptions
-from battery.ml.hybrid import run_hybrid
-from battery.ml.joint_network import JointResidual
 from battery.simulation.models import ModelSpec, SimulationSpec
 from battery.simulation.parameters import COORDINATES
 from battery.simulation.solver import Simulator
+
+if TYPE_CHECKING:
+    from battery.ml.joint_network import JointResidual
 
 
 class MeasuredScore(DomainModel):
@@ -74,6 +78,8 @@ def evaluate_window(
         raise ValueError("require aligned finite voltage")
     spec = measured_recipe(time_s, current_a, voltage_v[0], release)
     q = np.zeros(4)
+    from battery.ml.hybrid import run_hybrid
+
     result = run_hybrid(spec, q, ensemble, options)
     begin = perf_counter()
     # Start below the sub-second measured current ramp without relaxing tolerances.

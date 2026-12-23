@@ -25,7 +25,11 @@ class RadiusSpec(DomainModel):
         p = self.profile
         if p.cell_calibration:
             raise ValueError("radius fitting requires an uncalibrated profile")
-        if p.mode == "corrected" or p.include_fields or any(p.log_ratios[2:]):
+        if (
+            p.mode not in ("spme", "dfn", "coupled", "solid")
+            or p.include_fields
+            or any(p.log_ratios[2:])
+        ):
             raise ValueError(
                 "select spme, dfn, coupled or solid, omit fields and leave radius ratios zero"
             )

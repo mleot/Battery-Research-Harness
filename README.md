@@ -228,6 +228,10 @@ Choose an unused directory for generation. Use `.[simulation]` for physics witho
 The first synthetic transfer comparison missed its 10% recovery target in both directions.
 Use direct SPMe for the reference fit. The saved networks are research artifacts.
 
+The [nonlinear SPMe study](docs/nonlinear-spme.md) tests whether data or salt-balance
+supervision improves internal concentrations and terminal voltage. It includes LG M50
+and FZJ voltage replays. Try `python -m battery.tools.predict --transport-example | python -m battery.tools.predict --request -`.
+
 The [anode diffusion study](docs/particle-study.md) compares data-only, physics-only
 and hybrid DeepONets with 1, 10 and 100 PyBaMM profiles. Try the offline particle
 predictor with `python -m battery.tools.predict --particle-example | python -m battery.tools.predict --particle -`.

@@ -6,6 +6,7 @@ from fastapi import Body, FastAPI
 
 from battery.tools.cell import (
     EXAMPLE,
+    TRANSPORT_EXAMPLE,
     CalibrationRequest,
     CalibrationResult,
     ModelCard,
@@ -72,6 +73,10 @@ def create_prediction(
                 "calibrated": {
                     "summary": "LG M50 discharge with measured cell 02 calibration",
                     "value": calibrated_example().model_dump(mode="json", exclude_unset=True),
+                },
+                "spme_hybrid": {
+                    "summary": "Nonlinear SPMe electrolyte and terminal voltage",
+                    "value": TRANSPORT_EXAMPLE.model_dump(mode="json", exclude_unset=True),
                 },
                 "corrected": {
                     "summary": "Guarded voltage and field correction",

@@ -1,7 +1,7 @@
 """Trajectory-level selection between physics, residual and coupled ensembles."""
 
 from dataclasses import dataclass
-from typing import Literal, Self
+from typing import Literal, Self, get_args
 
 import numpy as np
 from pydantic import Field, model_validator
@@ -11,6 +11,7 @@ from battery.domain.protocol import ProtocolProgram
 from battery.ml.field_constraints import RADIAL, FieldOptions, Geometry, constrain
 from battery.ml.joint_design import SPATIAL, spatial
 from battery.ml.solver_checks import OUTPUTS, check_solver
+from battery.ml.spme_dynamics import DT, SaltNetwork, rollout
 from battery.ml.state_design import FIELDS
 from battery.simulation.calibration import (
     AppliedCalibration,
@@ -22,10 +23,14 @@ from battery.simulation.neural import SALT, Network, features
 from battery.simulation.parameters import COORDINATES
 from battery.simulation.solid import DEVIATIONS
 from battery.simulation.solver import Simulator, Trajectory
+from battery.simulation.spme_operator import cell
 
 Learned = Literal["corrected", "coupled", "solid"]
 Physics = Literal["spme", "dfn"]
-Engine = Learned | Physics
+Transport = Literal["spme_physics", "spme_data", "spme_hybrid"]
+TRANSPORT = get_args(Transport)
+Engine = Learned | Physics | Transport
+Members = tuple[Network, ...] | tuple[SaltNetwork, ...]
 GRID = tuple(range(0, 1201, 15))
 
 
@@ -39,6 +44,17 @@ class Envelope(DomainModel):
     direction: Literal["charge_or_discharge"] = "charge_or_discharge"
 
 
+class TransportEnvelope(DomainModel):
+    horizon_s: int = 600
+    knot_multiple_s: int = DT
+    initial_soc: tuple[float, float] = (0.4, 0.7)
+    temperature_c: tuple[float, float] = (15.0, 35.0)
+    peak_current_a: float = 4.5
+    nominal_parameters_only: bool = True
+    allows_reversal: bool = True
+
+
+TRANSPORT_ENVELOPE = TransportEnvelope()
 ENVELOPE = Envelope()
 
 
@@ -136,6 +152,31 @@ class PredictionSpec(DomainModel):
         return self
 
     def outside(self) -> tuple[str, ...]:
+        if self.mode in TRANSPORT:
+            domain = TRANSPORT_ENVELOPE
+            return tuple(
+                name
+                for name, invalid in (
+                    (
+                        "time_grid",
+                        self.time_s[-1] > domain.horizon_s
+                        or any(t % domain.knot_multiple_s for t in self.time_s),
+                    ),
+                    (
+                        "soc",
+                        not domain.initial_soc[0] <= self.starting_soc() <= domain.initial_soc[1],
+                    ),
+                    (
+                        "temperature",
+                        not domain.temperature_c[0]
+                        <= self.temperature_c
+                        <= domain.temperature_c[1],
+                    ),
+                    ("current", max(map(abs, self.current_a)) > domain.peak_current_a),
+                    ("log_ratios", any(self.log_ratios)),
+                )
+                if invalid
+            )
         soc_min, soc_max = ENVELOPE.initial_soc
         temp_min, temp_max = ENVELOPE.temperature_c
         rms_min, rms_max = ENVELOPE.rms_current_a
@@ -226,8 +267,34 @@ def check_particles(trace: Trajectory, geometry: Geometry) -> None:
             raise ValueError("solid inventory or shell concentration check failed")
 
 
-def estimate(spec: PredictionSpec, engine: Engine, members: tuple[Network, ...] = ()) -> Estimate:
+def _transport(spec: PredictionSpec, members: Members) -> Estimate:
+    if spec.outside() or len(members) != 3 or not all(isinstance(m, SaltNetwork) for m in members):
+        raise ValueError("expected a supported SPMe profile and three transport networks")
+    dense = np.arange(0, spec.time_s[-1] + DT, DT)
+    current = np.interp(dense, spec.time_s, spec.current_a)
+    model = cell(spec.starting_soc(), spec.temperature_c)
+    solid, salt, volts = rollout(model, current, members)
+    if np.any((volts < 2.5) | (volts > 4.2)):
+        raise ValueError("voltage beyond Chen2020 cutoffs")
+    # The pinned particle Galerkin mesh includes the surface as its final node.
+    surface = solid[:, [5, 11]] * Geometry.chen().maximum_mol_m3
+    fields = np.concatenate(
+        (
+            np.repeat(surface[:, :, None], 20, axis=2),
+            1000 * salt.mean(0).reshape(len(dense), 3, 20),
+        ),
+        axis=1,
+    )
+    take = np.asarray(spec.time_s, dtype=int) // DT
+    return Estimate(volts.mean(0)[take], fields[take], float(1000 * np.sqrt(np.mean(volts.var(0)))))
+
+
+def estimate(spec: PredictionSpec, engine: Engine, members: Members = ()) -> Estimate:
     """Compute a candidate without reference labels. Call predict for guarded serving."""
+    if engine in TRANSPORT:
+        if engine != spec.mode:
+            raise ValueError("expected matching transport mode")
+        return _transport(spec, members)
     if engine not in ("corrected", "coupled", "solid", "spme", "dfn"):
         raise ValueError("unknown prediction engine")
     learned = engine in ("corrected", "coupled", "solid")
@@ -311,13 +378,13 @@ class Prediction(DomainModel):
 
 
 def predict(
-    spec: PredictionSpec, members: tuple[Network, ...] = (), calibration: Calibration | None = None
+    spec: PredictionSpec, members: Members = (), calibration: Calibration | None = None
 ) -> Prediction:
     """Use one engine for all outputs. A failed physics solve propagates to the caller."""
     reasons = ()
     risk = None
     candidate = None
-    if spec.mode in ("corrected", "coupled", "solid"):
+    if spec.mode in ("corrected", "coupled", "solid", *TRANSPORT):
         reasons = tuple(f"outside_{axis}" for axis in spec.outside())
         if not reasons:
             if calibration is None or not members:

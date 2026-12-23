@@ -9,19 +9,23 @@ from pydantic import Field, JsonValue, model_validator
 from battery.domain.diagnostics import AnalysisWarning
 from battery.ml.adaptive import (
     ENVELOPE,
+    TRANSPORT,
+    TRANSPORT_ENVELOPE,
     Calibration,
     Engine,
     Envelope,
     Learned,
+    Members,
     Prediction,
     PredictionSpec,
+    Transport,
+    TransportEnvelope,
     predict,
 )
 from battery.ml.radii import RadiusResult, RadiusSpec, recover_radii
 from battery.ml.replay import VoltageSamples, VoltageScore, score_voltage
 from battery.simulation.calibration import CalibrationSpec, CellCurve, calibrate
-from battery.simulation.neural import Network
-from battery.tools.ensemble import load_ensemble
+from battery.tools.ensemble import load_ensemble, load_transport
 from battery.tools.model_provenance import model_provenance
 from battery.tools.schemas import AnalysisToolResult, ToolRequest, ToolResult
 
@@ -32,6 +36,14 @@ class PredictionRequest(PredictionSpec, ToolRequest):
 
 EXAMPLE = PredictionRequest(
     mode="corrected", initial_soc=0.4, current_a=(0.0,) + (-1.0,) * 60 + (0.0,) * 20
+)
+
+
+TRANSPORT_EXAMPLE = PredictionRequest(
+    mode="spme_hybrid",
+    initial_soc=0.55,
+    time_s=(0, 5, 200, 205, 350, 355, 600),
+    current_a=(0, -1.5, -1.5, 1.0, 1.0, 0.0, 0.0),
 )
 
 
@@ -48,7 +60,10 @@ class ModelCard(ToolResult):
     example: PredictionRequest
     calibrated_example: PredictionRequest
     synthetic_examples: dict[str, dict[str, JsonValue]]
-    calibration: dict[Learned, Calibration] = Field(default_factory=dict)
+    transport_envelope: TransportEnvelope = TRANSPORT_ENVELOPE
+    transport_example: PredictionRequest
+    transport_weights_sha256: str | None = None
+    calibration: dict[Learned | Transport, Calibration] = Field(default_factory=dict)
     weights_sha256: str | None = None
 
 
@@ -87,22 +102,47 @@ def describe_predictor() -> ModelCard:
         digest = manifest.weights_sha256
         modes[mode] = description
         calibration[mode] = manifest.calibration[mode]
+    transport_digest = None
+    for mode, description in (
+        ("spme_physics", "Nonlinear electrolyte operator trained on the salt balance"),
+        ("spme_data", "Electrolyte and voltage supervision on 64 SPMe profiles"),
+        ("spme_hybrid", "Combined nonlinear salt balance and supervised SPMe operator"),
+    ):
+        try:
+            _, gate, transport_digest = load_transport(mode)
+        except (OSError, ValueError, KeyError):
+            continue
+        modes[mode] = description
+        calibration[mode] = gate
     return ModelCard(
+        transport_weights_sha256=transport_digest,
+        transport_example=TRANSPORT_EXAMPLE,
         modes=modes,
         calibration=calibration,
         weights_sha256=digest,
         envelope=ENVELOPE,
         calibrated_example=calibrated_example(),
         synthetic_examples=synthetic_examples(),
-        limitations="Research only. The measured SPMe calibration supports constant LG M50 discharges near 25 °C. Disagreement and error indicators apply to candidate voltage only. On measured Faraday discharge windows every learned mode exceeded its error indicator. Use replay_cell to check local errors.",
+        limitations=(
+            "Research only. Use transport_envelope for spme_* operators and envelope for "
+            "corrected, coupled and solid. The measured calibration supports constant LG M50 "
+            "discharges near 25 °C in direct spme mode. Voltage error indicators describe "
+            "synthetic comparisons only. On measured Faraday windows corrected, coupled "
+            "and solid exceeded their indicators. Use replay_cell to check local errors."
+        ),
         example=EXAMPLE if "corrected" in modes else EXAMPLE.model_copy(update={"mode": "spme"}),
     )
 
 
 def _ensemble(
     request: PredictionSpec,
-) -> tuple[tuple[Network, ...], Calibration | None, str | None]:
+) -> tuple[Members, Calibration | None, str | None]:
     """Only fetch weights inside the learned domain. Missing data triggers physics."""
+    if request.mode in TRANSPORT and not request.outside():
+        try:
+            return load_transport(request.mode)
+        except (OSError, ValueError, KeyError):
+            return (), None, None
     if request.mode in ("corrected", "coupled", "solid") and not request.outside():
         try:
             manifest, members = load_ensemble(request.mode)

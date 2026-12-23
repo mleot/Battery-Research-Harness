@@ -7,6 +7,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from battery.tools.cell import (
+    TRANSPORT_EXAMPLE,
     CalibrationRequest,
     PredictionRequest,
     RadiusRequest,
@@ -56,7 +57,15 @@ def main() -> int:
     group.add_argument(
         "--particle-example", action="store_true", help="Print a runnable anode diffusion request"
     )
+    group.add_argument(
+        "--transport-example",
+        action="store_true",
+        help="Print a nonlinear SPMe voltage request with current reversal",
+    )
     args = parser.parse_args()
+    if args.transport_example:
+        print(TRANSPORT_EXAMPLE.model_dump_json(exclude_unset=True))
+        return 0
     if args.particle_example:
         print(PARTICLE_EXAMPLE.model_dump_json(exclude_unset=True))
         return 0
