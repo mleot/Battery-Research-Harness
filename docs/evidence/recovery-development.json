@@ -1,0 +1,572 @@
+{
+  "stage": "development",
+  "seed": 20261216,
+  "source_sha256": "6f1a46a5236d6106bc0bdc6a69b2da2a4ffdf55582b942abf249bc1d51830b26",
+  "pilot_sha256": "0f2dc88522806a65cd76db7aeb7fe458f18d47396f89530a3d613ddd8145e207",
+  "selected": "quartic",
+  "profiles": {
+    "pulse": {
+      "protocol": "pulse-0.95",
+      "models": {
+        "quartic": {
+          "settings": {
+            "method_version": "1.0",
+            "basis": "quartic",
+            "log_bound": 0.25,
+            "derivative_weight": 1.0,
+            "seed": 73
+          },
+          "rows": [
+            2,
+            6,
+            10,
+            14,
+            18,
+            22,
+            26,
+            30,
+            34,
+            38,
+            42,
+            46,
+            50,
+            54,
+            58,
+            62
+          ],
+          "coefficients_sha256": "a7417cb8cdfc34afe970a519dec8fc770aad5e453f6523672545c53dace6a9f7"
+        },
+        "tanh": {
+          "settings": {
+            "method_version": "1.0",
+            "basis": "tanh",
+            "log_bound": 0.25,
+            "derivative_weight": 1.0,
+            "seed": 73
+          },
+          "rows": [
+            2,
+            6,
+            10,
+            14,
+            18,
+            22,
+            26,
+            30,
+            34,
+            38,
+            42,
+            46,
+            50,
+            54,
+            58,
+            62
+          ],
+          "coefficients_sha256": "87481617e39a16fc36dc5aa7e1cca444e055b09fa03866c2757d7b2cf7fdc4b2"
+        }
+      },
+      "omitted": [],
+      "scores": {
+        "observations": 12,
+        "paired": 12,
+        "methods": {
+          "B": {
+            "median_absolute_log_error": 0.14324154211102338,
+            "median_by_coordinate": [
+              0.2416204468437587,
+              0.1176721424911221,
+              0.1493341176564699,
+              0.08247510895373482
+            ],
+            "bound_hits": 12,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "corrected": {
+            "median_absolute_log_error": 0.05205372032641703,
+            "median_by_coordinate": [
+              0.08270195987423143,
+              0.07064494963956483,
+              0.011727943693646319,
+              0.05775330753690717
+            ],
+            "bound_hits": 12,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "quartic": {
+            "median_absolute_log_error": 0.004401129273956025,
+            "median_by_coordinate": [
+              0.0036625145218783534,
+              0.010247861095064939,
+              0.0017537108155273179,
+              0.005047703220904129
+            ],
+            "bound_hits": 4,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "tanh": {
+            "median_absolute_log_error": 0.01425032310977084,
+            "median_by_coordinate": [
+              0.010833272129206345,
+              0.039515954713848334,
+              0.006578383278361938,
+              0.019836278577046257
+            ],
+            "bound_hits": 3,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "SPMe": {
+            "median_absolute_log_error": 0.00011235577959572973,
+            "median_by_coordinate": [
+              0.0028205511507728423,
+              0.0032130863755399502,
+              0.00011235577829935006,
+              0.0017267171546908877
+            ],
+            "bound_hits": 4,
+            "failed_fits": 0,
+            "failed_starts": 0
+          }
+        }
+      },
+      "by_noise": {
+        "0.0": {
+          "observations": 6,
+          "paired": 6,
+          "methods": {
+            "B": {
+              "median_absolute_log_error": 0.14324154211102338,
+              "median_by_coordinate": [
+                0.24449024963530536,
+                0.1176721424911221,
+                0.1493341176564699,
+                0.08251213395934325
+              ],
+              "bound_hits": 6,
+              "failed_fits": 0,
+              "failed_starts": 0
+            },
+            "corrected": {
+              "median_absolute_log_error": 0.05205372032641703,
+              "median_by_coordinate": [
+                0.0946530700581153,
+                0.07064494963956483,
+                0.012309293684111444,
+                0.05775330753690717
+              ],
+              "bound_hits": 6,
+              "failed_fits": 0,
+              "failed_starts": 0
+            },
+            "quartic": {
+              "median_absolute_log_error": 0.0012162252267014333,
+              "median_by_coordinate": [
+                0.0007330388540653897,
+                0.003883104698397491,
+                0.0006541697904420413,
+                0.001919475689472868
+              ],
+              "bound_hits": 0,
+              "failed_fits": 0,
+              "failed_starts": 0
+            },
+            "tanh": {
+              "median_absolute_log_error": 0.012640324494218633,
+              "median_by_coordinate": [
+                0.010558652845664554,
+                0.042153335585571744,
+                0.006578383278361938,
+                0.02087742004185536
+              ],
+              "bound_hits": 1,
+              "failed_fits": 0,
+              "failed_starts": 0
+            },
+            "SPMe": {
+              "median_absolute_log_error": 1.9657539485073983e-13,
+              "median_by_coordinate": [
+                1.9657539485073983e-13,
+                5.562217353372034e-13,
+                9.049705429475807e-14,
+                2.827356404555559e-13
+              ],
+              "bound_hits": 0,
+              "failed_fits": 0,
+              "failed_starts": 0
+            }
+          }
+        },
+        "0.00025": {
+          "observations": 6,
+          "paired": 6,
+          "methods": {
+            "B": {
+              "median_absolute_log_error": 0.14301473960022265,
+              "median_by_coordinate": [
+                0.24162044684272443,
+                0.1176721417490375,
+                0.1495109399115991,
+                0.08247510895373482
+              ],
+              "bound_hits": 6,
+              "failed_fits": 0,
+              "failed_starts": 0
+            },
+            "corrected": {
+              "median_absolute_log_error": 0.0520168812418402,
+              "median_by_coordinate": [
+                0.07852491454042757,
+                0.07064494963956483,
+                0.01022300832672144,
+                0.058041549589101016
+              ],
+              "bound_hits": 6,
+              "failed_fits": 0,
+              "failed_starts": 0
+            },
+            "quartic": {
+              "median_absolute_log_error": 0.011806793373647304,
+              "median_by_coordinate": [
+                0.014029929095505447,
+                0.017688288812707162,
+                0.004401129273956025,
+                0.008800243075054979
+              ],
+              "bound_hits": 4,
+              "failed_fits": 0,
+              "failed_starts": 0
+            },
+            "tanh": {
+              "median_absolute_log_error": 0.014385154186611862,
+              "median_by_coordinate": [
+                0.015308336805131537,
+                0.03563566038030263,
+                0.006562900535570685,
+                0.017825270276172825
+              ],
+              "bound_hits": 2,
+              "failed_fits": 0,
+              "failed_starts": 0
+            },
+            "SPMe": {
+              "median_absolute_log_error": 0.013513641761112655,
+              "median_by_coordinate": [
+                0.013862505910812863,
+                0.022828308036128883,
+                0.004628524144134508,
+                0.011192914992835337
+              ],
+              "bound_hits": 4,
+              "failed_fits": 0,
+              "failed_starts": 0
+            }
+          }
+        }
+      },
+      "forward": {
+        "B": {
+          "median_rmse_v": 0.04302190712060336,
+          "median_relative_jacobian_error": 0.35700387708152864
+        },
+        "corrected": {
+          "median_rmse_v": 0.007397370232565271,
+          "median_relative_jacobian_error": 0.35700387708152864
+        },
+        "quartic": {
+          "median_rmse_v": 7.524812539437241e-06,
+          "median_relative_jacobian_error": 0.0018893091279913847
+        },
+        "tanh": {
+          "median_rmse_v": 4.337111742347908e-05,
+          "median_relative_jacobian_error": 0.008715533986925417
+        }
+      },
+      "reference_sha256": "7c61d971f286082ea9a194fa00f49d1b94444dafc2282ba9f0df9f9e95196fff"
+    },
+    "wave": {
+      "protocol": "wave-0.95",
+      "models": {
+        "quartic": {
+          "settings": {
+            "method_version": "1.0",
+            "basis": "quartic",
+            "log_bound": 0.25,
+            "derivative_weight": 1.0,
+            "seed": 73
+          },
+          "rows": [
+            2,
+            6,
+            10,
+            14,
+            18,
+            22,
+            26,
+            30,
+            34,
+            38,
+            42,
+            46,
+            50,
+            54,
+            58,
+            62
+          ],
+          "coefficients_sha256": "710d9bbd33a1780c29c633662f52780a461a46cc96c0226dcaaa78346fbbce02"
+        },
+        "tanh": {
+          "settings": {
+            "method_version": "1.0",
+            "basis": "tanh",
+            "log_bound": 0.25,
+            "derivative_weight": 1.0,
+            "seed": 73
+          },
+          "rows": [
+            2,
+            6,
+            10,
+            14,
+            18,
+            22,
+            26,
+            30,
+            34,
+            38,
+            42,
+            46,
+            50,
+            54,
+            58,
+            62
+          ],
+          "coefficients_sha256": "42bc7b8f84915947c4d3566251135754b54027e21a00ace75a0ce8f0f389ad94"
+        }
+      },
+      "omitted": [],
+      "scores": {
+        "observations": 12,
+        "paired": 12,
+        "methods": {
+          "B": {
+            "median_absolute_log_error": 0.06253132996976699,
+            "median_by_coordinate": [
+              0.07159039257048827,
+              0.22200192937652832,
+              0.023717886673601488,
+              0.10609926141681743
+            ],
+            "bound_hits": 12,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "corrected": {
+            "median_absolute_log_error": 0.0818711079376026,
+            "median_by_coordinate": [
+              0.09555728722098886,
+              0.18296622922173444,
+              0.01748695766044854,
+              0.10198534968144392
+            ],
+            "bound_hits": 12,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "quartic": {
+            "median_absolute_log_error": 0.0019301839893246797,
+            "median_by_coordinate": [
+              0.0030492460232093704,
+              0.004514850747483132,
+              0.0008882794714895198,
+              0.0026003986850285862
+            ],
+            "bound_hits": 2,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "tanh": {
+            "median_absolute_log_error": 0.003075509576618285,
+            "median_by_coordinate": [
+              0.003024422054953735,
+              0.006446329835041759,
+              0.0017016134618215856,
+              0.003075509576618285
+            ],
+            "bound_hits": 1,
+            "failed_fits": 0,
+            "failed_starts": 0
+          },
+          "SPMe": {
+            "median_absolute_log_error": 0.00026799725198121266,
+            "median_by_coordinate": [
+              0.001151033533266399,
+              0.0008138739882217541,
+              0.00026799725184578627,
+              0.0005668724544579569
+            ],
+            "bound_hits": 2,
+            "failed_fits": 0,
+            "failed_starts": 0
+          }
+        }
+      },
+      "by_noise": {
+        "0.0": {
+          "observations": 6,
+          "paired": 6,
+          "methods": {
+            "B": {
+              "median_absolute_log_error": 0.06307208029858287,
+              "median_by_coordinate": [
+                0.07159039246612403,
+                0.22200192756517206,
+                0.023717886673442226,
+                0.10609926141681743
+              ],
+              "bound_hits": 6,
+              "failed_fits": 0,
+              "failed_starts": 0
+            },
+            "corrected": {
+              "median_absolute_log_error": 0.08471044372538873,
+              "median_by_coordinate": [
+                0.10983396414071131,
+                0.18970212560590888,
+                0.0171888811738497,
+                0.10478497614728614
+              ],
+              "bound_hits": 6,
+              "failed_fits": 0,
+              "failed_starts": 0
+            },
+            "quartic": {
+              "median_absolute_log_error": 0.0005058880764005971,
+              "median_by_coordinate": [
+                0.000558554468060338,
+                0.000834313934644032,
+                0.0001431831967903946,
+                0.0004814757225607598
+              ],
+              "bound_hits": 0,
+              "failed_fits": 0,
+              "failed_starts": 0
+            },
+            "tanh": {
+              "median_absolute_log_error": 0.001024050956192261,
+              "median_by_coordinate": [
+                0.001407620321123992,
+                0.0020253284087130216,
+                0.00047489512901165154,
+                0.0012298834028027072
+              ],
+              "bound_hits": 0,
+              "failed_fits": 0,
+              "failed_starts": 0
+            },
+            "SPMe": {
+              "median_absolute_log_error": 5.765873889451711e-14,
+              "median_by_coordinate": [
+                1.5841147837925007e-13,
+                1.0202949596305189e-13,
+                1.9262369477246466e-14,
+                5.148312332003968e-14
+              ],
+              "bound_hits": 0,
+              "failed_fits": 0,
+              "failed_starts": 0
+            }
+          }
+        },
+        "0.00025": {
+          "observations": 6,
+          "paired": 6,
+          "methods": {
+            "B": {
+              "median_absolute_log_error": 0.06253132996976699,
+              "median_by_coordinate": [
+                0.08134345920719632,
+                0.22200255899789226,
+                0.0263579102559766,
+                0.10657965853687267
+              ],
+              "bound_hits": 6,
+              "failed_fits": 0,
+              "failed_starts": 0
+            },
+            "corrected": {
+              "median_absolute_log_error": 0.0818711079376026,
+              "median_by_coordinate": [
+                0.08451872378908726,
+                0.18206054824453977,
+                0.01936424822360673,
+                0.10198534968144392
+              ],
+              "bound_hits": 6,
+              "failed_fits": 0,
+              "failed_starts": 0
+            },
+            "quartic": {
+              "median_absolute_log_error": 0.007102053493023484,
+              "median_by_coordinate": [
+                0.01784816746204139,
+                0.014640033324893706,
+                0.003033102684731309,
+                0.007102053493023484
+              ],
+              "bound_hits": 2,
+              "failed_fits": 0,
+              "failed_starts": 0
+            },
+            "tanh": {
+              "median_absolute_log_error": 0.006213666802824772,
+              "median_by_coordinate": [
+                0.017266832852616265,
+                0.012397612372662292,
+                0.0026136149191242214,
+                0.006213666802824772
+              ],
+              "bound_hits": 1,
+              "failed_fits": 0,
+              "failed_starts": 0
+            },
+            "SPMe": {
+              "median_absolute_log_error": 0.00749831935618479,
+              "median_by_coordinate": [
+                0.018112476305505366,
+                0.015413806597017937,
+                0.0022614985317507205,
+                0.00749831935618479
+              ],
+              "bound_hits": 2,
+              "failed_fits": 0,
+              "failed_starts": 0
+            }
+          }
+        }
+      },
+      "forward": {
+        "B": {
+          "median_rmse_v": 0.012772875287532426,
+          "median_relative_jacobian_error": 0.346008551124842
+        },
+        "corrected": {
+          "median_rmse_v": 0.005390007657261976,
+          "median_relative_jacobian_error": 0.346008551124842
+        },
+        "quartic": {
+          "median_rmse_v": 4.402253632151672e-06,
+          "median_relative_jacobian_error": 0.0011796040688747443
+        },
+        "tanh": {
+          "median_rmse_v": 2.861983137076229e-05,
+          "median_relative_jacobian_error": 0.007158176855478967
+        }
+      },
+      "reference_sha256": "3018b2b89e5fff2a247bbfd9b848993a6a12f1b0595ea87b424cd8682589dc7a"
+    }
+  },
+  "meets_diagnostic_target": true
+}
