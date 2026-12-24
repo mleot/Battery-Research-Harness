@@ -256,6 +256,11 @@ class ModelingToolsTests(unittest.TestCase):
                 self.assertTrue({"describe_predictor", "predict_cell"} <= names)
                 card = await session.call_tool("describe_predictor", {})
                 self.assertFalse(card.is_error, card.content)
+                particle = await session.call_tool(
+                    "predict_particle", {"mode": "hybrid", "time_s": [0, 600], "current_a": [0, 0]}
+                )
+                self.assertFalse(particle.is_error, particle.content)
+                self.assertEqual(particle.structured_content["prediction"]["used"], "hybrid")
                 self.assertIn("calibrate_cell", names)
                 calibrated = await session.call_tool(
                     "predict_cell", card.structured_content["calibrated_example"]

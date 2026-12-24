@@ -1,0 +1,99 @@
+{
+  "challenge": "088ca1fe08c45faa88f0a82ef8e064067dbb7263f24725a7ae57819f21d7ab1e",
+  "seed": 9041,
+  "count": 24,
+  "max_spread_mol_m3": 50,
+  "max_inventory_error_mol_m3": 50,
+  "results": [
+    {
+      "export": "43be065a09d7ecbef06a9bc02562e7dac55dcd48ee63254c66e387365244688c",
+      "length": 1.0,
+      "control": false,
+      "mode": "physics",
+      "raw_mean_percent": 8.676787364447849,
+      "accepted": 0,
+      "accepted_mean_percent": null,
+      "accepted_worst_percent": null
+    },
+    {
+      "export": "43be065a09d7ecbef06a9bc02562e7dac55dcd48ee63254c66e387365244688c",
+      "length": 1.0,
+      "control": false,
+      "mode": "data",
+      "raw_mean_percent": 8.356769191274354,
+      "accepted": 0,
+      "accepted_mean_percent": null,
+      "accepted_worst_percent": null
+    },
+    {
+      "export": "43be065a09d7ecbef06a9bc02562e7dac55dcd48ee63254c66e387365244688c",
+      "length": 1.0,
+      "control": false,
+      "mode": "hybrid",
+      "raw_mean_percent": 7.565071051749317,
+      "accepted": 0,
+      "accepted_mean_percent": null,
+      "accepted_worst_percent": null
+    },
+    {
+      "export": "43be065a09d7ecbef06a9bc02562e7dac55dcd48ee63254c66e387365244688c",
+      "length": 0.1,
+      "control": false,
+      "mode": "physics",
+      "raw_mean_percent": 33.05028609404061,
+      "accepted": 0,
+      "accepted_mean_percent": null,
+      "accepted_worst_percent": null
+    },
+    {
+      "export": "43be065a09d7ecbef06a9bc02562e7dac55dcd48ee63254c66e387365244688c",
+      "length": 0.1,
+      "control": false,
+      "mode": "data",
+      "raw_mean_percent": 6.017721649741858,
+      "accepted": 0,
+      "accepted_mean_percent": null,
+      "accepted_worst_percent": null
+    },
+    {
+      "export": "43be065a09d7ecbef06a9bc02562e7dac55dcd48ee63254c66e387365244688c",
+      "length": 0.1,
+      "control": false,
+      "mode": "hybrid",
+      "raw_mean_percent": 9.961873345733409,
+      "accepted": 0,
+      "accepted_mean_percent": null,
+      "accepted_worst_percent": null
+    },
+    {
+      "export": "3325d20f61fbd2cbeabd578a10683da8eaa4f769c4893208beee0412bc8d7af2",
+      "length": 0.1,
+      "control": true,
+      "mode": "physics",
+      "raw_mean_percent": 4.842168566100965,
+      "accepted": 4,
+      "accepted_mean_percent": 2.8843428623771015,
+      "accepted_worst_percent": 3.966649200328001
+    },
+    {
+      "export": "3325d20f61fbd2cbeabd578a10683da8eaa4f769c4893208beee0412bc8d7af2",
+      "length": 0.1,
+      "control": true,
+      "mode": "data",
+      "raw_mean_percent": 4.822486465462963,
+      "accepted": 15,
+      "accepted_mean_percent": 4.493298228183259,
+      "accepted_worst_percent": 5.9665647020896255
+    },
+    {
+      "export": "3325d20f61fbd2cbeabd578a10683da8eaa4f769c4893208beee0412bc8d7af2",
+      "length": 0.1,
+      "control": true,
+      "mode": "hybrid",
+      "raw_mean_percent": 3.318940963247678,
+      "accepted": 11,
+      "accepted_mean_percent": 2.755143014456352,
+      "accepted_worst_percent": 3.650724221422564
+    }
+  ]
+}

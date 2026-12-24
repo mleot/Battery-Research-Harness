@@ -224,8 +224,16 @@ def register_modeling(
         predict_cell,
         replay_cell,
     )
+    from battery.tools.particle import ParticleRequest, ParticleResult, predict_particle
 
     for name, description, request, result, handler in (
+        (
+            "predict_particle",
+            "Predict offline Chen2020 anode concentration at 50% SOC from a 600 s recipe. Choose spm, physics, data or hybrid. Learned modes can fall back to PyBaMM.",
+            ParticleRequest,
+            ParticleResult,
+            lambda r: predict_particle(r, code_revision=code_revision),
+        ),
         (
             "describe_predictor",
             "Get available cell models, the calibrated voltage limits and an example recipe.",

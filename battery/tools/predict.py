@@ -18,6 +18,8 @@ from battery.tools.cell import (
     predict_cell,
     replay_cell,
 )
+from battery.tools.particle import EXAMPLE as PARTICLE_EXAMPLE
+from battery.tools.particle import ParticleRequest, predict_particle
 
 
 def main() -> int:
@@ -46,11 +48,22 @@ def main() -> int:
         action="store_true",
         help="Print a runnable measured SPMe prediction request",
     )
+    group.add_argument(
+        "--particle",
+        metavar="FILE",
+        help="Predict anode concentration from a 600 s recipe or - for stdin",
+    )
+    group.add_argument(
+        "--particle-example", action="store_true", help="Print a runnable anode diffusion request"
+    )
     args = parser.parse_args()
+    if args.particle_example:
+        print(PARTICLE_EXAMPLE.model_dump_json(exclude_unset=True))
+        return 0
     if args.calibrated_example:
         print(calibrated_example().model_dump_json(exclude_unset=True))
         return 0
-    source = args.request or args.replay or args.fit_radii or args.calibrate
+    source = args.particle or args.request or args.replay or args.fit_radii or args.calibrate
     if source is None:
         card = describe_predictor()
         print(
@@ -61,7 +74,9 @@ def main() -> int:
         return 0
     try:
         payload = sys.stdin.read() if source == "-" else Path(source).read_bytes()
-        if args.calibrate:
+        if args.particle:
+            result = predict_particle(ParticleRequest.model_validate_json(payload))
+        elif args.calibrate:
             result = calibrate_cell(CalibrationRequest.model_validate_json(payload))
         elif args.fit_radii:
             result = fit_particle_radii(RadiusRequest.model_validate_json(payload))
