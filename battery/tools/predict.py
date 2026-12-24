@@ -7,9 +7,12 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from battery.tools.cell import (
+    CalibrationRequest,
     PredictionRequest,
     RadiusRequest,
     ReplayRequest,
+    calibrate_cell,
+    calibrated_example,
     describe_predictor,
     fit_particle_radii,
     predict_cell,
@@ -33,8 +36,21 @@ def main() -> int:
     group.add_argument(
         "--fit-radii", metavar="FILE", help="Fit radii from grid voltages, or - for stdin"
     )
+    group.add_argument(
+        "--calibrate",
+        metavar="FILE",
+        help="Fit a curve from two full LG M50 discharges, or - for stdin",
+    )
+    group.add_argument(
+        "--calibrated-example",
+        action="store_true",
+        help="Print a runnable measured SPMe prediction request",
+    )
     args = parser.parse_args()
-    source = args.request or args.replay or args.fit_radii
+    if args.calibrated_example:
+        print(calibrated_example().model_dump_json(exclude_unset=True))
+        return 0
+    source = args.request or args.replay or args.fit_radii or args.calibrate
     if source is None:
         card = describe_predictor()
         print(
@@ -45,7 +61,9 @@ def main() -> int:
         return 0
     try:
         payload = sys.stdin.read() if source == "-" else Path(source).read_bytes()
-        if args.fit_radii:
+        if args.calibrate:
+            result = calibrate_cell(CalibrationRequest.model_validate_json(payload))
+        elif args.fit_radii:
             result = fit_particle_radii(RadiusRequest.model_validate_json(payload))
         elif args.replay:
             result = replay_cell(ReplayRequest.model_validate_json(payload))

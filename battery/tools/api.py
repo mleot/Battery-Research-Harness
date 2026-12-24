@@ -6,6 +6,8 @@ from fastapi import Body, FastAPI
 
 from battery.tools.cell import (
     EXAMPLE,
+    CalibrationRequest,
+    CalibrationResult,
     ModelCard,
     PredictionRequest,
     PredictionResult,
@@ -13,6 +15,8 @@ from battery.tools.cell import (
     RadiusRequest,
     ReplayRequest,
     ReplayResult,
+    calibrate_cell,
+    calibrated_example,
     describe_predictor,
     fit_particle_radii,
     predict_cell,
@@ -42,6 +46,10 @@ def create_prediction(
         PredictionRequest,
         Body(
             openapi_examples={
+                "calibrated": {
+                    "summary": "LG M50 discharge with measured cell 02 calibration",
+                    "value": calibrated_example().model_dump(mode="json", exclude_unset=True),
+                },
                 "corrected": {
                     "summary": "Guarded voltage and field correction",
                     "value": EXAMPLE.model_dump(mode="json", exclude_unset=True),
@@ -115,3 +123,11 @@ def fit_radii(
     ],
 ) -> RadiusFitResult:
     return fit_particle_radii(request)
+
+
+@app.post(
+    "/v1/calibrations", tags=["Cell calibration"], summary="Fit a measured LG M50 discharge curve"
+)
+def create_calibration(request: CalibrationRequest) -> CalibrationResult:
+    """Use two full constant discharges near 0.5 and 2.5 A. Pass the returned curve to cell_calibration.curve in a prediction or replay."""
+    return calibrate_cell(request)
