@@ -245,3 +245,8 @@ The [state-informed experiment](docs/state-informed.md) feeds six SPMe concentra
 traces into a learned voltage correction. On unseen staircases and frequency sweeps,
 the concentrations improved voltage forecasts over a masked control. The parameter
 recovery comparison missed the 10% target.
+
+The [joint DFN study](docs/joint-dfn.md) adds sensitivity weighting and reconstructs
+100 through-thickness concentration values per sample. Spatial error fell by
+88.6–93.6% against SPMe at fitted parameters on synthetic tests. Parameter recovery
+missed the target. The study includes a CLI and an offline profile explorer.

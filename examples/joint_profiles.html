@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Concentration profiles · Chen2020</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f5f1;color:#183139;font:16px/1.5 system-ui;margin:0 auto;padding:4vw;max-width:1050px}
+h1{font-size:clamp(28px,4vw,46px);letter-spacing:-.05em;margin:4px 0 10px;line-height:1.15}
+p{max-width:78ch}small,label{color:#45656b;font-weight:600}small{letter-spacing:.13em}
+section{background:white;border:1px solid #d6dedb;border-radius:16px;padding:clamp(12px,3vw,28px);margin-top:24px}
+nav,header,footer{display:flex;gap:16px;flex-wrap:wrap;align-items:center}label{font-size:14px;flex:1;min-width:125px}
+select{display:block;border:1px solid #becbc8;background:white;color:#183139;width:100%;padding:9px;margin-top:5px;font:inherit;border-radius:6px}
+header{margin-top:18px;justify-content:space-between;font-size:14px}svg{width:100%;height:auto;display:block}
+footer{font-size:14px;justify-content:center}b{font-variant-numeric:tabular-nums}input{width:100%;accent-color:#087d73}
+#readout{padding:14px 0;color:#415a62;font-size:15px}#zoneLabel{flex:2;min-width:220px}
+</style>
+<small>BATTERY RESEARCH &nbsp; / &nbsp; CHEN2020</small>
+<h1>Inside a simulated cell</h1>
+<p>Compare the DFN reference with SPMe and the joint neural correction. Both predictions use the same four parameters estimated from noisy synthetic voltage. Move the time slider to see how the concentration varies through the selected region.</p>
+<section>
+<nav>
+<label>Current profile<select id="protocol"><option>Staircase 1</option><option>Staircase 2</option><option>Rising frequency</option><option>Falling frequency</option></select></label>
+<label>Parameter draw<select id="draw"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+<label id="zoneLabel">Concentration<select id="zone"><option>Negative particle surface</option><option>Positive particle surface</option><option>Negative electrolyte</option><option>Separator electrolyte</option><option>Positive electrolyte</option></select></label>
+</nav>
+<header><strong>Applied current</strong><b id="reading"></b></header>
+<svg id="wave" viewBox="0 0 800 78" role="img" aria-label="Current history with selected time"></svg>
+<input id="time" type="range" min="0" max="80" value="36" aria-label="Elapsed time in 15 second steps">
+<header><strong>Concentration · mol/m³</strong><span>20 spatial samples</span></header>
+<svg id="chart" viewBox="0 0 800 300" role="img" aria-label="Concentration through the selected region"></svg>
+<footer><b style="color:#24314f">━━ DFN reference</b><b style="color:#bb551b">┄┄ SPMe</b><b style="color:#087d73">● Joint correction</b></footer>
+<div id="readout" aria-live="polite"></div>
+</section>
+<p>Positions run from the negative current collector toward the positive current collector. The horizontal axis spans only the selected region. Each surface trace samples particles along the electrode thickness. Concentrations are rounded to 0.001 mol/m³ here. The study scores use full precision.</p>
+<script>
+const data=/*DATA*/null;
+const el=id=>document.getElementById(id);
+function update(){
+ const i=el('protocol').selectedIndex*6+el('draw').selectedIndex,t=Number(el('time').value),z=el('zone').selectedIndex;
+ const series=['dfn','spme','joint'].map(k=>data[k][i][t][z]);
+ const current=data.current[i],cx=n=>12+9.7*n,cy=v=>7-v*10;
+ el('reading').textContent=t*15+' s  ·  '+current[t].toFixed(2)+' A';
+ el('wave').innerHTML='<polyline stroke="#67818c" fill="none" stroke-width="2.5" points="'+current.map((v,n)=>[cx(n),cy(v)].join(',')).join(' ')+'"/><line x1="'+cx(t)+'" x2="'+cx(t)+'" y1="0" y2="78" stroke="#087d73" stroke-width="3"/>';
+ const low=Math.min(...series.flat()),high=Math.max(...series.flat()),span=Math.max(high-low,1)*1.2,base=(low+high-span)/2;
+ const x=n=>85+(n+.5)*34.5,y=v=>250-225*(v-base)/span;
+ let svg='';
+ for(let j=0;j<=4;j++){
+  const v=base+j*span/4;
+  svg+='<path d="M85 '+y(v)+'h690" stroke="#dce5e4"/><text x="74" y="'+(y(v)+5)+'" text-anchor="end" fill="#395960" font-size="15">'+v.toFixed(span<10?2:0)+'</text>';
+ }
+ for(let n=0;n<3;n++){
+  const color=['#24314f','#bb551b','#087d73'][n];
+  svg+='<polyline fill="none" stroke="'+color+'" stroke-width="'+(n===0?4:2.5)+'" stroke-dasharray="'+(n===1?'8 5':'none')+'" points="'+series[n].map((v,k)=>[x(k),y(v)].join(',')).join(' ')+'"/>';
+  if(n===2)series[n].forEach((v,k)=>svg+='<circle cx="'+x(k)+'" cy="'+y(v)+'" r="4" fill="#087d73" stroke="white"/>');
+ }
+ svg+='<text x="430" y="288" text-anchor="middle" fill="#395960">Position through region · 0 to 100%</text>';
+ el('chart').innerHTML=svg;
+ const error=n=>Math.sqrt(series[n].reduce((sum,v,k)=>sum+(v-series[0][k])**2,0)/20).toFixed(2);
+ el('readout').textContent='Spatial RMSE at '+t*15+' s  ·  SPMe '+error(1)+' mol/m³  ·  Joint '+error(2)+' mol/m³';
+}
+document.addEventListener('input',update);
+if(data)update();
+</script>
+</html>
