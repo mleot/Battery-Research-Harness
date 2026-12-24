@@ -1,0 +1,41 @@
+{
+  "report_sha256": "0f2dc88522806a65cd76db7aeb7fe458f18d47396f89530a3d613ddd8145e207",
+  "seed": 20261215,
+  "noise_sd_v": 0,
+  "directions": {
+    "pulse-to-wave": {
+      "protocol": "pulse-0.95",
+      "omitted": [],
+      "paired_count": 6,
+      "methods": {
+        "A": {
+          "median_absolute_log_error": 0.1757516652123356,
+          "bound_hits": 6,
+          "failures": 0
+        },
+        "B": {
+          "median_absolute_log_error": 0.18151237297392186,
+          "bound_hits": 6,
+          "failures": 0
+        }
+      }
+    },
+    "wave-to-pulse": {
+      "protocol": "wave-0.95",
+      "omitted": [],
+      "paired_count": 6,
+      "methods": {
+        "A": {
+          "median_absolute_log_error": 0.18151237299792208,
+          "bound_hits": 6,
+          "failures": 0
+        },
+        "B": {
+          "median_absolute_log_error": 0.0493220992647468,
+          "bound_hits": 5,
+          "failures": 0
+        }
+      }
+    }
+  }
+}

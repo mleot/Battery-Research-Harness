@@ -100,6 +100,7 @@ def create_mcp_server(
     remote: RemoteDatasetSource | None = None,
     name: str = "battery-research",
     prototype_state: Path | None = None,
+    modeling: bool = False,
 ) -> _RunnableServer:
     """Create an MCPServer exposing every tool with strict request validation and metadata."""
     if registry is None:
@@ -110,6 +111,7 @@ def create_mcp_server(
             artifact_store=artifact_store,
             code_revision=code_revision,
             remote=remote,
+            modeling=modeling,
         )
 
     try:
@@ -176,11 +178,20 @@ def main() -> None:
         type=Path,
         help="Enable prototype extensions using a private local task directory",
     )
+    parser.add_argument(
+        "--modeling",
+        action="store_true",
+        help="Enable optional PyBaMM and impedance tools (simulation extra)",
+    )
     args = parser.parse_args()
     repo = LocalParquetRepository(args.catalog)
     store = LocalArtifactStore(args.artifacts) if args.artifacts is not None else None
     remote = BdaFaradaySource(args.bda_cache) if args.bda_cache is not None else None
     server = create_mcp_server(
-        repo=repo, artifact_store=store, remote=remote, prototype_state=args.prototype_state
+        repo=repo,
+        artifact_store=store,
+        remote=remote,
+        prototype_state=args.prototype_state,
+        modeling=args.modeling,
     )
     server.run()

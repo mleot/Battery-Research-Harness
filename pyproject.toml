@@ -16,6 +16,8 @@ include = ["battery", "battery.*"]
 [project.optional-dependencies]
 dev = ["ruff==0.15.0"]
 mcp = ["mcp>=2.3,<3"]
+simulation = ["pybamm==26.12.0.0", "numpy>=1.26,<3", "scipy>=1.13,<2"]
+ml = ["battery-research[simulation]", "torch>=2.5,<3"]
 
 [tool.ruff]
 target-version = "py311"
