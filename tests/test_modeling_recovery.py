@@ -1,5 +1,7 @@
 """Synthetic invariants for local profiles, fresh draws and paired scoring."""
 
+from __future__ import annotations
+
 import importlib.util
 import unittest
 from dataclasses import replace

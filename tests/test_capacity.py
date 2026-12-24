@@ -6,6 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import polars as pl
+from pydantic import ValidationError
 
 from battery.data.adapters.parquet import LocalParquetRepository, ParquetCatalog
 from battery.domain.dataset import DatasetRef, DatasetSource, DatasetStorage
@@ -44,6 +45,40 @@ class CapacityKernelTests(unittest.TestCase):
         self.assertEqual(result.discharge_capacity_ah, 1.5)
         self.assertEqual(result.mean_discharge_current_a, 3.0)
         self.assertEqual(result.discharge_c_rate, 1.5)
+
+    def test_unlogged_charge_end_depends_on_step_metadata(self) -> None:
+        # The first rest sample is 15 seconds after the last active sample.
+        times = [0.0, 30.0, 45.0, 60.0]
+        currents = [1.0, 1.0, 0.0, 0.0]
+        for steps, ampere_seconds in (([1, 1, 2, 2], 45.0), ([1, 1, 1, 1], 37.5), (None, 37.5)):
+            with self.subTest(steps=steps):
+                result = calculate_cycle_capacity(
+                    _samples(times, currents, steps), spec=CapacitySpec()
+                )
+                self.assertAlmostEqual(result.charge_capacity_ah, ampere_seconds / 3600)
+                self.assertIsNone(result.discharge_capacity_ah)
+                self.assertEqual([d.code for d in result.diagnostics], ["missing_discharge"])
+
+    def test_no_elapsed_time_does_not_imply_zero_capacity(self) -> None:
+        for times in ([], [0.0], [10.0, 10.0]):
+            with self.subTest(times=times):
+                result = calculate_cycle_capacity(
+                    _samples(times, [1.0] * len(times)), spec=CapacitySpec()
+                )
+                self.assertIsNone(result.charge_capacity_ah)
+                self.assertIsNone(result.discharge_capacity_ah)
+                self.assertEqual([d.code for d in result.diagnostics], ["no_elapsed_time"])
+
+    def test_rejects_invalid_capacity_inputs(self) -> None:
+        with self.assertRaises(ValidationError):
+            CapacitySpec(maximum_gap_s=0.0)
+        for column in ("test_time_second", "current_ampere"):
+            with self.subTest(column=column), self.assertRaisesRegex(ValueError, column):
+                calculate_cycle_capacity(
+                    _samples([0.0, 1.0], [1.0, 1.0]).drop(column), spec=CapacitySpec()
+                )
+        with self.assertRaisesRegex(ValueError, "non-decreasing"):
+            calculate_cycle_capacity(_samples([1.0, 0.0], [1.0, 1.0]), spec=CapacitySpec())
 
     def test_linear_zero_crossing_integrates_both_triangles(self) -> None:
         result = calculate_cycle_capacity(_samples([0.0, 30.0], [1.0, -2.0]), spec=CapacitySpec())
@@ -91,11 +126,8 @@ class CapacityKernelTests(unittest.TestCase):
 
 
 class CapacityLensTests(unittest.TestCase):
-    def test_discharge_without_recharge_is_usable_only_for_rate(self) -> None:
+    def _repository(self, samples: pl.DataFrame) -> LocalParquetRepository:
         root = Path(self.enterContext(TemporaryDirectory()))
-        samples = _samples([0.0, 10.0, 20.0], [0.0, -1.0, 0.0], [1, 2, 3]).with_columns(
-            voltage_volt=pl.lit(3.5), cycle_count=pl.lit(1, dtype=pl.Int32)
-        )
         artifact = root / "cycling.parquet"
         samples.write_parquet(artifact)
         storage = DatasetStorage(
@@ -129,7 +161,37 @@ class CapacityLensTests(unittest.TestCase):
         )
         catalog = ParquetCatalog(protocols=protocols, datasets=datasets)
         (root / "catalog.json").write_text(catalog.model_dump_json(), encoding="utf-8")
-        repo = LocalParquetRepository(root)
+        return LocalParquetRepository(root)
+
+    def test_cycle_boundaries_exclude_the_interval_between_bookmarks(self) -> None:
+        # There is an unobserved 40 s interval between the two recorded cycles.
+        samples = _samples(
+            [0.0, 10.0, 20.0, 60.0, 70.0, 80.0],
+            [2.0, -1.0, -1.0, 0.5, -0.5, 0.0],
+            [1, 2, 2, 3, 4, 5],
+        ).with_columns(
+            voltage_volt=pl.lit(4.0), cycle_count=pl.Series([1, 1, 1, 2, 2, 2], dtype=pl.Int32)
+        )
+        result = analyze_cycle_capacity(
+            CapacityRequest(lens="aging"), repo=self._repository(samples)
+        )
+        self.assertEqual(result.status, "success")
+        first, second = result.cycles
+        for record, start, stop, charge, discharge in (
+            (first, 0, 3, 20.0, 10.0),
+            (second, 3, 6, 5.0, 5.0),
+        ):
+            self.assertEqual(
+                (record.segment.start_row, record.segment.stop_row_exclusive), (start, stop)
+            )
+            self.assertAlmostEqual(record.metrics.charge_capacity_ah, charge / 3600)
+            self.assertAlmostEqual(record.metrics.discharge_capacity_ah, discharge / 3600)
+
+    def test_discharge_without_recharge_is_usable_only_for_rate(self) -> None:
+        samples = _samples([0.0, 10.0, 20.0], [0.0, -1.0, 0.0], [1, 2, 3]).with_columns(
+            voltage_volt=pl.lit(3.5), cycle_count=pl.lit(1, dtype=pl.Int32)
+        )
+        repo = self._repository(samples)
         aging = analyze_cycle_capacity(CapacityRequest(lens="aging"), repo=repo)
         rate = analyze_cycle_capacity(CapacityRequest(lens="rate_capability"), repo=repo)
         self.assertEqual(aging.status, "not_applicable")
@@ -139,6 +201,26 @@ class CapacityLensTests(unittest.TestCase):
         self.assertEqual(aging.cycles[0].metrics, rate.cycles[0].metrics)
         self.assertEqual(rate.cycles[0].metrics.mean_discharge_current_a, 1.0)
         self.assertIsNone(rate.cycles[0].metrics.discharge_c_rate)
+
+    def test_charge_and_discharge_balance_for_every_synthetic_design(self) -> None:
+        root = Path(self.enterContext(TemporaryDirectory())) / "suite"
+        write_synthetic_database(root, cells_per_design=1, aging_cycles=4)
+        repo = LocalParquetRepository(root)
+        truth = pl.read_csv(root / "expected.csv").filter(pl.col("metric") == "discharge_capacity")
+        expected = {
+            (row["dataset_id"], row["cycle_index"]): row["value"]
+            for row in truth.iter_rows(named=True)
+        }
+        self.assertEqual(len(expected), 3 * (3 + 4))
+        for lens in ("rate_capability", "aging"):
+            result = analyze_cycle_capacity(CapacityRequest(lens=lens), repo=repo)
+            self.assertEqual(result.status, "success")
+            for record in result.cycles:
+                segment = record.segment
+                capacity = expected.pop((segment.dataset.dataset_id, segment.cycle_index))
+                self.assertAlmostEqual(record.metrics.charge_capacity_ah, capacity, delta=1e-9)
+                self.assertAlmostEqual(record.metrics.discharge_capacity_ah, capacity, delta=1e-9)
+        self.assertFalse(expected)
 
     def test_synthetic_rate_and_aging_reproduce_both_reference_series(self) -> None:
         root = Path(self.enterContext(TemporaryDirectory())) / "suite"
