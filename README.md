@@ -264,3 +264,8 @@ DFN fallback. The Python SDK, HTTP API, MCP tools and CLI share a
 [request format](examples/prediction.json). With the simulation extra installed,
 try `python -m battery.tools.predict --request examples/prediction.json`.
 Physics remains the default. The evidence is synthetic.
+
+[Solid-phase coupling, measured replay and inverse recovery](docs/solid-recovery.md)
+adds `mode="solid"`, `replay_cell` and `fit_particle_radii`. On the Faraday
+record, SPMe had lower voltage error than the learned modes. Use measured
+replay to check local accuracy before relying on synthetic uncertainty.

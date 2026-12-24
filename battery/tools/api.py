@@ -9,14 +9,21 @@ from battery.tools.cell import (
     ModelCard,
     PredictionRequest,
     PredictionResult,
+    RadiusFitResult,
+    RadiusRequest,
+    ReplayRequest,
+    ReplayResult,
     describe_predictor,
+    fit_particle_radii,
     predict_cell,
+    replay_cell,
+    synthetic_examples,
 )
 
 app = FastAPI(
     title="Battery Research • Cell prediction",
     version="1.0",
-    description="Simulate one charging-positive Chen2020 profile. Start with the model card for a runnable example. A partial result contains a complete physics fallback. An inapplicable run has no prediction.",
+    description="Simulate one charging-positive Chen2020 profile. Start with the model card for a runnable example. Check partial results for fallback or accuracy warnings. An inapplicable run has no prediction.",
 )
 
 
@@ -46,6 +53,13 @@ def create_prediction(
                         "mode": "coupled",
                     },
                 },
+                "solid": {
+                    "summary": "Local particle diffusion and electrolyte coupling",
+                    "value": {
+                        **EXAMPLE.model_dump(mode="json", exclude_unset=True),
+                        "mode": "solid",
+                    },
+                },
                 "fallback": {
                     "summary": "Tight spread limit with DFN fallback",
                     "value": {
@@ -59,3 +73,45 @@ def create_prediction(
     ],
 ) -> PredictionResult:
     return predict_cell(request)
+
+
+@app.post(
+    "/v1/replays",
+    tags=["Cell prediction"],
+    summary="Score predictions against timed voltage measurements",
+)
+def replay(
+    request: Annotated[
+        ReplayRequest,
+        Body(
+            openapi_examples={
+                "synthetic": {
+                    "summary": "Replay synthetic measurements at nominal radii",
+                    "value": synthetic_examples()["replay_cell"],
+                }
+            }
+        ),
+    ],
+) -> ReplayResult:
+    return replay_cell(request)
+
+
+@app.post(
+    "/v1/fits/radii",
+    tags=["Parameter recovery"],
+    summary="Screen and fit negative and positive particle radii",
+)
+def fit_radii(
+    request: Annotated[
+        RadiusRequest,
+        Body(
+            openapi_examples={
+                "synthetic": {
+                    "summary": "Recover known synthetic radii",
+                    "value": synthetic_examples()["fit_particle_radii"],
+                }
+            }
+        ),
+    ],
+) -> RadiusFitResult:
+    return fit_particle_radii(request)

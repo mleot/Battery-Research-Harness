@@ -10,6 +10,7 @@ import pybamm
 
 from battery.simulation.models import MeshSpec, ModelSpec, SimulationSpec
 from battery.simulation.parameters import COORDINATES, Coordinate
+from battery.simulation.solid import attach_particles
 
 if TYPE_CHECKING:
     from battery.simulation.solver import Trajectory
@@ -79,6 +80,7 @@ class Network:
         spec: SimulationSpec,
         coordinates: tuple[Coordinate, ...],
         temperature_k: float | None,
+        solid: bool = False,
     ) -> None:
         """Couple a zero-mean reaction redistribution into the live salt balance."""
         if (
@@ -123,10 +125,14 @@ class Network:
         s = values["Separator thickness [m]"]
         p = values["Positive electrode thickness [m]"]
         grid = pybamm.standard_spatial_vars
+        negative = electrode(grid.x_n / n, 0)
+        positive = electrode((grid.x_p - (n + s)) / p, 4)
+        if solid:
+            attach_particles(model, values, negative, positive)
         distribution = pybamm.concatenation(
-            electrode(grid.x_n / n, 0),
+            negative,
             pybamm.FullBroadcast(0, "separator", "current collector"),
-            electrode((grid.x_p - (n + s)) / p, 4),
+            positive,
         )
         source = distribution * (1 - values["Cation transference number"]) / 96485.33212
         state = variables["Porosity times concentration [mol.m-3]"]

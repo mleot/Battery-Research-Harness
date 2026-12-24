@@ -94,8 +94,8 @@ class AdaptiveTests(unittest.TestCase):
 
     def test_card_and_coupled_fields(self) -> None:
         card = describe_predictor()
-        self.assertEqual(set(card.modes), {"spme", "dfn", "coupled", "corrected"})
-        for mode in ("corrected", "coupled"):
+        self.assertEqual(set(card.modes), {"spme", "dfn", "coupled", "corrected", "solid"})
+        for mode in ("corrected", "coupled", "solid"):
             req = card.example.model_copy(update={"mode": mode, "include_fields": True})
             r = predict_cell(req, code_revision="fixture")
             self.assertEqual(r.status, "success", r.diagnostics)

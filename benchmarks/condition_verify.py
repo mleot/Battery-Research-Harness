@@ -16,7 +16,7 @@ from benchmarks.state_fit import digest
 
 def replay(case: Case) -> dict:
     results = {}
-    for mode in ("corrected", "coupled"):
+    for mode in ("corrected", "coupled", "solid"):
         req = PredictionRequest.model_validate(
             {**request(case).model_dump(), "mode": mode, "include_fields": True}
         )
@@ -36,7 +36,7 @@ def run(root: Path, workers: int) -> None:
     rows = json.loads((root / "results.json").read_text())
     with np.load(root / "test.npz", allow_pickle=False) as data:
         target, low, fields = data["dfn_v"], data["spme_v"], data["low_fields"]
-    for mode in ("corrected", "coupled"):
+    for mode in ("corrected", "coupled", "solid"):
         matched = [r for r in rows if r["mode"] == mode]
         if len(matched) != len(predictions):
             raise ValueError("missing rows")

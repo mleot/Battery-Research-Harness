@@ -32,4 +32,4 @@ extend-select = [
 
 [tool.setuptools.package-data]
 "battery.tools.mcp_server" = ["skills/*/SKILL.md"]
-"battery.tools" = ["conditions.json", "conditions.npz"]
+"battery.tools" = ["conditions.json", "conditions.npz", "examples/*.json"]

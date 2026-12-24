@@ -212,8 +212,14 @@ def register_modeling(
         ModelCard,
         PredictionRequest,
         PredictionResult,
+        RadiusFitResult,
+        RadiusRequest,
+        ReplayRequest,
+        ReplayResult,
         describe_predictor,
+        fit_particle_radii,
         predict_cell,
+        replay_cell,
     )
 
     for name, description, request, result, handler in (
@@ -230,6 +236,20 @@ def register_modeling(
             PredictionRequest,
             PredictionResult,
             lambda r: predict_cell(r, code_revision=code_revision),
+        ),
+        (
+            "replay_cell",
+            "Compare a predicted trajectory with timed voltage samples and report signed bias, RMSE and maximum error in mV.",
+            ReplayRequest,
+            ReplayResult,
+            lambda r: replay_cell(r, code_revision=code_revision),
+        ),
+        (
+            "fit_particle_radii",
+            "Screen identifiability and fit two radii with fixed diffusivities. Use spme, dfn, coupled or solid.",
+            RadiusRequest,
+            RadiusFitResult,
+            lambda r: fit_particle_radii(r, code_revision=code_revision),
         ),
         (
             "inspect_pybamm_model",
