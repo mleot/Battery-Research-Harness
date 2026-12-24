@@ -227,3 +227,12 @@ python -m benchmarks.verify_modeling examples/generated/spme-pilot
 Choose an unused directory for generation. Use `.[simulation]` for physics without PyTorch.
 The first synthetic transfer comparison missed its 10% recovery target in both directions.
 Use direct SPMe for the reference fit. The saved networks are research artifacts.
+
+The [Colab experiments](docs/physics-learning.md) compare current-conditioned SPMe
+surrogates on synthetic SPMe and DFN observations and recurrent capacity forecasts
+on six measured cells with cycle-resolved impedance. The [notebook](examples/Battery_Physics_ML.ipynb)
+runs both studies and exports weights, predictions, fit diagnostics and checksums.
+
+Run the same study from the [Colab CLI or Python](docs/physics-learning.md#run-from-a-terminal-or-python).
+After setup, `python -m scripts.colab_study examples/generated/t4-001` requests one
+T4, runs the notebook, retrieves the archive, releases the session and verifies the results.
