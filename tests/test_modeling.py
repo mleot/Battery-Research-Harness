@@ -270,6 +270,15 @@ class ModelingToolsTests(unittest.TestCase):
                     calibrated.structured_content["prediction"]["applied_calibration"]["cell_id"],
                     "LGM50_cell02",
                 )
+                transport = await session.call_tool(
+                    "predict_cell", card.structured_content["transport_example"]
+                )
+                self.assertFalse(transport.is_error, transport.content)
+                self.assertEqual(transport.structured_content["prediction"]["used"], "spme_hybrid")
+                self.assertEqual(
+                    transport.structured_content["weights_sha256"],
+                    card.structured_content["transport_weights_sha256"],
+                )
                 example = card.structured_content["example"]
                 example["max_spread_mv"] = 0
                 result = await session.call_tool("predict_cell", example)

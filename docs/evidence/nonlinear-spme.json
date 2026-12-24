@@ -1,0 +1,280 @@
+{
+  "design": {
+    "train": "c794707089752d1e6a6c98245d1040e6fc851f888a8624c4b744b811a1d1c2f8",
+    "validation": "c049f51e958700d95acc52e0c54b7659a1c94564535d381237b64c0f39579002",
+    "test": "824bd432dab70eb3db8b6710d9858d9698a13fbc654de81958a4662a164f4de1"
+  },
+  "training": {
+    "version": "1.0",
+    "train": "c794707089752d1e6a6c98245d1040e6fc851f888a8624c4b744b811a1d1c2f8",
+    "source": "6e4cacf3d0ae87592834eeb3aa8f50390525a672b0b9760c3cc045caf263c441",
+    "torch": "2.14.1+cu130",
+    "accelerator": "Tesla T4",
+    "elapsed_s": 28.336142565999978,
+    "spec": {
+      "steps": 3000,
+      "counts": [
+        1,
+        8,
+        64
+      ],
+      "seeds": [
+        113,
+        127,
+        139
+      ],
+      "physics_weight": 10.0,
+      "voltage_weight": 1.0
+    },
+    "arms": [
+      [
+        "physics",
+        0
+      ],
+      [
+        "data",
+        1
+      ],
+      [
+        "hybrid",
+        1
+      ],
+      [
+        "data",
+        8
+      ],
+      [
+        "hybrid",
+        8
+      ],
+      [
+        "data",
+        64
+      ],
+      [
+        "hybrid",
+        64
+      ]
+    ]
+  },
+  "gates": {
+    "spme_physics": {
+      "count": 24,
+      "spread_limit_mv": 0.008708265493685126,
+      "offset_mv": 0.021012566272177124
+    },
+    "spme_data": {
+      "count": 24,
+      "spread_limit_mv": 0.001807909503932039,
+      "offset_mv": 0.00816411090490866
+    },
+    "spme_hybrid": {
+      "count": 24,
+      "spread_limit_mv": 0.002334504516296928,
+      "offset_mv": 0.012014992376562578
+    }
+  },
+  "export": "aacfaf013f7e590d90d208289cb402e463bba1e1bf3e0d14bf80837bddc750d9",
+  "test_profiles": 32,
+  "results": {
+    "linear": {
+      "all": {
+        "voltage_rmse_mv": 0.7629023921275203,
+        "salt_rmse_mol_m3": 19.844183278507845
+      },
+      "pulse": {
+        "voltage_rmse_mv": 0.3582327140132116,
+        "salt_rmse_mol_m3": 12.407210362806014
+      },
+      "chirp": {
+        "voltage_rmse_mv": 0.34816299769523046,
+        "salt_rmse_mol_m3": 10.964554210428801
+      },
+      "constant": {
+        "voltage_rmse_mv": 1.3977689416085446,
+        "salt_rmse_mol_m3": 34.116359168784584
+      },
+      "voltage_by_seed_mv": [
+        0.7629023921275203
+      ]
+    },
+    "physics0": {
+      "all": {
+        "voltage_rmse_mv": 0.14434755570886826,
+        "salt_rmse_mol_m3": 2.7544872748516176
+      },
+      "pulse": {
+        "voltage_rmse_mv": 0.03320976493160443,
+        "salt_rmse_mol_m3": 0.6671850996946459
+      },
+      "chirp": {
+        "voltage_rmse_mv": 0.030969234383574826,
+        "salt_rmse_mol_m3": 0.5420624374533409
+      },
+      "constant": {
+        "voltage_rmse_mv": 0.28328765311750437,
+        "salt_rmse_mol_m3": 5.4074346158089925
+      },
+      "within_spread_limit": 7,
+      "accepted_voltage_rmse_mv": 0.022380227247391863,
+      "accepted_exceeding_indicator": 2,
+      "accepted_peak_profile_rmse_mv": 0.0366949103482354,
+      "voltage_by_seed_mv": [
+        0.15491592259159767,
+        0.14246314257824463,
+        0.13765641352376948
+      ]
+    },
+    "data1": {
+      "all": {
+        "voltage_rmse_mv": 0.2009322211646347,
+        "salt_rmse_mol_m3": 5.5613171167396604
+      },
+      "pulse": {
+        "voltage_rmse_mv": 0.035213365561377837,
+        "salt_rmse_mol_m3": 1.2861599740753347
+      },
+      "chirp": {
+        "voltage_rmse_mv": 0.028116191738916378,
+        "salt_rmse_mol_m3": 1.1010121867199723
+      },
+      "constant": {
+        "voltage_rmse_mv": 0.3980568778209046,
+        "salt_rmse_mol_m3": 10.92764106842996
+      },
+      "voltage_by_seed_mv": [
+        0.20575713160342218,
+        0.19601026119450068,
+        0.20166257115812158
+      ]
+    },
+    "hybrid1": {
+      "all": {
+        "voltage_rmse_mv": 0.14102785607244847,
+        "salt_rmse_mol_m3": 2.7027226318009943
+      },
+      "pulse": {
+        "voltage_rmse_mv": 0.02196244983512701,
+        "salt_rmse_mol_m3": 0.5026227881099363
+      },
+      "chirp": {
+        "voltage_rmse_mv": 0.019769482065453432,
+        "salt_rmse_mol_m3": 0.4013637186898544
+      },
+      "constant": {
+        "voltage_rmse_mv": 0.2797242433499818,
+        "salt_rmse_mol_m3": 5.347733608276056
+      },
+      "voltage_by_seed_mv": [
+        0.1509316655175891,
+        0.14359685904824668,
+        0.12900698212300754
+      ]
+    },
+    "data8": {
+      "all": {
+        "voltage_rmse_mv": 0.12280954496114099,
+        "salt_rmse_mol_m3": 4.3388442879858635
+      },
+      "pulse": {
+        "voltage_rmse_mv": 0.02283699412852768,
+        "salt_rmse_mol_m3": 0.9723548460580321
+      },
+      "chirp": {
+        "voltage_rmse_mv": 0.015701113503513078,
+        "salt_rmse_mol_m3": 0.8032322735776327
+      },
+      "constant": {
+        "voltage_rmse_mv": 0.24326252780717203,
+        "salt_rmse_mol_m3": 8.539103874154264
+      },
+      "voltage_by_seed_mv": [
+        0.11490415708870101,
+        0.118598919227277,
+        0.1364492445574003
+      ]
+    },
+    "hybrid8": {
+      "all": {
+        "voltage_rmse_mv": 0.13768148624466814,
+        "salt_rmse_mol_m3": 2.7021405560656184
+      },
+      "pulse": {
+        "voltage_rmse_mv": 0.02134675152484355,
+        "salt_rmse_mol_m3": 0.5333460707094115
+      },
+      "chirp": {
+        "voltage_rmse_mv": 0.016378412906908453,
+        "salt_rmse_mol_m3": 0.41433820832071033
+      },
+      "constant": {
+        "voltage_rmse_mv": 0.2733840929958144,
+        "salt_rmse_mol_m3": 5.3406041854751845
+      },
+      "voltage_by_seed_mv": [
+        0.15736278052013278,
+        0.13223957663344368,
+        0.12474781355674888
+      ]
+    },
+    "data64": {
+      "all": {
+        "voltage_rmse_mv": 0.06203323141998142,
+        "salt_rmse_mol_m3": 2.6690480390449016
+      },
+      "pulse": {
+        "voltage_rmse_mv": 0.017415231596414723,
+        "salt_rmse_mol_m3": 0.5403407601543827
+      },
+      "chirp": {
+        "voltage_rmse_mv": 0.013237373743091132,
+        "salt_rmse_mol_m3": 0.43176147227996925
+      },
+      "constant": {
+        "voltage_rmse_mv": 0.12113921606508488,
+        "salt_rmse_mol_m3": 5.270454494621253
+      },
+      "within_spread_limit": 4,
+      "accepted_voltage_rmse_mv": 0.0005192705709661994,
+      "accepted_exceeding_indicator": 0,
+      "accepted_peak_profile_rmse_mv": 0.0009470656106129701,
+      "voltage_by_seed_mv": [
+        0.06281753888013653,
+        0.06523016585508995,
+        0.059206209120345805
+      ]
+    },
+    "hybrid64": {
+      "all": {
+        "voltage_rmse_mv": 0.09850528337605086,
+        "salt_rmse_mol_m3": 2.196978757540328
+      },
+      "pulse": {
+        "voltage_rmse_mv": 0.02053948266301881,
+        "salt_rmse_mol_m3": 0.5273562160868218
+      },
+      "chirp": {
+        "voltage_rmse_mv": 0.016994433043751492,
+        "salt_rmse_mol_m3": 0.41449351953994895
+      },
+      "constant": {
+        "voltage_rmse_mv": 0.1942862366668566,
+        "salt_rmse_mol_m3": 4.316479869031562
+      },
+      "within_spread_limit": 4,
+      "accepted_voltage_rmse_mv": 0.002449033072672531,
+      "accepted_exceeding_indicator": 0,
+      "accepted_peak_profile_rmse_mv": 0.004741978327914898,
+      "voltage_by_seed_mv": [
+        0.09840843430862443,
+        0.10163946812898463,
+        0.09613014423158267
+      ]
+    }
+  },
+  "hybrid_wins": {
+    "1": true,
+    "8": false,
+    "64": false
+  }
+}

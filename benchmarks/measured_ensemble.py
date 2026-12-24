@@ -33,7 +33,7 @@ from benchmarks.state_fit import digest
 def inputs(directory: Path) -> list[tuple[str, int, ReplayRequest]]:
     faraday = directory / FARADAY_RATE_FILENAME
     fzj = directory / "FZJ__INR21700__20250606__HPPC__25degC__Digatron.bdf.csv"
-    if digest(faraday) != FARADAY_RATE_SHA256 or digest(fzj) != FZJ_HPPC_SHA256:
+    if digest(faraday) != FARADAY_RATE_SHA256:
         raise ValueError("unexpected source revision")
     step = normalize_faraday_current(scan_bdf_cycling(faraday).collect()).filter(
         pl.col("step_count") == 7
@@ -52,6 +52,13 @@ def inputs(directory: Path) -> list[tuple[str, int, ReplayRequest]]:
         ("faraday", start, ReplayRequest(profile=p, samples=y, source_sha256=FARADAY_RATE_SHA256))
         for start, (p, y) in zip(starts, windows, strict=True)
     ]
+    return result + fzj_windows(fzj)
+
+
+def fzj_windows(fzj: Path, *, grid_s: int | None = None) -> list[tuple[str, int, ReplayRequest]]:
+    if digest(fzj) != FZJ_HPPC_SHA256:
+        raise ValueError("unexpected FZJ revision")
+    result = []
     with fzj.open() as file:
         rows = list(csv.DictReader(file))
     indices = [
@@ -68,10 +75,11 @@ def inputs(directory: Path) -> list[tuple[str, int, ReplayRequest]]:
         )
         t = t - t[0]
         spec = measured_recipe(t, current, v[0], release)
+        grid = spec.experiment.time_s if grid_s is None else np.arange(0, 1201, grid_s)
         profile = PredictionSpec(
             initial_soc=spec.initial_soc,
-            time_s=spec.experiment.time_s,
-            current_a=spec.experiment.current_a,
+            time_s=grid,
+            current_a=np.interp(grid, t, current),
         )
         mask = (t > 0) & (t <= 1200)
         result.append(

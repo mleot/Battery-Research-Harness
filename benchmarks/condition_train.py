@@ -4,6 +4,7 @@ import argparse
 import json
 import subprocess
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 from benchmarks.condition_fit import fit
@@ -41,15 +42,25 @@ def run_colab(
 
     try:
         call("new", "--gpu", "T4")
-        for path in (
-            root / "train.npz",
-            Path(__file__).resolve().parents[1] / f"battery/ml/{study}_training.py",
-        ):
-            call("upload", str(path), path.name)
+        archive = root / "train.npz"
+        if study == "spme":
+            # Bound individual requests on slow links. The remote fit verifies
+            # the complete digest after reassembly, before reading any arrays.
+            with TemporaryDirectory() as tmp, archive.open("rb") as stream:
+                index = 0
+                while block := stream.read(4 * 1024 * 1024):
+                    part = Path(tmp) / f"train.part{index:05d}"
+                    part.write_bytes(block)
+                    call("upload", str(part), part.name)
+                    index += 1
+        else:
+            call("upload", str(archive), archive.name)
+        path = Path(__file__).resolve().parents[1] / f"battery/ml/{study}_training.py"
+        call("upload", str(path), path.name)
         call(
             "exec",
             "--timeout",
-            "720" if study == "particle" else "240",
+            "720" if study in ("spme", "particle") else "240",
             "--env",
             f"TRAIN_DIGEST={expected}",
             *(["--env", "TIME_CONTROL=1"] if time_control else []),
