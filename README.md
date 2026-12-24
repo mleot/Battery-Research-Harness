@@ -250,3 +250,10 @@ The [joint DFN study](docs/joint-dfn.md) adds sensitivity weighting and reconstr
 100 through-thickness concentration values per sample. Spatial error fell by
 88.6–93.6% against SPMe at fitted parameters on synthetic tests. Parameter recovery
 missed the target. The study includes a CLI and an offline profile explorer.
+
+The [conservative reconstruction and feedback study](docs/conservative-feedback.md)
+adds [selectable checks](examples/transfer.json) for lithium balance, interfaces,
+operating conditions and optional electrolyte feedback. Feedback passed the synthetic
+comparison at 75% initial SOC and failed at 40%. It stays off by default.
+Use `python -m benchmarks.transfer --help` for simulation controls and
+`python -m benchmarks.review_joint --help` to re-score saved inverse fits.

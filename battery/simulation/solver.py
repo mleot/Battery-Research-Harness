@@ -7,6 +7,7 @@ import pybamm
 
 from battery.domain.parameter import ScalarParameter
 from battery.domain.protocol import ProtocolProgram
+from battery.simulation.feedback import ElectrolyteTarget
 from battery.simulation.models import SimulationSpec, build_model
 from battery.simulation.parameters import BACKEND_KEYS, DEFINITIONS, Coordinate
 
@@ -32,7 +33,26 @@ class Trajectory:
 class Simulator:
     """Reuse one discretization across a sweep in q = log(theta / reference)."""
 
-    def __init__(self, spec: SimulationSpec, coordinates: tuple[Coordinate, ...] = ()) -> None:
+    def __init__(
+        self,
+        spec: SimulationSpec,
+        coordinates: tuple[Coordinate, ...] = (),
+        *,
+        temperature_k: float | None = None,
+        feedback: ElectrolyteTarget | None = None,
+        initial_step_s: float | None = None,
+    ) -> None:
+        if temperature_k is not None and (
+            spec.model.options.thermal != "isothermal"
+            or not np.isfinite(temperature_k)
+            or temperature_k <= 0
+        ):
+            raise ValueError("require positive isothermal temperature in kelvin")
+        if initial_step_s is not None and (not np.isfinite(initial_step_s) or initial_step_s <= 0):
+            raise ValueError("require a positive finite initial step in seconds")
+        self.initial_step_s = initial_step_s
+        self.temperature_k = temperature_k
+        self.feedback = feedback
         if len(set(coordinates)) != len(coordinates) or not set(coordinates) <= DEFINITIONS.keys():
             raise ValueError("expected distinct supported coordinates")
         self.spec = spec
@@ -53,6 +73,11 @@ class Simulator:
     def _prepare(self) -> None:
         spec = self.spec
         model, values = build_model(spec.model)
+        if self.temperature_k is not None:
+            values["Initial temperature [K]"] = self.temperature_k
+            values["Ambient temperature [K]"] = self.temperature_k
+        if self.feedback is not None:
+            self.feedback.attach(model, values, spec, self.coordinates, self.temperature_k)
         unknown = set(spec.requested_fields).difference(model.variables)
         if unknown:
             raise SimulationError(f"unknown output fields: {sorted(unknown)}")
@@ -96,7 +121,11 @@ class Simulator:
             r_n=mesh.particle_points,
             r_p=mesh.particle_points,
         )
-        solver = pybamm.IDAKLUSolver(rtol=spec.solver.rtol, atol=spec.solver.atol)
+        solver = pybamm.IDAKLUSolver(
+            rtol=spec.solver.rtol,
+            atol=spec.solver.atol,
+            options={"dt_init": self.initial_step_s or 0.0},
+        )
         self._simulation = pybamm.Simulation(
             model, parameter_values=values, solver=solver, var_pts=points
         )
@@ -111,6 +140,10 @@ class Simulator:
     ) -> Trajectory:
         if np.shape(q) != (len(self.coordinates),) or not np.isfinite(q).all():
             raise ValueError("provide one finite log ratio per coordinate")
+        if self.feedback is not None and (
+            derivatives or field_derivatives or not np.array_equal(q, self.feedback.q)
+        ):
+            raise ValueError("feedback target is fixed to one parameter draw without derivatives")
         if field_derivatives:
             derivatives = True
         if derivatives and not self.coordinates:

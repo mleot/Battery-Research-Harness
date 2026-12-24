@@ -1,0 +1,173 @@
+{
+  "completed": 70,
+  "failures": [
+    {
+      "condition": {
+        "soc": 0.75,
+        "temperature_c": 10.0,
+        "direction": "charge",
+        "amplitude": 0.5
+      },
+      "profile": "stairs",
+      "draw": 0,
+      "failure": "incomplete trajectory: event: Maximum voltage [V]"
+    },
+    {
+      "condition": {
+        "soc": 0.75,
+        "temperature_c": 10.0,
+        "direction": "charge",
+        "amplitude": 0.5
+      },
+      "profile": "stairs",
+      "draw": 1,
+      "failure": "incomplete trajectory: event: Maximum voltage [V]"
+    },
+    {
+      "condition": {
+        "soc": 0.75,
+        "temperature_c": 10.0,
+        "direction": "charge",
+        "amplitude": 0.5
+      },
+      "profile": "stairs",
+      "draw": 2,
+      "failure": "incomplete trajectory: event: Maximum voltage [V]"
+    },
+    {
+      "condition": {
+        "soc": 0.75,
+        "temperature_c": 10.0,
+        "direction": "charge",
+        "amplitude": 0.5
+      },
+      "profile": "chirp",
+      "draw": 0,
+      "failure": "incomplete trajectory: event: Maximum voltage [V]"
+    },
+    {
+      "condition": {
+        "soc": 0.75,
+        "temperature_c": 10.0,
+        "direction": "charge",
+        "amplitude": 0.5
+      },
+      "profile": "chirp",
+      "draw": 1,
+      "failure": "incomplete trajectory: event: Maximum voltage [V]"
+    },
+    {
+      "condition": {
+        "soc": 0.75,
+        "temperature_c": 10.0,
+        "direction": "charge",
+        "amplitude": 0.5
+      },
+      "profile": "chirp",
+      "draw": 2,
+      "failure": "incomplete trajectory: event: Maximum voltage [V]"
+    },
+    {
+      "condition": {
+        "soc": 0.75,
+        "temperature_c": 25.0,
+        "direction": "charge",
+        "amplitude": 0.5
+      },
+      "profile": "stairs",
+      "draw": 2,
+      "failure": "incomplete trajectory: event: Maximum voltage [V]"
+    },
+    {
+      "condition": {
+        "soc": 0.75,
+        "temperature_c": 25.0,
+        "direction": "charge",
+        "amplitude": 0.5
+      },
+      "profile": "chirp",
+      "draw": 2,
+      "failure": "incomplete trajectory: event: Maximum voltage [V]"
+    }
+  ],
+  "checks": {
+    "limited_positions": 0,
+    "before": {
+      "initial_mol_m3": 2600.56842881217,
+      "electrolyte_inventory_relative": 0.0011019019594327162,
+      "boundary_residual_mol_m3": 6.512051558886716,
+      "in_bounds": true
+    },
+    "after": {
+      "initial_mol_m3": 0.0,
+      "electrolyte_inventory_relative": 4.440892098500626e-16,
+      "boundary_residual_mol_m3": 4.13664420809014e-13,
+      "particle_average_shift_mol_m3": 1.5418777365994174e-12,
+      "in_bounds": true
+    },
+    "solver_maxima": {
+      "total_drift_relative": 3.552713678800501e-15,
+      "electrolyte_drift_relative": 9.325873406851315e-15,
+      "collector_flux_mol_m2_s": 2.1998522404317967e-21,
+      "temperature_error_k": 0.0
+    },
+    "median_elapsed_s": {
+      "SPMe": 0.27006747847190127,
+      "projected": 0.29413083352847025,
+      "feedback": 0.8340905205113813,
+      "DFN": 0.5504230625228956
+    }
+  },
+  "scores": [],
+  "settings": {
+    "method_version": "1.0",
+    "options": {
+      "method_version": "1.0",
+      "arm": "joint",
+      "restore_initial": true,
+      "conserve_lithium": true,
+      "enforce_boundaries": true,
+      "limit_solid": false,
+      "feedback_tau_s": 10.0,
+      "tolerance": 1e-08,
+      "allow_transfer": true
+    },
+    "seed": 61309,
+    "draws": 3,
+    "profiles": [
+      "stairs",
+      "chirp"
+    ],
+    "soc": [
+      0.4,
+      0.75
+    ],
+    "temperature_c": [
+      10.0,
+      25.0,
+      40.0
+    ],
+    "directions": [
+      "discharge",
+      "charge"
+    ],
+    "amplitude": 0.5,
+    "include_reference": true,
+    "improvement": 0.1
+  },
+  "fields": [
+    "Negative particle surface concentration [mol.m-3]",
+    "Positive particle surface concentration [mol.m-3]",
+    "Negative electrolyte concentration [mol.m-3]",
+    "Separator electrolyte concentration [mol.m-3]",
+    "Positive electrolyte concentration [mol.m-3]"
+  ],
+  "checkpoint": "f146b7fe134999b1e235a14c9e29b5b1029c26e15f991d9610a65e7bcacf6009",
+  "source_sha256": "ea4428e726b656d35e987f2e5e07d9061336a740601b7de55d37ff982f69e2ca",
+  "records_sha256": "ab89597927cb5413aeca0d4e4adb28ae3423bf20ac8e2ee9b172363a2a1c6f38",
+  "versions": {
+    "pybamm": "26.12.0.0",
+    "torch": "2.15.0",
+    "numpy": "2.5.5"
+  }
+}
