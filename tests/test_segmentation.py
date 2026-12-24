@@ -151,6 +151,42 @@ class SegmentationDetectionTests(unittest.TestCase):
             self.assertEqual(cycles[0].start_row, 0)
             self.assertEqual(cycles[-1].stop_row_exclusive, rate_dataset.storage.row_count)
 
+    def test_repeated_cycle_labels_keep_distinct_source_intervals(self) -> None:
+        frame = pl.DataFrame(
+            {
+                "test_time_second": [float(i) for i in range(6)],
+                "current_ampere": [1.0] * 6,
+                "cycle_count": [1, 1, 2, 2, 1, 1],
+            }
+        )
+        cycles = detect_cycles(frame, dataset=_make_dataset(6), spec=SegmentationSpec())
+        self.assertEqual(
+            [(c.cycle_index, c.start_row, c.stop_row_exclusive) for c in cycles],
+            [(1, 0, 2), (2, 2, 4), (1, 4, 6)],
+        )
+        self.assertEqual(len({c.segment_id for c in cycles}), 3)
+
+    def test_invalid_cycle_labels_trigger_current_based_inference_for_entire_trace(self) -> None:
+        frame = pl.DataFrame(
+            {
+                "test_time_second": [float(i) for i in range(8)],
+                "current_ampere": [1.0, 1.0, -1.0, -1.0] * 2,
+            }
+        )
+        dataset = _make_dataset(8)
+        spec = SegmentationSpec()
+        expected = detect_cycles(frame, dataset=dataset, spec=spec)
+        self.assertEqual([(c.start_row, c.stop_row_exclusive) for c in expected], [(0, 4), (4, 8)])
+        for labels in (
+            [9, 9, -1, 9, 9, 9, 9, 9],
+            [9, 9, None, 9, 9, 9, 9, 9],
+            [1.5] * 8,
+            [True] * 8,
+        ):
+            with self.subTest(labels=labels):
+                labeled = frame.with_columns(cycle_count=pl.Series(labels))
+                self.assertEqual(detect_cycles(labeled, dataset=dataset, spec=spec), expected)
+
     def test_detect_cycles_infers_boundaries_without_cycle_count_column(self) -> None:
         # Two charge -> rest -> discharge -> rest cycles without cycle_count
         times = [float(i * 10) for i in range(16)]
