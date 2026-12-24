@@ -239,5 +239,9 @@ T4, runs the notebook, retrieves the archive, releases the session and verifies 
 
 The [DFN discrepancy study](docs/dfn-discrepancy.md) tests why SPMe estimates
 reached their bounds. A first-order correction improved noisy recovery on both
-profiles with direct SPMe and the two frozen Colab networks. Interpolating the
-correction to new recipes is next.
+profiles with direct SPMe and the two frozen Colab networks.
+
+The [state-informed experiment](docs/state-informed.md) feeds six SPMe concentration
+traces into a learned voltage correction. On unseen staircases and frequency sweeps,
+the concentrations improved voltage forecasts over a masked control. The parameter
+recovery comparison missed the 10% target.
