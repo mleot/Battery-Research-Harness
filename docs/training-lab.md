@@ -310,3 +310,55 @@ valid input bounds. The evaluator now rejects output outside 2.5–4.2 V. See
 [regression cases](../tests/test_modeling_training_lab.py). No model is promoted.
 The maintainer should require fresh measured validation, uncertainty calibration
 and separate parameter-recovery tests before considering a change of default.
+
+### Inspect and sequence the long fits
+
+Run the following commands in a checkout with the ML extra. Replace the two
+paths with your verified 10,000-profile data and the queue created by
+`benchmarks.particle_queue --plan`. Keep the queue on a trusted local filesystem.
+
+```sh
+DATA=examples/generated/particle-10k-01
+QUEUE=examples/generated/particle-colab-1224
+python -m benchmarks.particle_schedule "$DATA" "$QUEUE"
+```
+
+Without execution flags this is a read-only status check. It does not call
+Colab, block a running trainer or allocate compute. It validates the queue
+against the design manifest, reads the last completed local checkpoint for
+each job and checks published weights against that checkpoint. This status
+does not rehash the large input arrays or independently replay test scores.
+The worker verifies the full inputs before launch and replays scores before
+publishing. The displayed training seconds exclude uploads, cold starts,
+syncs and scoring. Account units must be checked separately with `colab usage`.
+
+| Priority | Input length scale | Updates per fit | Physics only | Data only | Fixed hybrid | Annealed hybrid |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Smooth | 1.0 | 100,000 | 4 | 3 | 2 | 1 |
+| Rough | 0.1 | 500,000 | 8 | 7 | 6 | 5 |
+
+The eight long jobs total 2.4 million optimizer updates. Job 0 is the
+separate transfer probe. The default order runs both single-source controls
+before their hybrid comparisons. Supply a subset to avoid starting another
+arm. This example authorizes **one paid T4 session** with at most 20,000
+new updates on job 4 and a 1,200 second command deadline.
+
+```sh
+python -m benchmarks.particle_schedule "$DATA" "$QUEUE" --order 4 \
+  --execute --sessions 1 --steps 20000 --session-seconds 1200
+```
+
+The session count and new updates are shared across the entire invocation.
+The per-session limit includes allocation and transfers. Local preparation,
+the separate stop attempt and scoring are outside this limit. These limits
+are independent of the account's billing rate. A session may finish fewer
+steps. Each confirmed 1,000-step chunk is stored locally. A final short
+chunk is allowed. A timeout, lost connection, stale checkpoint, failed score
+or failed shutdown stops dispatch. Check `colab sessions` before resuming.
+Only a new explicit invocation can allocate more sessions after a failure.
+
+The status `queued` means there is no checkpoint. `resume` means optimizer
+state exists. `score` means training is finished and local evaluation is
+pending. A scoring retry cannot start a T4. `scored` means the published
+operator and trial match the final checkpoint. No background timer, cloud
+credential or recurring job is installed.

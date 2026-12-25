@@ -255,6 +255,7 @@ def launch(
     sync_every: int = 500,
     max_seconds: int = 900,
     execute: bool = False,
+    expected_completed: int | None = None,
 ) -> dict:
     if any(
         type(v) is not int or not 1 <= v <= upper
@@ -273,6 +274,10 @@ def launch(
         if resume:
             identity, state = _verify(checkpoint, contract)
         completed = state.completed if state else 0
+        # Scheduler progress is observed outside this lock. A scoring retry
+        # must never allocate a session after a checkpoint rollback.
+        if expected_completed is not None and completed != expected_completed:
+            raise ValueError("queue progress changed before dispatch")
         total = job["spec"]["steps"]
         if not execute:
             return dict(
