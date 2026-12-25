@@ -214,6 +214,9 @@ and [Files draft](https://github.com/modelcontextprotocol/experimental-ext-file-
 
 ## Modeling and ML roadmap
 
+Use the [experiment index](docs/experiment-index.md) to identify the inputs,
+learning targets, validation data and known failure cases for each study.
+
 The [training lab](docs/training-lab.md) compares adaptive physics and data objectives.
 Open an offline inspector to trace current through a learned electrolyte correction to
 terminal voltage, inspect gradient conflicts and compare validation scores across seeds.
@@ -301,3 +304,5 @@ HTTP and MCP. Both paths leave existing prediction defaults unchanged.
 quasi-OCV and effective resistance curve from two full discharges, estimates
 initial SOC from rested voltage, and tests transfer on two other cells.
 Try `python -m battery.tools.predict --calibrated-example | python -m battery.tools.predict --request -`.
+The [transfer voltage figures](docs/lg-m50-transfer.md) overlay measured
+cells 03 and 04 against that frozen calibration and the recorded residual.
