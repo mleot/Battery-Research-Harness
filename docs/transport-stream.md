@@ -81,3 +81,40 @@ voltage standard deviation of only 0.394 mV. Rejecting nonphysical states and
 checking inventory and voltage limits is insufficient to ensure correctness.
 The benchmark measures transfer to simulated cells only. No experimental or
 multi-cycle degradation accuracy follows from these trajectories.
+
+## Using the stream from clients
+
+Start with `python -m battery.tools.predict --stream-example | python -m battery.tools.predict --stream -`.
+The same JSON works with `POST /v1/streams`, MCP `advance_cell` and the SDK below.
+
+```python
+from battery.tools.transport_stream import EXAMPLE, StreamRequest, advance_cell
+
+first = advance_cell(EXAMPLE)
+if first.checkpoint is None:
+    raise ValueError(first.diagnostics)
+second = advance_cell(StreamRequest(
+    parameters=EXAMPLE.parameters,
+    previous=first.checkpoint,
+    time_s=(120, 125, 240),
+    current_a=(-1, 0, 0),
+    include_electrolyte=True,
+))
+if second.trace:
+    print(second.trace.time_s[0], second.trace.voltage_v[-1])
+```
+
+Keep the checkpoint intact. Reuse the same mode, initial conditions and stack.
+Time is absolute, current is charging-positive and knots define linear ramps.
+The server holds no session. The repeated 120 s knot connects the packets.
+The second trace starts at 125 s. Concatenate traces without dropping samples.
+The optional electrolyte field contains one row per new time with 20 nodes in
+each of the negative electrode, separator and positive electrode, in that order.
+
+A valid stream returns `partial` with the `uncalibrated_stream` warning.
+The per-time standard deviation in mV uses three ensemble members and a
+population denominator. It cannot certify an error bound. On a rejected solve
+or incompatible ensemble the result is `not_applicable` and carries no new
+checkpoint. A malformed packet fails request validation. Keep the last valid
+checkpoint. Restarting physics at a packet boundary would discard the earlier
+drive, so use the complete history for an independent physics solve.

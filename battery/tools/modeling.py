@@ -225,8 +225,16 @@ def register_modeling(
         replay_cell,
     )
     from battery.tools.particle import ParticleRequest, ParticleResult, predict_particle
+    from battery.tools.transport_stream import StreamRequest, StreamResult, advance_cell
 
     for name, description, request, result, handler in (
+        (
+            "advance_cell",
+            "Advance an uncalibrated research SPMe trajectory by up to 600 s on a 5 s grid. Supply checkpoint as previous and repeat the last current and time to resume. Charging positive.",
+            StreamRequest,
+            StreamResult,
+            lambda r: advance_cell(r, code_revision=code_revision),
+        ),
         (
             "predict_particle",
             "Predict offline Chen2020 anode concentration at 50% SOC from a 600 s recipe. Choose spm, physics, data or hybrid. Learned modes can fall back to PyBaMM.",

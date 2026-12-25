@@ -21,6 +21,8 @@ from battery.tools.cell import (
 )
 from battery.tools.particle import EXAMPLE as PARTICLE_EXAMPLE
 from battery.tools.particle import ParticleRequest, predict_particle
+from battery.tools.transport_stream import EXAMPLE as STREAM_EXAMPLE
+from battery.tools.transport_stream import StreamRequest, advance_cell
 
 
 def main() -> int:
@@ -62,7 +64,16 @@ def main() -> int:
         action="store_true",
         help="Print a nonlinear SPMe voltage request with current reversal",
     )
+    group.add_argument(
+        "--stream-example", action="store_true", help="Print a resumable SPMe request"
+    )
+    group.add_argument(
+        "--stream", metavar="FILE", help="Advance a research SPMe packet, or - for stdin"
+    )
     args = parser.parse_args()
+    if args.stream_example:
+        print(STREAM_EXAMPLE.model_dump_json(exclude_unset=True))
+        return 0
     if args.transport_example:
         print(TRANSPORT_EXAMPLE.model_dump_json(exclude_unset=True))
         return 0
@@ -72,7 +83,14 @@ def main() -> int:
     if args.calibrated_example:
         print(calibrated_example().model_dump_json(exclude_unset=True))
         return 0
-    source = args.particle or args.request or args.replay or args.fit_radii or args.calibrate
+    source = (
+        args.stream
+        or args.particle
+        or args.request
+        or args.replay
+        or args.fit_radii
+        or args.calibrate
+    )
     if source is None:
         card = describe_predictor()
         print(
@@ -83,7 +101,9 @@ def main() -> int:
         return 0
     try:
         payload = sys.stdin.read() if source == "-" else Path(source).read_bytes()
-        if args.particle:
+        if args.stream:
+            result = advance_cell(StreamRequest.model_validate_json(payload))
+        elif args.particle:
             result = predict_particle(ParticleRequest.model_validate_json(payload))
         elif args.calibrate:
             result = calibrate_cell(CalibrationRequest.model_validate_json(payload))

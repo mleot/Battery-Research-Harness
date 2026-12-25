@@ -26,12 +26,35 @@ from battery.tools.cell import (
 )
 from battery.tools.particle import EXAMPLE as PARTICLE_EXAMPLE
 from battery.tools.particle import ParticleRequest, ParticleResult, predict_particle
+from battery.tools.transport_stream import EXAMPLE as STREAM_EXAMPLE
+from battery.tools.transport_stream import StreamRequest, StreamResult, advance_cell
 
 app = FastAPI(
     title="Battery Research • Cell prediction",
     version="1.0",
     description="Simulate one charging-positive Chen2020 profile. Start with the model card for a runnable example. Check partial results for fallback or accuracy warnings. An inapplicable run has no prediction.",
 )
+
+
+@app.post(
+    "/v1/streams",
+    tags=["Cell prediction"],
+    summary="Advance a research SPMe packet with an optional checkpoint",
+)
+def stream(
+    request: Annotated[
+        StreamRequest,
+        Body(
+            openapi_examples={
+                "start": {
+                    "summary": "Start a discharge",
+                    "value": STREAM_EXAMPLE.model_dump(mode="json", exclude_unset=True),
+                }
+            }
+        ),
+    ],
+) -> StreamResult:
+    return advance_cell(request)
 
 
 @app.post(
