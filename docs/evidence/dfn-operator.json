@@ -1,0 +1,400 @@
+{
+  "version": "1.0",
+  "design": {
+    "seeds": [
+      413,
+      417,
+      419
+    ],
+    "steps": 600,
+    "width": 32,
+    "rank": 12
+  },
+  "torch": "2.16.0",
+  "numpy": "2.5.5",
+  "pybamm": "26.12.0.0",
+  "cpu_threads": 1,
+  "sources": {
+    "battery.ml.dfn_operator": "26c8acb3fc29881399bab6dc15f97cec8ae93afa927a0f47ad1ec599dff68a58",
+    "battery.simulation.solver": "fac1feb8268cae8b03bb17a4a02fec5d8dd5a82bc0c22a7759ec2b9f6adb8bd3"
+  },
+  "runner": "379893a10b9d0e68dad711d366e781c505125e1e952de8493068902b5fab9341",
+  "artifacts": {
+    "train.npz": "7d52119a288026b4f4f96b3119844ff88c9bb2b70bb472a5543f3a15084eb5b2",
+    "weights.npz": "2a549dddd32cdeefb258303f3aa7af9fa133177753428bf85d0845857f6b6eb8",
+    "test.npz": "b19ec110ba0af5afe5b956c1cd454d4e34ac8f93774bff0e6d8a1d5113fdb913"
+  },
+  "training_s": 1.2774032920133322,
+  "wall_s": 20.65531058399938,
+  "parameters_per_seed": 1820,
+  "training_profiles": [
+    "ramp-00",
+    "ramp-01",
+    "ramp-02",
+    "ramp-03",
+    "ramp-04",
+    "ramp-05",
+    "ramp-06",
+    "ramp-07",
+    "ramp-08",
+    "ramp-09",
+    "ramp-10",
+    "ramp-11",
+    "wave-00",
+    "wave-01",
+    "wave-02",
+    "wave-03",
+    "wave-04",
+    "wave-05",
+    "wave-06",
+    "wave-07",
+    "wave-08",
+    "wave-09",
+    "wave-10",
+    "wave-11"
+  ],
+  "test_profiles": [
+    "ramp-00",
+    "ramp-01",
+    "ramp-02",
+    "ramp-03",
+    "reversal-00",
+    "reversal-01",
+    "reversal-02",
+    "reversal-03",
+    "chirp-00",
+    "chirp-01",
+    "chirp-02",
+    "chirp-03"
+  ],
+  "rms_scale_mv": {
+    "electrolyte": 0.34967964478400465,
+    "negative_eta": 2.0116757716652076,
+    "positive_eta": 0.17352384299857715,
+    "terminal": 0.42570042247911904
+  },
+  "rmse_mv": {
+    "pooled": {
+      "spme": {
+        "electrolyte": 0.29349276155961634,
+        "negative_eta": 1.7939625182868577,
+        "positive_eta": 0.19067036429477427,
+        "terminal": 0.35916059262793565
+      },
+      "linear": {
+        "electrolyte": 0.07843886708773902,
+        "negative_eta": 0.3352383760348062,
+        "positive_eta": 0.010615376681113096,
+        "terminal": 0.08073281821093203
+      },
+      "neural": {
+        "electrolyte": 0.03491515340354005,
+        "negative_eta": 0.13366859238028594,
+        "positive_eta": 0.01359164426915578,
+        "terminal": 0.042080811685421715
+      }
+    },
+    "chirp": {
+      "spme": {
+        "electrolyte": 0.21811616719815033,
+        "negative_eta": 1.4419509508178678,
+        "positive_eta": 0.18484107568571354,
+        "terminal": 0.2693526094944161
+      },
+      "linear": {
+        "electrolyte": 0.04185120171952845,
+        "negative_eta": 0.19226528181100944,
+        "positive_eta": 0.007744697112941626,
+        "terminal": 0.04243696945136462
+      },
+      "neural": {
+        "electrolyte": 0.03578677946928945,
+        "negative_eta": 0.12453794036629377,
+        "positive_eta": 0.015490264620640496,
+        "terminal": 0.04568085801224547
+      }
+    },
+    "ramp": {
+      "spme": {
+        "electrolyte": 0.3055815424832393,
+        "negative_eta": 1.7846957903430989,
+        "positive_eta": 0.14663360759786065,
+        "terminal": 0.37313465460542944
+      },
+      "linear": {
+        "electrolyte": 0.08839529265965794,
+        "negative_eta": 0.32661956881235865,
+        "positive_eta": 0.008377227104182743,
+        "terminal": 0.09271272527792586
+      },
+      "neural": {
+        "electrolyte": 0.029174267071006725,
+        "negative_eta": 0.06811621092948263,
+        "positive_eta": 0.006638971630332587,
+        "terminal": 0.03249384437854054
+      }
+    },
+    "reversal": {
+      "spme": {
+        "electrolyte": 0.3427233020441158,
+        "negative_eta": 2.0953622461095938,
+        "positive_eta": 0.231079911119705,
+        "terminal": 0.4185793773964328
+      },
+      "linear": {
+        "electrolyte": 0.09430120232673982,
+        "negative_eta": 0.439895470513535,
+        "positive_eta": 0.014418751642201856,
+        "terminal": 0.09569126399082621
+      },
+      "neural": {
+        "electrolyte": 0.03905601576792261,
+        "negative_eta": 0.18289986600518,
+        "positive_eta": 0.016436974767030512,
+        "terminal": 0.04658104147697894
+      }
+    }
+  },
+  "paired_rmse_mv": {
+    "ramp-00": {
+      "spme": {
+        "electrolyte": 0.24792797801001368,
+        "negative_eta": 1.4609503455786617,
+        "positive_eta": 0.11936656824494055,
+        "terminal": 0.30145602212549655
+      },
+      "linear": {
+        "electrolyte": 0.051815141448219186,
+        "negative_eta": 0.2107250550837613,
+        "positive_eta": 0.00694013489608802,
+        "terminal": 0.05322321154649071
+      },
+      "neural": {
+        "electrolyte": 0.024663329455794282,
+        "negative_eta": 0.0645412198484101,
+        "positive_eta": 0.004552050316528364,
+        "terminal": 0.026356302014443635
+      }
+    },
+    "ramp-01": {
+      "spme": {
+        "electrolyte": 0.30997150719487504,
+        "negative_eta": 1.9056071844329483,
+        "positive_eta": 0.16135911329923855,
+        "terminal": 0.3829426353605019
+      },
+      "linear": {
+        "electrolyte": 0.11019176242538264,
+        "negative_eta": 0.4174359888041067,
+        "positive_eta": 0.009080489770311494,
+        "terminal": 0.11640709398275724
+      },
+      "neural": {
+        "electrolyte": 0.03486248199907581,
+        "negative_eta": 0.07644450375455615,
+        "positive_eta": 0.008013794996279097,
+        "terminal": 0.04188181953244826
+      }
+    },
+    "ramp-02": {
+      "spme": {
+        "electrolyte": 0.3089200434856882,
+        "negative_eta": 1.7440795206864568,
+        "positive_eta": 0.12231517582831719,
+        "terminal": 0.37381714330215965
+      },
+      "linear": {
+        "electrolyte": 0.07037724016912086,
+        "negative_eta": 0.2523849933530646,
+        "positive_eta": 0.007184805854874818,
+        "terminal": 0.07308664264693365
+      },
+      "neural": {
+        "electrolyte": 0.026040404173602566,
+        "negative_eta": 0.053463843353006954,
+        "positive_eta": 0.0065065380633897935,
+        "terminal": 0.026573218703198436
+      }
+    },
+    "ramp-03": {
+      "spme": {
+        "electrolyte": 0.34718598129208417,
+        "negative_eta": 1.9831863826142853,
+        "positive_eta": 0.17538391092529212,
+        "terminal": 0.423860625667083
+      },
+      "linear": {
+        "electrolyte": 0.10712106111317822,
+        "negative_eta": 0.3799543820854568,
+        "positive_eta": 0.009923181637123352,
+        "terminal": 0.11250608251826673
+      },
+      "neural": {
+        "electrolyte": 0.030046236303673642,
+        "negative_eta": 0.07544242179094633,
+        "positive_eta": 0.007001904550656891,
+        "terminal": 0.03268825897037187
+      }
+    },
+    "reversal-00": {
+      "spme": {
+        "electrolyte": 0.29780322171393453,
+        "negative_eta": 1.8674908961576104,
+        "positive_eta": 0.20735321859187048,
+        "terminal": 0.36583171919785573
+      },
+      "linear": {
+        "electrolyte": 0.06925708876082697,
+        "negative_eta": 0.36493218448548437,
+        "positive_eta": 0.012115027576325595,
+        "terminal": 0.07003668327381975
+      },
+      "neural": {
+        "electrolyte": 0.033038575237086885,
+        "negative_eta": 0.15597146217486235,
+        "positive_eta": 0.013914822656860691,
+        "terminal": 0.040682343981557095
+      }
+    },
+    "reversal-01": {
+      "spme": {
+        "electrolyte": 0.36060288474052954,
+        "negative_eta": 2.200731122017951,
+        "positive_eta": 0.24551801170585408,
+        "terminal": 0.4403957663716502
+      },
+      "linear": {
+        "electrolyte": 0.10102504649411422,
+        "negative_eta": 0.48759553177984916,
+        "positive_eta": 0.0162579250183581,
+        "terminal": 0.10193767522298021
+      },
+      "neural": {
+        "electrolyte": 0.04099640964194061,
+        "negative_eta": 0.2029649886257303,
+        "positive_eta": 0.018262983774336244,
+        "terminal": 0.049334455544031326
+      }
+    },
+    "reversal-02": {
+      "spme": {
+        "electrolyte": 0.32677353204909065,
+        "negative_eta": 2.0078701982442815,
+        "positive_eta": 0.21832373573734948,
+        "terminal": 0.39936878551409427
+      },
+      "linear": {
+        "electrolyte": 0.08939811984806402,
+        "negative_eta": 0.4208838429960206,
+        "positive_eta": 0.013323684554558032,
+        "terminal": 0.09069433875859745
+      },
+      "neural": {
+        "electrolyte": 0.03861240503766295,
+        "negative_eta": 0.16001408545602522,
+        "positive_eta": 0.015529460727493992,
+        "terminal": 0.04528208728731906
+      }
+    },
+    "reversal-03": {
+      "spme": {
+        "electrolyte": 0.37991434095314214,
+        "negative_eta": 2.280326581443608,
+        "positive_eta": 0.250303808148512,
+        "terminal": 0.46212344246316556
+      },
+      "linear": {
+        "electrolyte": 0.11214383106503477,
+        "negative_eta": 0.4753566963167522,
+        "positive_eta": 0.015588040495551158,
+        "terminal": 0.11447874169436703
+      },
+      "neural": {
+        "electrolyte": 0.04287561767062821,
+        "negative_eta": 0.20659877244000185,
+        "positive_eta": 0.017674092383136962,
+        "terminal": 0.050396077779565444
+      }
+    },
+    "chirp-00": {
+      "spme": {
+        "electrolyte": 0.1820109568692631,
+        "negative_eta": 1.2647699847022147,
+        "positive_eta": 0.180045483706021,
+        "terminal": 0.22809108072316148
+      },
+      "linear": {
+        "electrolyte": 0.030541327267167555,
+        "negative_eta": 0.14044387172321984,
+        "positive_eta": 0.0063298553111840955,
+        "terminal": 0.030449509437872065
+      },
+      "neural": {
+        "electrolyte": 0.036635920430772684,
+        "negative_eta": 0.12420768788249101,
+        "positive_eta": 0.01584277828701708,
+        "terminal": 0.04692973498423738
+      }
+    },
+    "chirp-01": {
+      "spme": {
+        "electrolyte": 0.23463503303214994,
+        "negative_eta": 1.5213625142591731,
+        "positive_eta": 0.18922386538216712,
+        "terminal": 0.28821871852181696
+      },
+      "linear": {
+        "electrolyte": 0.04272671311660997,
+        "negative_eta": 0.2047613863057425,
+        "positive_eta": 0.008219611880705774,
+        "terminal": 0.04305322260093386
+      },
+      "neural": {
+        "electrolyte": 0.03571203492962735,
+        "negative_eta": 0.12374128953551271,
+        "positive_eta": 0.01562904236273111,
+        "terminal": 0.045612655420489714
+      }
+    },
+    "chirp-02": {
+      "spme": {
+        "electrolyte": 0.21046033268657538,
+        "negative_eta": 1.432210098977117,
+        "positive_eta": 0.18553007935792323,
+        "terminal": 0.26126387002901463
+      },
+      "linear": {
+        "electrolyte": 0.0476391501278917,
+        "negative_eta": 0.19733191334423103,
+        "positive_eta": 0.007465079043617516,
+        "terminal": 0.0489116562754934
+      },
+      "neural": {
+        "electrolyte": 0.035136079894290954,
+        "negative_eta": 0.11933297964307335,
+        "positive_eta": 0.013777480396662082,
+        "terminal": 0.0439473863627632
+      }
+    },
+    "chirp-03": {
+      "spme": {
+        "electrolyte": 0.24046519663319063,
+        "negative_eta": 1.5334527696181375,
+        "positive_eta": 0.18444900450516352,
+        "terminal": 0.29470142919817943
+      },
+      "linear": {
+        "electrolyte": 0.04447762394257945,
+        "negative_eta": 0.2174216270496444,
+        "positive_eta": 0.008750133749115097,
+        "terminal": 0.04506087864122914
+      },
+      "neural": {
+        "electrolyte": 0.03564674072298056,
+        "negative_eta": 0.13061002207791764,
+        "positive_eta": 0.016574487532404588,
+        "terminal": 0.046180905433118764
+      }
+    }
+  }
+}

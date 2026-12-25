@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Through the cell · DFN potential study</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f6f6f1;color:#172e39;font:15px/1.5 system-ui;margin:0}
+main{max-width:1100px;margin:auto;padding:36px clamp(14px,4vw,50px)}
+header{display:flex;align-items:center;flex-wrap:wrap;gap:12px;border-top:2px solid;padding-top:12px}
+small,header,output{font:600 12px/1.4 ui-monospace,monospace;letter-spacing:.04em}
+header span{margin-left:auto;color:#147362}
+h1{font:500 clamp(38px,5vw,65px)/1.08 Georgia,serif;letter-spacing:-.035em;margin:26px 0 10px}
+p{margin:0;max-width:810px;color:#50636b}
+section,.controls{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.controls{grid-template-columns:auto 1fr auto;align-items:end;margin-top:25px;padding:16px;background:#e2ece7;border-radius:9px}
+label{display:grid;gap:6px;color:#40585f;font-size:13px;font-weight:600}
+select{font:inherit;background:white;color:#172e39;border:1px solid #bdcbc6;border-radius:6px;padding:7px 9px}
+input{width:100%;height:33px;margin:0;accent-color:#067969}
+output{color:#005b50}
+aside{display:flex;gap:16px;flex-wrap:wrap;margin:17px 0;font-size:13px}
+aside span:before{display:inline-block;content:"";width:23px;height:3px;background:var(--c);vertical-align:middle;margin-right:5px}
+article{background:#fff;padding:17px 15px 13px;border:1px solid #dce1dd;border-radius:9px;min-width:0}
+h2{font:500 21px/1.25 Georgia,serif;margin:0 0 3px}
+article p,footer{font-size:13px}
+svg{display:block;width:100%;margin-top:6px}
+text{font:12px system-ui;fill:#5d727b}
+footer{margin-top:20px;padding-top:16px;border-top:1px solid #bdcbc6}
+@media(max-width:740px){section,.controls{grid-template-columns:1fr}.controls{gap:8px}article{padding:13px 10px}main{padding-top:20px}aside{gap:9px}header span{margin-left:0}}
+</style>
+<main>
+<header>BATTERY RESEARCH &nbsp;/&nbsp; HELD-OUT DRIVES <span>Chen2020 &nbsp;·&nbsp; 55% initial SOC &nbsp;·&nbsp; 25 °C</span></header>
+<h1>Through the cell</h1>
+<p>Explore how a change in current shifts local electrical potentials. The DFN simulation supplies the reference. Each correction adds a prediction from current history to the simpler SPMe simulation.</p>
+<div class="controls">
+<label>Test profile<select id="profile"></select></label>
+<label><output id="readout" for="time"></output><input id="time" type="range" min="0" max="60" step="1" value="24" aria-label="Sample time in ten-second steps"></label>
+<label>Display<select id="mode"><option value="residual">Error against DFN</option><option value="raw">Potential</option></select></label>
+</div>
+<aside id="legend"></aside>
+<section>
+<article><h2>Current</h2><p>Amperes · positive during charging</p><div id="amps"></div></article>
+<article><h2>Terminal voltage</h2><p id="voltage"></p><div id="terminal"></div></article>
+<article style="grid-column:1/-1"><h2>Electrolyte potential</h2><p>Relative to the negative current collector · mV</p><div id="liquid"></div></article>
+<article><h2>Negative reaction overpotential</h2><p>Current collector to separator · mV</p><div id="negative"></div></article>
+<article><h2>Positive reaction overpotential</h2><p>Separator to current collector · mV</p><div id="positive"></div></article>
+</section>
+<footer>
+<p><strong>Reading the plots.</strong> Move the time slider to inspect all 60 electrolyte volumes and both 20-volume electrodes. Each region has equal plotting width. Grid positions are cell centers, and the physical thickness of each region differs. Error equals prediction minus DFN.</p>
+<p style="margin-top:8px"><strong>What was learned.</strong> The networks use current, accumulated charge and five filtered current histories to predict 101 corrections. Three models trained on the same 24 synthetic profiles supply the neural mean. The linear fit uses the same inputs. These are simulated potentials with no measured internal validation.</p>
+</footer>
+</main>
+<script type="application/json" id="data">__DFN_PROFILES__</script>
+<script>
+const get=id=>document.getElementById(id), profiles=JSON.parse(get('data').textContent);
+const methods=[['dfn_mv','DFN','#223746'],['spme_mv','SPMe','#c65932'],['linear_mv','Linear correction','#7761b0'],['neural_mv','Neural correction','#00796c']];
+profiles.forEach((row,i)=>get('profile').add(new Option(row.name,i)));
+get('profile').value='4';
+function plot(id,lines,markers,knot=null){
+ const w=Math.max(300,get(id).clientWidth),h=176,l=60,r=w-18,vals=lines.flatMap(s=>s[0]);
+ let lo=Math.min(...vals),hi=Math.max(...vals);
+ if(hi-lo<1e-5){lo-=.005;hi+=.005;}
+ const span=hi-lo,pad=.08*span;
+ const X=t=>l+t*(r-l),Y=v=>14+(hi+pad-v)/(span+2*pad)*128;
+ const n=lines[0][0].length,at=i=>X(knot===null?(i+.5)/n:i/(n-1));
+ let svg='';
+ if(id==='liquid')svg+='<rect x="'+X(1/3)+'" y="14" width="'+(r-l)/3+'" height="128" fill="#f1f3ec"/>';
+ for(let j=0;j<3;j++){
+   const v=lo+j*span/2,y=Y(v);
+   svg+='<path d="M'+l+' '+y+'H'+r+'" stroke="#e0e6e3"/><text x="'+(l-7)+'" y="'+(y+4)+'" text-anchor="end">'+v.toFixed(span<.1?4:span<1?3:2)+'</text>';
+ }
+ markers.forEach(([t,s])=>svg+='<text text-anchor="middle" x="'+X(t)+'" y="163">'+s+'</text>');
+ lines.forEach(([a,c])=>{
+   const points=a.map((v,i)=>at(i)+','+Y(v)).join(' ');
+   svg+='<polyline points="'+points+'" fill="none" stroke="'+c+'" stroke-width="2" stroke-linejoin="round"/>';
+ });
+ if(knot!==null){
+   svg+='<path d="M'+at(knot)+' 10V143" stroke="#485c60" stroke-dasharray="3 3"/>';
+   lines.forEach(([a,c])=>svg+='<circle cx="'+at(knot)+'" cy="'+Y(a[knot])+'" r="3.5" fill="'+c+'"/>');
+ }
+ get(id).innerHTML='<svg role="img" aria-label="'+id+' profile" viewBox="0 0 '+w+' '+h+'">'+svg+'</svg>';
+}
+function draw(){
+ const p=profiles[+get('profile').value],t=+get('time').value,error=get('mode').value==='residual';
+ const series=read=>methods.map(([key,,color])=>[read(p[key]).map((v,i)=>v-(error?read(p.dfn_mv)[i]:0)),color]);
+ const times=[[0,'0 s'],[.5,'300 s'],[1,'600 s']],cells=[[.025,'1'],[.475,'10'],[.975,'20']];
+ get('readout').textContent=(10*t)+' s  ·  '+p.current_a[t].toFixed(3)+' A  ·  DFN '+(p.dfn_mv[t][100]/1000).toFixed(4)+' V';
+ get('legend').innerHTML=methods.map(([,label,c])=>'<span style="--c:'+c+'">'+label+'</span>').join('');
+ get('voltage').textContent=error?'Prediction minus DFN · mV':'Collector potential difference · V';
+ plot('amps',[[p.current_a,'#223746']],times,t);
+ plot('terminal',series(a=>a.map(r=>r[100]/(error?1:1000))),times,t);
+ plot('liquid',series(a=>a[t].slice(0,60)),[[1/6,'Negative'],[.5,'Separator'],[5/6,'Positive']]);
+ plot('negative',series(a=>a[t].slice(60,80)),cells);
+ plot('positive',series(a=>a[t].slice(80,100)),cells);
+}
+document.querySelectorAll('select,input').forEach(e=>e.addEventListener('input',draw));
+window.addEventListener('resize',draw);draw();
+</script>
+</html>
