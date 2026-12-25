@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Battery Research · Model inspector</title>
+<style>
+:root{
+  --ink:#162936; --muted:#506572; --line:#d7e1e4; --sheet:#f5f8f8;
+  --teal:#006c61; --pale:#e1f3ed; --rust:#ae4a24; --blue:#315bc7;
+  --mono:ui-monospace,"SF Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--sheet);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+header,section,.panel{background:white}
+header{border-bottom:1px solid var(--line)}
+main,.bar{width:min(1200px,93%);margin:auto}
+main{padding:29px 0 56px}
+.bar,.row,.actions,nav,.swatches,.group,.legend{display:flex;align-items:center;gap:12px}
+.bar,.row{justify-content:space-between;flex-wrap:wrap}
+.bar{padding:14px 0}
+.brand{font-weight:650;letter-spacing:-.035em;font-size:18px;display:flex;align-items:center;gap:9px}
+nav{gap:24px;flex-wrap:wrap;font-size:14px}
+a{color:var(--muted);text-decoration:none}
+a:hover,a:focus-visible{text-decoration:underline;color:var(--teal)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(32px,4vw,46px);letter-spacing:-.045em;line-height:1.12;font-weight:570;margin:6px 0 9px}
+h2{font-size:24px;line-height:1.25;font-weight:600;letter-spacing:-.034em}
+h3{font-size:16px;line-height:1.3;font-weight:630;letter-spacing:-.02em}
+p{color:var(--muted);max-width:78ch}
+small,.note{color:var(--muted);font-size:13px;line-height:1.55}
+.eyebrow,.field>span{font:600 11px/1.4 var(--mono);letter-spacing:.105em;text-transform:uppercase;color:var(--teal)}
+.field>span{color:var(--muted);margin-bottom:6px;display:block}
+section{border:1px solid var(--line);border-radius:15px;margin-top:26px;scroll-margin-top:14px;overflow:hidden}
+.pad{padding:24px 27px}
+.rule{border-top:1px solid var(--line)}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px;scroll-margin-top:14px}
+#runInfo+section{margin-top:18px}
+#runInfo+section .pad{padding-block:17px}
+.field{min-width:0}
+button,select{color:inherit;font:inherit;background:#fff;cursor:pointer}
+select{padding:11px 12px;width:100%;font-size:15px;font-weight:540;border:1px solid #c0d0d4;border-radius:8px;text-overflow:ellipsis}
+select:hover,button:hover{color:var(--teal)}
+button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.group{background:var(--sheet);padding:3px;border:1px solid var(--line);border-radius:8px;gap:2px}
+button{border:0;background:transparent;padding:0}
+.group button{border-radius:5px;font-size:13px;font-weight:550;color:var(--muted);padding:6px 11px}
+.group button[aria-pressed=true]{background:var(--ink);color:white}
+.legend,.swatches{flex-wrap:wrap;gap:8px 18px;color:var(--muted);font-size:13px}
+.legend span,.key{display:inline-flex;align-items:center;gap:7px}
+.swatches{margin:10px 0}
+.key i,.legend i{display:inline-block;width:18px;border-top:3px solid var(--teal)}
+.key .ref,.legend .ref{border-top:2px dashed var(--ink)}
+.legend .err,.key .err{border-color:var(--rust)}
+.chart{position:relative;touch-action:pan-y;cursor:crosshair}
+.chart svg{width:100%;display:block;overflow:visible}
+.chart text{font:12px var(--mono);fill:var(--muted)}
+.chart .axis-label{font:600 12px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:var(--ink)}
+.chart .pointer{stroke:#647983;stroke-dasharray:3 3}
+.chart .grid{stroke:#e4eaed;stroke-width:1}
+.chart .zero{stroke:#adbfc5}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 314px}
+.aside{padding:22px 24px;border-left:1px solid var(--line);background:#fbfcfc}
+.trace{padding:15px 25px 21px}
+.spacing{margin:6px 0 0}
+#sample{font:500 28px/1.35 var(--mono);letter-spacing:-.05em}
+#phase{color:var(--teal);font-size:13px;font-weight:600}
+#sampleRange,#stepRange{accent-color:var(--teal);cursor:pointer;width:100%;margin:10px 0 14px}
+dl{margin:0}
+dl div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;font-size:13px;border-bottom:1px solid var(--line)}
+dt{color:var(--muted)}
+dd{margin:0;font:13px var(--mono)}
+#summary{background:var(--pale);border-radius:9px;padding:17px;margin-top:20px}
+#summary strong{display:block;font-size:26px;letter-spacing:-.04em;color:var(--teal);font-weight:585}
+#summary p{font-size:13px;color:#22564f}
+#sampleLabel{display:block;margin-bottom:6px}
+#samplePanel .note{margin-top:13px}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);margin-top:18px}
+.stage{position:relative;padding:10px 23px;border-left:1px solid var(--line)}
+.stage:first-child{border:0;padding-left:0}
+.stage:last-child{padding-right:0}
+.stage+.stage:before{content:'→';position:absolute;left:-13px;top:35px;background:white;font-size:21px;color:var(--muted);width:25px;text-align:center}
+.stage svg{display:block;width:100%;height:70px;margin-bottom:12px}
+.stage p,.explain p{font-size:14px;margin-top:7px}
+.explain{background:#f1f8f6;display:grid;grid-template-columns:1fr 1fr;gap:28px}
+#diag{grid-template-columns:minmax(0,1fr) minmax(340px,37%)}
+#diag .aside{padding:24px}
+#diag .aside p{margin-top:10px}
+#history{margin-top:12px}
+#checkpoint{font:600 14px var(--mono);color:var(--teal)}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;text-align:right;white-space:nowrap}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:550;color:var(--muted)}
+td{font-family:var(--mono)}
+th:first-child,td:first-child{text-align:left}
+tbody tr:last-child td,tbody tr:last-child th{border-bottom:0}
+#objectives th:first-child,#objectives td:first-child{padding-left:0}
+#objectives button{font-weight:600;display:flex;align-items:center;gap:8px;text-align:left}
+#objectives button:before{content:'';width:10px;height:10px;background:var(--color);border-radius:50%}
+#objectives button[aria-pressed=false]{opacity:.6;text-decoration:line-through}
+#objectiveHelp{margin-top:10px}
+#matrix{margin-top:8px;font-size:12px;border-collapse:separate;border-spacing:3px}
+#matrix td,#matrix th{padding:6px 3px;text-align:center;border:0}
+#matrix td{font-size:12px;border-radius:4px;font-weight:550;height:39px}
+#matrix th:first-child{text-align:left}
+#matrix td.empty{background:#eef2f3;color:#5a6c71}
+.scale{height:7px;border-radius:10px;background:linear-gradient(to right,#b64e28,#fcf8f0,#067467);margin:16px 0 6px}
+#pairs{font-size:14px;color:var(--ink);margin-top:16px}
+#methodInfo{margin-top:7px;color:#28584e}
+#scores th,#scores td{padding:14px}
+#frontier[hidden]{display:none}
+#frontier .trace{min-width:0}
+#scatter{cursor:auto;touch-action:auto}
+#scatter circle{cursor:pointer}
+#scatter circle:focus-visible,#scatter circle:hover{stroke:var(--ink);stroke-width:3;outline:none}
+#frontier .aside{display:flex;flex-direction:column;justify-content:center}
+#pointName{margin:8px 0 12px}
+#openPoint{margin:16px 0 10px;color:white;background:var(--teal);padding:9px 14px;border-radius:7px;font-weight:550}
+#openPoint:hover{background:#014e46}
+#scores th:first-child,#scores td:first-child{padding-left:27px}
+#scores td:first-child{font:inherit}
+#scores button{text-align:inherit;font:inherit}
+#scores td button{font-size:14px;color:var(--teal);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+#scores tr[aria-current=true]{background:#eaf6f2}
+#scores tbody tr:hover{background:#f3f9f7}
+#scores .front{color:var(--teal);font-weight:600}
+#scores thead{border-top:1px solid var(--line)}
+footer{margin-top:24px;color:var(--muted);font-size:13px}
+summary{cursor:pointer;color:var(--ink);font-weight:600}
+code{overflow-wrap:anywhere}
+@media(max-width:960px){
+  #diag,.split{grid-template-columns:1fr}
+  .aside{border:0;border-top:1px solid var(--line)}
+  #samplePanel{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;align-items:center}
+  #samplePanel .note{margin:0}
+  #summary{margin:0}
+  #matrix{max-width:480px}
+  .flow{grid-template-columns:1fr 1fr;gap:24px}
+  .stage,.stage:first-child{border:0;padding:0}
+  .stage+.stage:before{display:none}
+}
+@media(max-width:600px){
+  body{font-size:14px}
+  .filters,.explain,#samplePanel{grid-template-columns:1fr}
+  .pad,.aside,#diag .aside{padding:18px}
+  .trace{padding:12px 15px 18px}
+  .stage p,.explain p,.legend{font-size:13px}
+  .bar{gap:15px}
+  nav{gap:12px;font-size:13px}
+  main{padding-top:24px}
+  h2{font-size:21px}
+  #samplePanel dl div{padding:7px 0}
+  .group button{padding:6px 8px}
+  .flow{gap:17px}
+  .stage svg{height:54px}
+  .stage h3{font-size:15px}
+  .chart text{font-size:10px}
+  th,td{padding:9px}
+  .swatches{gap:5px 10px}
+  .legend{gap:6px 13px}
+}
+@media print{
+  body{background:white}
+  section,.chart,table{break-inside:avoid}
+  nav,input[type=range]{display:none}
+  *{print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand"><svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
+      <rect width="36" height="36" rx="9" fill="#006c61"/>
+      <path d="M5 19H11L15 9 20 27 24 16 26 19H31" stroke="white" stroke-width="2.2" fill="none" stroke-linejoin="round"/>
+    </svg> Battery Research</div>
+    <nav aria-label="Report"><a href="#response">Cell response</a><a href="#path">Model path</a><a href="#training">Training</a><a href="#comparison">Compare runs</a></nav>
+  </div>
+</header>
+<main>
+  <div class="eyebrow">Simulation study &nbsp; / &nbsp; PyBaMM · SPMe</div>
+  <h1>Battery model inspector</h1>
+  <p>Follow a current profile through a cell model. See where a neural network changes the electrolyte concentration and how that affects terminal voltage.</p>
+  <div id="response" class="filters">
+    <label class="field"><span>Training run</span><select id="run"></select></label>
+    <label class="field"><span>Simulated current profile</span><select id="profile"></select></label>
+  </div>
+  <p id="runInfo" class="note spacing"></p>
+  <section aria-labelledby="responseHeading">
+    <div class="row pad">
+      <div>
+        <h2 id="responseHeading">Cell response</h2>
+        <p id="conditions" class="spacing note"></p>
+      </div>
+      <div class="group" id="signal" role="group" aria-label="Response variable">
+        <button data-key="voltage" aria-pressed="true">Terminal voltage</button>
+        <button data-key="salt" aria-pressed="false">Salt concentration</button>
+      </div>
+    </div>
+    <div class="split rule">
+      <div class="trace">
+        <div class="legend"><span><i class="ref"></i>PyBaMM reference</span><span><i></i>Prediction</span><span><i class="err"></i>Signed error</span></div>
+        <div id="cell" class="chart"></div>
+        <p class="note" id="responseNote"></p>
+      </div>
+      <div class="aside" id="samplePanel">
+        <div>
+          <label for="sampleRange" class="eyebrow" id="sampleLabel">Time sample</label>
+          <div class="row"><output for="sampleRange" id="sample"></output><span id="phase"></span></div>
+          <input id="sampleRange" type="range" min="0" value="0" step="1">
+          <dl>
+            <div><dt>Current</dt><dd id="amps"></dd></div>
+            <div><dt class="key"><i class="ref"></i>Reference</dt><dd id="ref"></dd></div>
+            <div><dt class="key"><i></i>Prediction</dt><dd id="pred"></dd></div>
+            <div><dt class="key"><i class="err"></i>Signed error</dt><dd id="err"></dd></div>
+          </dl>
+        </div>
+        <div id="summary"><h3 id="metric"></h3><strong id="score"></strong><p id="coverage"></p></div>
+        <p class="note">Point to a trace or use the slider to inspect the same instant across all three plots.</p>
+      </div>
+    </div>
+  </section>
+  <section id="path" aria-labelledby="pathHeading">
+    <div class="pad">
+      <div class="eyebrow">01 &nbsp; Prediction</div>
+      <h2 id="pathHeading" class="spacing">From current to voltage</h2>
+      <div class="flow">
+        <div class="stage">
+          <svg viewBox="0 0 160 70" aria-hidden="true">
+            <path d="M5 35H155" stroke="#b3c5cc" stroke-dasharray="4 3"/>
+            <path id="miniInput" fill="none" stroke="#315bc7" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+          <h3>1. Supply the current</h3>
+          <p id="flowInput"></p>
+        </div>
+        <div class="stage">
+          <svg viewBox="0 0 160 70" aria-hidden="true">
+            <defs>
+              <pattern id="grains" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="5" fill="#37877e"/></pattern>
+              <pattern id="particles" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="5" fill="#526991"/></pattern>
+            </defs>
+            <path fill="#daeee9" d="M16 8H144V62H16Z"/>
+            <rect x="16" y="8" width="48" height="54" fill="url(#grains)"/>
+            <rect x="96" y="8" width="48" height="54" fill="url(#particles)"/>
+            <path stroke="#9cc6c2" stroke-width="2" stroke-dasharray="3 2" d="M74 8V62M80 8V62M86 8V62"/>
+            <path stroke="#354b60" stroke-width="4" d="M14 8V62M146 8V62"/>
+            <path stroke="#354b60" stroke-width="2" d="M1 35H9M151 35H159M155 31V39"/>
+          </svg>
+          <h3>2. Solve the physics</h3>
+          <p>The single-particle model with electrolyte (SPMe) tracks lithium in both electrodes and estimates salt transport with a linear approximation.</p>
+        </div>
+        <div class="stage">
+          <svg viewBox="0 0 160 70" id="network" aria-hidden="true"></svg>
+          <h3 id="networkTitle"></h3>
+          <p id="networkText"></p>
+        </div>
+        <div class="stage">
+          <svg viewBox="0 0 160 70" aria-hidden="true"><path id="miniOutput" fill="none" stroke="#006c61" stroke-width="2" stroke-linejoin="round"/></svg>
+          <h3>4. Read the voltage</h3>
+          <p>PyBaMM combines the corrected salt field with the two electrode states and the current to calculate terminal voltage.</p>
+        </div>
+      </div>
+    </div>
+    <div class="explain pad rule">
+      <div><h3>What enters the network?</h3><p>Six locations in the linear salt field provide 36 features describing present and past conditions. The network sees no future current or reference voltage during prediction.</p></div>
+      <div><h3>What can it change?</h3><p>The network redistributes salt across 60 positions. Removing the volume-weighted mean of its correction keeps the total salt inventory fixed.</p></div>
+    </div>
+  </section>
+  <section id="training" aria-labelledby="trainHeading">
+    <div class="pad">
+      <div class="eyebrow">02 &nbsp; Optimization</div>
+      <h2 id="trainHeading" class="spacing">What the network learns</h2>
+      <p id="dataRecipe" class="spacing"></p>
+      <p id="methodInfo"></p>
+    </div>
+    <div class="split rule" id="diag">
+      <div class="pad">
+        <div class="row">
+          <h3>Training history</h3>
+          <div class="group" id="mode" role="group" aria-label="Training quantity">
+            <button data-key="losses" aria-pressed="true">Loss</button>
+            <button data-key="weights" aria-pressed="false">Weights</button>
+            <button data-key="norms" aria-pressed="false">Gradient norms</button>
+          </div>
+        </div>
+        <div class="chart" id="history"></div>
+        <div class="row"><label class="note" for="stepRange">Recorded step</label><output id="checkpoint" for="stepRange"></output></div>
+        <input id="stepRange" type="range" min="0" value="0" step="1">
+        <div class="tablewrap">
+          <table id="objectives">
+            <thead><tr><th scope="col">Objective</th><th scope="col">Loss</th><th scope="col">Weight</th><th scope="col">Grad. norm</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p id="objectiveHelp" class="note"></p>
+      </div>
+      <div class="aside">
+        <h3>Do the objectives agree?</h3>
+        <p class="note">Gradient cosine similarity compares the directions each loss would push the model at this step.</p>
+        <div class="tablewrap"><table id="matrix" aria-label="Gradient cosine similarity"></table></div>
+        <div class="scale"></div>
+        <div class="row note"><span>−1 Oppose</span><span>0 Orthogonal</span><span>+1 Align</span></div>
+        <p id="pairs"></p>
+        <p class="note">A negative value signals a trade-off on this batch. A dash means a direction was undefined or unavailable.</p>
+      </div>
+    </div>
+    <div id="terms" class="pad rule"></div>
+  </section>
+  <section id="comparison" aria-labelledby="comparisonHeading">
+    <div class="pad">
+      <div class="eyebrow">03 &nbsp; Validation</div>
+      <h2 id="comparisonHeading" class="spacing">Compare runs</h2>
+      <p class="spacing">Lower errors are better. The scatterplot and run table use validation scores. Choose a run to inspect the same current profile, or sort by a column heading.</p>
+    </div>
+    <details class="pad rule" id="groupSummary" hidden open>
+      <summary>How consistent are repeated runs?</summary>
+      <p class="note spacing">Median RMSE across seeds. Brackets show the lowest and highest error. Use validation for selection. Test drives provide a separate check on transfer.</p>
+      <div class="tablewrap"><table><thead><tr><th>Configuration</th><th>Seeds</th><th>Validation · mV</th><th>Validation · mol/m³</th><th>Test · mV</th><th>Test · mol/m³</th></tr></thead><tbody id="groups"></tbody></table></div>
+    </details>
+    <div id="frontier" class="split rule">
+      <div class="trace">
+        <div id="scatter" class="chart"></div>
+        <p class="note">Lower left is better. Green marks the Pareto front. The outer ring identifies the active run. Use the table to distinguish overlapping results.</p>
+      </div>
+      <div class="aside">
+        <div class="eyebrow" id="pointGroup"></div>
+        <h3 id="pointName"></h3>
+        <dl>
+          <div><dt>Voltage RMSE</dt><dd id="pointVoltage"></dd></div>
+          <div><dt>Salt RMSE</dt><dd id="pointSalt"></dd></div>
+        </dl>
+        <button id="openPoint">Inspect this run ↑</button>
+        <p class="note">Choose a point to see its validation errors.</p>
+      </div>
+    </div>
+    <div class="tablewrap"><table id="scores"><thead></thead><tbody></tbody></table></div>
+    <div class="explain pad rule">
+      <div><h3>Read the trade-offs</h3><p id="paretoNote"></p></div>
+      <div><h3>Scope of the evidence</h3><p>PyBaMM provides simulated reference states and voltages. A close voltage fit can hide errors inside the cell. Performance on measured cells and longer drives requires separate validation.</p></div>
+    </div>
+    <details class="pad rule" id="holdout">
+      <summary>Held-out test results for the active run</summary>
+      <p class="note spacing" id="testValues"></p>
+    </details>
+  </section>
+  <footer><details><summary>Experiment details</summary><div id="provenance"></div></details></footer>
+</main>
+<script type="application/json" id="experiment">__EXPERIMENT_JSON__</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const report = JSON.parse($("experiment").textContent);
+const {runs,profiles,setup,measured} = report;
+const text = (id,value) => $(id).textContent = value;
+const fmt = (x,d=3) => !Number.isFinite(x) ? "—" :
+  x !== 0 && (Math.abs(x)<10**(-d) || Math.abs(x)>=1e5) ? x.toExponential(2) : x.toFixed(d);
+const signed = (x,d) => (x>0?"+":"") + fmt(x,d);
+const fmtTick = n => n===0 ? "0" : Math.abs(n)<0.001 || Math.abs(n)>=1e5 ?
+  n.toExponential(1).replace(".0e","e") : String(+n.toPrecision(6));
+const esc = s => String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+const colors = ["#2756b9","#006c61","#b04d22","#8346aa","#96660e","#457580"];
+const terms = {
+  pde:["PDE","Does the salt field obey the nonlinear transport equation on unlabeled drives?"],
+  salt:["Salt","How closely do concentrations match PyBaMM across all 60 positions?"],
+  voltage:["Voltage","How close is voltage to the simulated label? Training uses a local approximation to the voltage equation."],
+  flux:["Flux","Does salt move correctly between adjacent volumes after scaling by face conductance?"],
+  voltage_slope:["Slope","Does the change in voltage over each five-second interval match the reference?"]
+};
+const architectures = {
+  deeponet:["DeepONet","A learned combination of spatial patterns turns the history features into a salt correction."],
+  nonlinear:["Nonlinear DeepONet","An extra nonlinear layer mixes the features before combining spatial patterns."],
+  fno:["Fourier operator","Spatial frequency modes mix information across the cell, while a local path keeps nearby detail."],
+  recurrent:["Recurrent network","A gated recurrent unit carries a memory of earlier states from one time step to the next."],
+  neural_ode:["Neural ODE","The physical features drive a learned differential equation. Its evolving hidden state produces the correction."]
+};
+const methods = {
+  fixed:"Fixed weights keep each loss multiplier constant.",
+  gradnorm:"GradNorm adjusts weights using gradient magnitudes and how quickly each loss is falling.",
+  annealing:"Gradient annealing adjusts weights to balance the sizes of the proposed updates.",
+  relobralo:"ReLoBRaLo uses relative progress over different time intervals to rebalance objectives.",
+  curriculum:"Curriculum training starts with physics and brings in supervised losses gradually.",
+  pcgrad:"PCGrad projects conflicting gradient components away before combining the updates. The matrix shows directions before projection."
+};
+let run = runs[0], profile = profiles[0], signal="voltage", quantity="losses";
+let sample = 0, checkpoint = 0, objectives = [], hidden = new Set();
+const title = key => terms[key]?.[0] || key;
+const range = (n,fn) => Array.from({length:n},(_,i)=>fn(i));
+const locator = new Map();
+function ticks(lo,hi,count){
+  if (lo===hi) return [lo];
+  const rough=(hi-lo)/count, scale=10**Math.floor(Math.log10(rough));
+  const step=[1,2,2.5,4,5,10].reduce((a,b)=>Math.abs(a*scale-rough)<Math.abs(b*scale-rough)?a:b)*scale;
+  const first=Math.ceil(lo/step), last=Math.floor(hi/step);
+  return range(last-first+1,i=>(first+i)*step);
+}
+function limits(series,includeZero){
+  let lo=Infinity,hi=-Infinity;
+  for(const values of series) for(const v of values) if(Number.isFinite(v)){
+    lo=Math.min(lo,v); hi=Math.max(hi,v);
+  }
+  if(!Number.isFinite(lo))return [0,1];
+  if(includeZero){ lo=Math.min(0,lo);hi=Math.max(0,hi); }
+  const pad=lo===hi ? Math.abs(lo)*.02||1 : (hi-lo)*.06;
+  return [lo-pad,hi+pad];
+}
+function path(values,x,y){
+  let line="",start=true;
+  values.forEach((v,i)=>{
+    if(!Number.isFinite(v)){start=true;return;}
+    line+=(start?"M":"L")+x(i).toFixed(2)+" "+y(v).toFixed(2);
+    start=false;
+  });
+  return line;
+}
+// Each stack shares one time axis and cursor. Paths break at missing values.
+function plot(id,domain,panels,xLabel,onMove){
+  const frame=$(id), width=frame.clientWidth;
+  if(!width)return;
+  const left=width<460?55:65, right=width-17;
+  const lo=domain[0],hi=domain.at(-1);
+  const sx=v=>lo===hi?(left+right)/2:left+(right-left)*(v-lo)/(hi-lo);
+  const x=i=>sx(domain[i]), markers=[];
+  const xTicks=ticks(lo,hi,Math.max(3,Math.floor((right-left)/84)));
+  let svg="",top=30;
+  for(const p of panels){
+    const bottom=top+p.h;
+    const vals=p.lines.map(l=>l[0]);
+    const [min,max]=limits(vals,p.zero);
+    const positive=p.log&&vals.flat().some(v=>v>0);
+    const log=positive&&vals.flat().every(v=>v>0);
+    const [a,b]=log?limits(vals.map(row=>row.map(Math.log10)),false):[min,max];
+    const sy=v=>bottom-(v-a)/(b-a)*p.h;
+    const y=v=>sy(log?Math.log10(v):v);
+    svg+=`<text x="1" y="${top-12}" class="axis-label">${esc(p.label)}${log?" · log scale":""}</text>`;
+    for(const tick of xTicks)svg+=`<path class="grid" d="M${sx(tick)} ${top}V${bottom}"/>`;
+    for(const tick of ticks(a,b,Math.max(3,Math.floor(p.h/32)))){
+      svg+=`<path class="grid ${!log&&tick===0?'zero':''}" d="M${left} ${sy(tick)}H${right}"/>
+        <text text-anchor="end" x="${left-8}" y="${sy(tick)+4}">${esc(fmtTick(log?10**tick:tick))}</text>`;
+    }
+    for(const [values,color,dash] of p.lines){
+      svg+=`<path d="${path(values,x,y)}" stroke="${color}" stroke-width="${dash?1.7:2}" stroke-linejoin="round" fill="none" ${dash?'stroke-dasharray="5 4"':''}/>`;
+      markers.push({values,y,color});
+    }
+    svg+=`<line class="pointer" y1="${top}" y2="${bottom}"/>`;
+    top=bottom+37;
+  }
+  for(const tick of xTicks)svg+=`<text x="${sx(tick)}" y="${top-17}" text-anchor="middle">${fmtTick(tick)}</text>`;
+  svg+=`<text x="${(left+right)/2}" y="${top+4}" text-anchor="middle" class="axis-label">${esc(xLabel)}</text>`;
+  for(const m of markers)svg+=`<circle stroke="white" stroke-width="1.3" r="4" fill="${m.color}"/>`;
+  frame.innerHTML=`<svg role="img" aria-label="${esc(panels.map(p=>p.label).join(', '))} by ${esc(xLabel)}" viewBox="0 0 ${width} ${top+12}">${svg}</svg>`;
+  const rules=frame.querySelectorAll("line"), dots=frame.querySelectorAll("circle");
+  locator.set(id,i=>{
+    rules.forEach(l=>{l.setAttribute("x1",x(i));l.setAttribute("x2",x(i))});
+    markers.forEach(({values,y},j)=>{
+      const dot=dots[j],value=values[i];
+      dot.style.display=Number.isFinite(value)?"":"none";
+      if(Number.isFinite(value)){dot.setAttribute("cx",x(i)); dot.setAttribute("cy",y(value));}
+    });
+  });
+  frame.onpointerdown=frame.onpointermove=e=>{
+    const px=e.clientX-frame.getBoundingClientRect().left;
+    let low=0, high=domain.length-1;
+    while(low<high){
+      const mid=(low+high)>>1;
+      if(px>(x(mid)+x(mid+1))/2)low=mid+1;
+      else high=mid;
+    }
+    onMove(low);
+  };
+}
+function lineIcon(id,values,center=false){
+  const [a,b]=limits([values],false),amp=Math.max(Math.abs(a),Math.abs(b));
+  $(id).setAttribute("d",path(values,i=>5+150*i/Math.max(1,values.length-1),
+    v=>center?35-29*v/amp:64-58*(v-a)/(b-a)));
+}
+function drawCell(){
+  const voltage=signal==="voltage", signalKey=voltage?"voltage_v":"salt_mol_m3";
+  const prediction=run.predictions[+$("profile").value];
+  const time=profile.time_s, current=profile.current_a;
+  const ref=profile[signalKey], pred=prediction[signalKey];
+  const unit=voltage?" V":" mol/m³", errorUnit=voltage?" mV":unit;
+  const error=pred.map((v,i)=>(v-ref[i])*(voltage?1000:1));
+  const count=time.length;
+  const move=i=>{
+    sample=i; $("sampleRange").value=i; locator.get("cell")?.(i);
+    text("sample",time[i]+" s");text("phase",current[i]===0?"Rest":current[i]>0?"Charging":"Discharging");
+    text("amps",signed(current[i],3)+" A"); text("ref",fmt(ref[i],voltage?6:3)+unit);
+    text("pred",fmt(pred[i],voltage?6:3)+unit);text("err",signed(error[i],4)+errorUnit);
+  };
+  $("sampleRange").max=count-1;$("sampleRange").oninput=e=>move(+e.target.value);
+  text("conditions",`${profile.split==='test'?'Test':'Validation'} · ${fmt(profile.soc*100,0)}% initial charge · ${profile.temperature_c} °C · ${count} samples`);
+  text("metric",voltage?"Voltage RMSE":"Salt RMSE");
+  text("score",fmt(voltage?prediction.voltage_rmse_mv:prediction.salt_rmse_mol_m3,4)+errorUnit);
+  text("coverage",voltage?"Root mean square error over this profile. Smaller values mean closer agreement.":"Root mean square error across all 60 positions and all times in this profile.");
+  text("responseNote",(voltage?"The dashed reference may overlap the prediction.":"The line shows salt in the volume nearest the negative current collector.")+
+       " Signed error is prediction minus reference. Positive current charges the cell.");
+  plot("cell",time,[
+    {label:"Applied current (A)",h:72,zero:true,lines:[[current,colors[0]]]},
+    {label:voltage?"Terminal voltage (V)":"Salt concentration (mol/m³)",h:152,lines:[[pred,colors[1]],[ref,"#162936",true]]},
+    {label:"Signed error ("+errorUnit.trim()+")",h:81,zero:true,lines:[[error,colors[2]]]}
+  ],"Time (s)",move);
+  move(Math.min(sample,count-1));
+  text("flowInput",`Start at ${fmt(profile.soc*100,0)}% charge and ${profile.temperature_c} °C. Drive the cell with the selected current for ${time.at(-1)-time[0]} seconds.`);
+  lineIcon("miniInput",current,true);lineIcon("miniOutput",prediction.voltage_v);
+}
+function drawNetwork(){
+  const [name,description]=architectures[run.architecture]||[run.architecture,"The learned operator adjusts the linear salt estimate."];
+  text("networkTitle","3. "+name);text("networkText",description);
+  const nodes=(run.architecture==="nonlinear"?[3,5,5,4]:[3,5,4]).map((n,k,row)=>
+    range(n,i=>[18+124*k/(row.length-1),35+13*(i-(n-1)/2)]));
+  let lines="",points="";
+  nodes.forEach((layer,i)=>layer.forEach(([x,y])=>{
+    for(const [px,py] of nodes[i-1]||[])lines+=`M${px} ${py}L${x} ${y}`;
+    points+=`<circle cx="${x}" cy="${y}" r="4" fill="${i===0?colors[0]:colors[1]}"/>`;
+  }));
+  $("network").innerHTML=`<path d="${lines}" stroke="#a5c9c4" stroke-width="1.2"/>${points}`;
+}
+function measuredPanel(){
+  if(!measured)return;
+  const m=measured;
+  if(!$("measured")){
+    $("path").insertAdjacentHTML("beforebegin",`<section id="measured" aria-labelledby="mTitle">
+      <details><summary class="pad" id="mTitle">Measured cell comparison · ${esc(m.name)}</summary>
+      <div class="pad rule"><p>Experimental discharge alongside two direct SPMe simulations. The calibrated model uses a fit from cell 02. No measured voltage trained these neural networks, and the experiment has no observed internal salt field.</p>
+      <div class="swatches"><span class="key"><i class="ref"></i>Measured</span><span class="key"><i></i>Calibrated SPMe</span><span class="key"><i class="err"></i>Nominal SPMe</span></div>
+      <div class="chart" id="labChart"></div>
+      <input id="labRange" aria-label="Measured sample" type="range" min="0" max="${m.time_s.length-1}" style="width:100%;accent-color:var(--teal)">
+      <div class="note" id="labValues"></div><p class="note" id="source"></p></div></details></section>`);
+    text("source","Source · "+m.source);
+    $("measured").querySelector("details").ontoggle=measuredPanel;
+    $("labRange").value=Math.floor(m.time_s.length/2);
+  }
+  if(!$("labChart").clientWidth)return;
+  const move=i=>{
+    $("labRange").value=i;locator.get("labChart")?.(i);
+    text("labValues",`${fmt(m.time_s[i],2)} s   ·   ${fmt(m.current_a[i])} A   ·   Measured ${fmt(m.voltage_v[i],4)} V   ·   Calibrated ${fmt(m.calibrated_v[i],4)} V   ·   Nominal ${fmt(m.nominal_v[i],4)} V`);
+  };
+  plot("labChart",m.time_s,[
+    {label:"Applied current (A) · positive charges the cell",h:72,zero:true,lines:[[m.current_a,colors[0]]]},
+    {label:"Terminal voltage (V)",h:190,lines:[[m.nominal_v,colors[2]],[m.calibrated_v,colors[1]],[m.voltage_v,"#162936",true]]}
+  ],"Time (s)",move);
+  $("labRange").oninput=e=>move(+e.target.value);
+  move(+$("labRange").value);
+}
+function colorCell(v){
+  if(!Number.isFinite(v))return '<td class="empty">—</td>';
+  const t=Math.min(1,Math.abs(v)), end=v>0?[6,116,103]:[182,78,40];
+  const rgb=[252,248,240].map((x,i)=>Math.round(x*(1-t)+end[i]*t));
+  return `<td style="background:rgb(${rgb.join(',')});color:${t>.67?'white':'var(--ink)'}">${signed(v,2)}</td>`;
+}
+function matrix(row){
+  const header=objectives.map(k=>`<th scope="col">${esc(title(k))}</th>`).join("");
+  const cells=objectives.map(k=>{
+    const values=objectives.map(j=>colorCell(row.cosines[k]?.[j])).join("");
+    return `<tr><th scope="row">${esc(title(k))}</th>${values}</tr>`;
+  }).join("");
+  $("matrix").innerHTML=`<thead><tr><th></th>${header}</tr></thead><tbody>${cells}</tbody>`;
+  const pairs=objectives.flatMap((a,i)=>objectives.slice(i+1).map(b=>({a,b,v:row.cosines[a]?.[b]})))
+    .filter(p=>row.weights[p.a]>0&&row.weights[p.b]>0&&Number.isFinite(p.v)).sort((l,r)=>l.v-r.v);
+  const first=pairs[0];
+  text("pairs",first?first.v<0?
+      `${title(first.a)} and ${title(first.b)} disagree most at this step (${signed(first.v,3)}).`:
+      "No opposing pairs among the active objectives at this step.":
+      "At least two active objectives with nonzero gradients are needed to assess conflict.");
+}
+function drawHistory(){
+  const series=run.history;
+  const keys=objectives.filter(k=>!hidden.has(k));
+  const labels={losses:"Normalized mean squared error",weights:"Loss multiplier",norms:"Unweighted gradient norm"};
+  const lines=keys.map(k=>[series.map(row=>row[quantity][k]),colors[objectives.indexOf(k)]]);
+  const move=i=>{
+    checkpoint=i;
+    const row=series[i];
+    $("stepRange").value=i;
+    text("checkpoint",`${row.step} / ${series.at(-1).step}`);
+    locator.get("history")?.(i);
+    objectives.forEach((k,n)=>{
+      const cells=$("objectives").tBodies[0].rows[n].cells;
+      ["losses","weights","norms"].forEach((field,j)=>{
+        cells[j+1].textContent=fmt(row[field][k],4);
+      });
+    });
+    matrix(row);
+  };
+  plot("history",series.map(row=>row.step),[
+    {label:labels[quantity],h:188,log:quantity!=="weights",lines}
+  ],"Optimizer step",move);
+  $("stepRange").max=series.length-1;
+  $("stepRange").oninput=e=>move(+e.target.value);
+  move(checkpoint);
+}
+function training(){
+  const series=run.history;
+  objectives=Object.keys(series[0].losses);
+  hidden.clear(); checkpoint=series.length-1;
+  const pde=objectives.includes("pde"), supervised=objectives.some(k=>k!=="pde");
+  const labeled=supervised?(run.labels_seen??run.labels??setup.labels):0, virtual=pde?(run.virtual_seen??run.virtual??setup.virtual):0;
+  text("dataRecipe",`${run.name} · ${run.steps??setup.steps} optimizer steps. `+
+    (pde?`The transport equation supplies a physics constraint on ${virtual} of ${run.virtual??setup.virtual} unlabeled drives. `:"")+
+    (supervised?`PyBaMM supplies salt and voltage targets on ${labeled} of ${run.labels??setup.labels} labeled profiles. `:"")+
+    "Validation and test profiles are kept separate.");
+  text("methodInfo",methods[run.method]||run.method);
+  $("objectives").tBodies[0].innerHTML=objectives.map((k,i)=>
+    `<tr><th scope="row"><button type="button" style="--color:${colors[i]}" aria-pressed="true">${esc(title(k))}</button></th><td></td><td></td><td></td></tr>`).join("");
+  $("objectives").querySelectorAll("button").forEach((b,i)=>{
+    b.onclick=()=>{
+      const key=objectives[i];
+      if(hidden.has(key)) hidden.delete(key);
+      else if(hidden.size+1<objectives.length)hidden.add(key);
+      b.setAttribute("aria-pressed",!hidden.has(key));
+      drawHistory();
+    };
+  });
+  text("objectiveHelp",(objectives.length>1?"Select an objective name to hide or restore its trace. ":"")+
+    "Loss measures mismatch. Weight scales its role in the update. Gradient norm measures the strength of its unweighted signal.");
+  $("terms").innerHTML='<h3>Questions behind the losses</h3>'+objectives.map(k=>
+    `<p class="spacing note"><b>${esc(title(k))}</b> &nbsp; ${esc(terms[k]?.[1]||"Additional training objective.")}</p>`).join("");
+  drawHistory();
+}
+function inspect(index){
+  $("run").value=index;
+  renderRun();
+  $("response").scrollIntoView();
+  $("run").focus({preventScroll:true});
+}
+function scatter(){
+  $("frontier").hidden=runs.length<2;
+  const frame=$("scatter"),width=frame.clientWidth;
+  if(!width)return;
+  const vx=runs.map(r=>r.metrics.voltage_rmse_mv), sy=runs.map(r=>r.metrics.salt_rmse_mol_m3);
+  const [xmin,xmax]=limits([vx],false),[ymin,ymax]=limits([sy],false);
+  const x=v=>64+(width-88)*(v-xmin)/(xmax-xmin),y=v=>212-174*(v-ymin)/(ymax-ymin);
+  const points = range(runs.length,i=>`<circle role="button" tabindex="0" aria-label="${esc(runs[i].name)}" cx="${x(vx[i])}" cy="${y(sy[i])}" r="7" stroke="white" stroke-width="1.5" fill="${runs[i].pareto?colors[1]:'#8497ae'}"/>`);
+  const active=runs.indexOf(run);
+  frame.innerHTML=`<svg viewBox="0 0 ${width} 273" aria-label="Validation errors by run">
+    <text x="1" y="16" class="axis-label">Salt RMSE (mol/m³)</text>
+    ${ticks(xmin,xmax,Math.max(3,Math.floor(width/100))).map(v=>
+      `<path class="grid" d="M${x(v)} 38V212"/><text x="${x(v)}" y="231" text-anchor="middle">${fmtTick(v)}</text>`).join("")}
+    ${ticks(ymin,ymax,6).map(v=>
+      `<path class="grid" d="M64 ${y(v)}H${width-24}"/><text x="56" y="${y(v)+4}" text-anchor="end">${fmtTick(v)}</text>`).join("")}
+    <text x="${(width+40)/2}" y="254" class="axis-label" text-anchor="middle">Voltage RMSE (mV)</text>
+    <circle cx="${x(vx[active])}" cy="${y(sy[active])}" r="10" fill="none" stroke="#162936" stroke-width="1.5" pointer-events="none"/>
+    ${points.join("")}
+  </svg>`;
+  function preview(i){
+    text("pointGroup",runs[i].pareto?"Pareto front":"Validation result");
+    text("pointName",runs[i].name);
+    text("pointVoltage",fmt(vx[i],4)+" mV");
+    text("pointSalt",fmt(sy[i],4)+" mol/m³");
+    $("openPoint").onclick=()=>inspect(i);
+  }
+  frame.querySelectorAll("circle[role]").forEach((dot,i)=>{
+    dot.onfocus=dot.onpointerenter=dot.onclick=()=>preview(i);
+    dot.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();inspect(i)}};
+  });
+  preview(active);
+}
+let order=0,ascending=true;
+const columns=["Run","Voltage RMSE (mV)","Salt RMSE (mol/m³)","Peak error (mV)","Training (s)","Pareto"];
+function compare(){
+  const rows=runs.map((r,i)=>({i,values:[r.name,r.metrics.voltage_rmse_mv,r.metrics.salt_rmse_mol_m3,r.metrics.peak_mv,r.elapsed_s,r.pareto]}));
+  rows.sort((l,r)=>{
+    const a=l.values[order], b=r.values[order];
+    return (ascending?1:-1)*(typeof a==="string"?a.localeCompare(b):a-b);
+  });
+  const table=$("scores");
+  table.tHead.innerHTML="<tr>"+columns.map((label,i)=>
+    `<th scope="col" aria-sort="${i===order?(ascending?'ascending':'descending'):'none'}"><button>${label}${i===order?(ascending?' ↑':' ↓'):''}</button></th>`).join("")+"</tr>";
+  table.tBodies[0].innerHTML=rows.map(({values,i})=>
+    `<tr aria-current="${run===runs[i]}">
+       <td><button>${esc(values[0])}</button></td>
+       ${values.slice(1,5).map(v=>`<td>${fmt(v,4)}</td>`).join("")}
+       <td class="front">${values[5]?"Front":"—"}</td>
+     </tr>`).join("");
+  table.tHead.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>{
+    ascending=i!==order||!ascending;order=i;compare();
+    table.tHead.querySelectorAll("button")[i].focus();
+  });
+  table.tBodies[0].querySelectorAll("button").forEach((b,j)=>b.onclick=()=>inspect(rows[j].i));
+  text("paretoNote","Runs on the Pareto front have no competitor that improves one validation RMSE without worsening the other. Salt scores use the full field. Peak voltage error and training time provide additional context.");
+}
+function renderRun(){
+  run=runs[+$("run").value];
+  drawCell();drawNetwork();training();compare();scatter();
+  text("runInfo",`Experimental predictions without physics fallback · ${run.mode==="physics"?0:run.labels??setup.labels} labels · width ${run.width??setup.width} · seed ${run.seed}`);
+  $("holdout").hidden=!run.test_metrics;
+  if(run.test_metrics){
+    const m=run.test_metrics;
+    text("testValues",`${run.name} on ${profiles.filter(p=>p.split==="test").length} test drives · Voltage RMSE ${fmt(m.voltage_rmse_mv,4)} mV · Salt RMSE ${fmt(m.salt_rmse_mol_m3,4)} mol/m³ · Peak voltage error ${fmt(m.peak_mv,4)} mV. Test results do not determine Pareto status.`);
+  }
+  text("provenance",`${run.architecture} · ${run.method} · seed ${run.seed} · width ${run.width??setup.width} · ${run.parameters.toLocaleString()} parameters · ${setup.device} · report v${report.version}`);
+  const digest=document.createElement("code");
+  digest.textContent="Training archive SHA-256 · "+setup.train_sha256;
+  $("provenance").append(document.createElement("br"),digest);
+}
+function selectGroup(id,action){
+  const buttons=$(id).querySelectorAll("button");
+  buttons.forEach(b=>b.onclick=()=>{
+    buttons.forEach(item=>item.setAttribute("aria-pressed",item===b));
+    action(b.dataset.key);
+  });
+}
+if(report.groups?.some(g=>g.seeds.length>1)){
+  $("groupSummary").hidden=false;
+  for(const g of report.groups){
+    const tr=$("groups").insertRow();
+    tr.insertCell().textContent=g.name;
+    tr.insertCell().textContent=g.seeds.length;
+    for(const values of [g.metrics,g.test_metrics]){
+      for(const m of [values.voltage_rmse_mv,values.salt_rmse_mol_m3]){
+        const td=tr.insertCell();
+        td.textContent=fmt(m.median,4);
+        const span=document.createElement("span");
+        span.style.cssText="display:block;font-size:11px;color:var(--muted)";
+        span.textContent="["+fmt(m.low,4)+" – "+fmt(m.high,4)+"]";
+        td.append(span);
+      }
+    }
+  }
+}
+runs.forEach((r,i)=>$("run").add(new Option(r.name,i)));
+profiles.forEach((p,i)=>$("profile").add(new Option(p.name+(p.split==="test"?" · test":""),i)));
+$("run").value=Math.max(0,runs.findIndex(r=>r.mode==="hybrid"&&r.method==="fixed"));
+$("profile").value=0;
+sample=Math.floor(profile.time_s.length/2);
+$("run").onchange=renderRun;
+$("profile").onchange=()=>{profile=profiles[+$("profile").value];drawCell()};
+selectGroup("signal",v=>{signal=v; drawCell()});
+selectGroup("mode",v=>{quantity=v;drawHistory()});
+renderRun();
+measuredPanel();
+let resizeFrame;
+window.addEventListener("resize",()=>{
+  cancelAnimationFrame(resizeFrame);
+  resizeFrame=requestAnimationFrame(()=>{drawCell();drawHistory();measuredPanel();scatter()});
+});
+</script>
+</body>
+</html>
