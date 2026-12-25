@@ -9,7 +9,7 @@ and check the recorded scores. Review is inspection of those files.
 
 ## What ran
 
-1. **Load recipe.** Used the packaged Chen2020 current from examples/prediction.json: rest, 60 samples at −1 A, then rest, at 40% initial SOC and 25 °C.
+1. **Load recipe.** Used the Chen2020 current at 40% initial SOC and 25 °C. It ramps to −1 A at 15 s, holds through 900 s and returns to zero at 915 s.
 2. **Predict with SPMe.** Called predict_cell with mode=spme, include_fields=true, and nominal Chen2020 parameters. Physics is the serving default.
 3. **Solve DFN reference.** Called predict_cell with mode=dfn on the same recipe so voltage and concentration figures have a higher-fidelity model reference.
 4. **Score and plot.** Computed SPMe − DFN voltage residuals in mV and wrote the journal figure set from the returned trajectories.
@@ -98,11 +98,11 @@ Units: mV, count.
 
 Applicability: All 81 grid samples are included. This is not a measured-error distribution.
 
-### End-of-discharge concentration profiles
+### Concentration at the last full-load knot
 
-![End-of-discharge concentration profiles](fig05-concentration-end-discharge.jpg)
+![Concentration at the last full-load knot](fig05-concentration-end-discharge.jpg)
 
-Figure 5. Through-thickness concentration in mol/m³ versus through-cell position x in µm at the last discharge sample. Vertical lines mark the anode, separator, and cathode.
+Figure 5. Through-thickness concentration in mol/m³ versus through-cell position x in µm at the last −1 A knot (900 s). The ramp to zero ends at 915 s. The first two panels show particle surface concentrations. Vertical lines mark the boundaries between the anode, separator and cathode.
 
 Units: µm, mol/m³.
 
@@ -118,7 +118,7 @@ Applicability: SPMe particle-surface fields are through-thickness averages and a
 
 ![Region-mean concentration versus time](fig06-concentration-region-means.jpg)
 
-Figure 6. Region-mean concentration in mol/m³ versus time in s for the same five fields. Means average the 20 reported cell centers. Solid, dashed, and dotted traces are the anode, separator, and cathode.
+Figure 6. Mean concentration in mol/m³ versus time in s across 20 cell centers per region. Both models use solid lines for anode particle surfaces and dashed lines for cathode particle surfaces. Black denotes SPMe and red denotes DFN. In the electrolyte panel, solid, dashed and dotted traces identify the anode, separator and cathode, respectively.
 
 Units: s, mol/m³.
 

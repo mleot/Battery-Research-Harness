@@ -8,10 +8,12 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import subprocess
 from collections.abc import Sequence
 from hashlib import sha256
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Literal, Self
 
 from pydantic import Field, JsonValue, model_validator
@@ -254,20 +256,33 @@ def inspection_preview_files(report: PredictionRunReport) -> tuple[str, ...]:
     return tuple(names)
 
 
-def verify_inspection_previews(directory: Path, report: PredictionRunReport) -> None:
-    """Require phone-preview figures a reviewer can open without reading SVG markup."""
-    missing = []
-    for name in inspection_preview_files(report):
+def _check_paths(directory: Path) -> None:
+    """Check every registered slot, including missing, excluded or dangling links."""
+    if directory.is_symlink():
+        raise ValueError("report package must not use symbolic links")
+    names = ["report.json", "report.md", *FIGURE_FILES.values()]
+    names.extend(Path(name).with_suffix(".jpg").name for name in FIGURE_FILES.values())
+    names.extend(name for panels in PANEL_PREVIEWS.values() for name in panels)
+    for name in names:
         target = directory / name
         if target.is_symlink():
-            raise ValueError("phone-preview image must not be a symbolic link")
-        if not target.is_file() or target.stat().st_size == 0:
-            missing.append(name)
-    if missing:
-        raise ValueError("phone-preview image is missing: " + ", ".join(missing))
+            raise ValueError("report package must not use symbolic links")
+        if target.exists() and not target.is_file():
+            raise ValueError(f"expected a regular file for {name}")
+
+
+def verify_inspection_previews(directory: Path, report: PredictionRunReport) -> None:
+    """Require phone-preview figures a reviewer can open without reading SVG markup."""
+    _check_paths(directory)
     markdown = (directory / "report.md").read_text(encoding="utf-8")
     for name in inspection_preview_files(report):
-        if name not in markdown:
+        target = directory / name
+        if not target.is_file():
+            raise ValueError(f"phone-preview image is missing: {name}")
+        with target.open("rb") as stream:
+            if stream.read(3) != bytes.fromhex("ffd8ff"):
+                raise ValueError(f"expected a JPEG header in {name}")
+        if not re.search(r"!\[[^\]\n]*\]\(" + re.escape(name) + r"\)", markdown):
             raise ValueError(f"report.md does not embed phone-preview image {name}")
 
 
@@ -275,8 +290,7 @@ def verify_report_directory(directory: Path) -> PredictionRunReport:
     """Check required files, figure artifacts, and the report contract."""
     report_path = directory / "report.json"
     markdown_path = directory / "report.md"
-    if directory.is_symlink() or report_path.is_symlink() or markdown_path.is_symlink():
-        raise ValueError("report package must not use symbolic links")
+    _check_paths(directory)
     if not report_path.is_file() or not markdown_path.is_file():
         raise ValueError("report directory must contain report.json and report.md")
     report = load_report(report_path)
@@ -286,8 +300,6 @@ def verify_report_directory(directory: Path) -> PredictionRunReport:
         raise ValueError("report is missing fields: " + ", ".join(missing_fields))
     for figure in report.figures:
         target = directory / figure.filename
-        if target.is_symlink():
-            raise ValueError("figure must not be a symbolic link")
         if figure.produced:
             if not target.is_file() or target.stat().st_size == 0:
                 raise ValueError(f"produced figure file is missing: {figure.filename}")
@@ -352,10 +364,14 @@ def _ticks(domain: tuple[float, float], count: int = 5) -> tuple[float, ...]:
     if stop == start:
         return (start,)
     step = _nice_step(stop - start, count)
-    tick = math.ceil((start - 1e-12) / step) * step
+    tolerance = step * 1e-9
+    tick = math.ceil((start - tolerance) / step) * step
     values: list[float] = []
-    while tick <= stop + 1e-9:
-        values.append(0.0 if abs(tick) < 1e-12 else tick)
+    # Tiny residual spans or a step below one ULP must not stall a redraw.
+    for _ in range(max(count, 2)):
+        if tick > stop + tolerance:
+            break
+        values.append(0.0 if abs(tick) < tolerance else tick)
         tick += step
     return tuple(values) or (start, stop)
 
@@ -854,7 +870,8 @@ def figure_catalog(
             "Concentration at the last full-load knot",
             "Figure 5. Through-thickness concentration in mol/m³ versus through-cell "
             "position x in µm at the last −1 A knot (900 s). The ramp to zero ends at 915 s. "
-            "Vertical lines mark the anode, separator, and cathode.",
+            "The first two panels show particle surface concentrations. Vertical lines "
+            "mark the boundaries between the anode, separator and cathode.",
             "µm",
             "mol/m³",
             "SPMe particle-surface fields are through-thickness averages and appear flat. "
@@ -863,9 +880,11 @@ def figure_catalog(
         (
             "concentration-region-means",
             "Region-mean concentration versus time",
-            "Figure 6. Region-mean concentration in mol/m³ versus time in s for the same "
-            "five fields. Means average the 20 reported cell centers. Solid, dashed, and "
-            "dotted traces are the anode, separator, and cathode.",
+            "Figure 6. Mean concentration in mol/m³ versus time in s across 20 cell centers per region. "
+            "Both models use solid lines for anode particle surfaces and dashed lines for "
+            "cathode particle surfaces. Black denotes SPMe and red denotes DFN. "
+            "In the electrolyte panel, solid, dashed and dotted traces identify the anode, "
+            "separator and cathode, respectively.",
             "s",
             "mol/m³",
             "Means hide through-thickness structure that Figure 5 shows at one time.",
@@ -1017,6 +1036,7 @@ def build_prediction_report(
     output_dir: Path, *, code_revision: str | None = None
 ) -> PredictionRunReport:
     """Run the packaged SPMe prediction, DFN reference, figures, and report files."""
+    _check_paths(output_dir)
     if output_dir.exists() and any(output_dir.iterdir()):
         raise ValueError(f"output directory is not empty: {output_dir}")
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -1224,44 +1244,37 @@ def build_prediction_report(
 
 def redraw_figures_from_report(directory: Path) -> PredictionRunReport:
     """Redraw SVG figures from a recorded report without changing scores or trajectories."""
+    _check_paths(directory)
     report = load_report(directory / "report.json")
-    trajectories = report.trajectories
-    time_s = trajectories["time_s"]
-    current_a = trajectories["current_a"]
-    (directory / FIGURE_FILES["protocol-current"]).write_text(
-        render_protocol_current(time_s, current_a), encoding="utf-8"
-    )
-    if "spme_voltage_v" in trajectories and "dfn_voltage_v" in trajectories:
-        (directory / FIGURE_FILES["voltage-overlay"]).write_text(
-            render_voltage_overlay(
-                time_s, trajectories["spme_voltage_v"], trajectories["dfn_voltage_v"]
-            ),
-            encoding="utf-8",
-        )
-        (directory / FIGURE_FILES["voltage-residual"]).write_text(
-            render_voltage_residual(time_s, trajectories["residual_mv"]), encoding="utf-8"
-        )
-        (directory / FIGURE_FILES["residual-histogram"]).write_text(
-            render_residual_histogram(trajectories["residual_mv"]), encoding="utf-8"
-        )
-    if "spme_concentrations_mol_m3" in trajectories and "dfn_concentrations_mol_m3" in trajectories:
-        sample_index = _last_load_index(current_a)
-        (directory / FIGURE_FILES["concentration-end-discharge"]).write_text(
-            render_concentration_end_discharge(
-                trajectories["spme_concentrations_mol_m3"],
-                trajectories["dfn_concentrations_mol_m3"],
-                sample_index,
-            ),
-            encoding="utf-8",
-        )
-        (directory / FIGURE_FILES["concentration-region-means"]).write_text(
-            render_concentration_region_means(
-                time_s,
-                trajectories["spme_concentrations_mol_m3"],
-                trajectories["dfn_concentrations_mol_m3"],
-            ),
-            encoding="utf-8",
-        )
+    data = report.trajectories
+    # Only read inputs for figures declared produced. Render the complete batch
+    # before touching existing plots so an incomplete record cannot mix revisions.
+    render = {
+        "protocol-current": lambda: render_protocol_current(data["time_s"], data["current_a"]),
+        "voltage-overlay": lambda: render_voltage_overlay(
+            data["time_s"], data["spme_voltage_v"], data["dfn_voltage_v"]
+        ),
+        "voltage-residual": lambda: render_voltage_residual(data["time_s"], data["residual_mv"]),
+        "residual-histogram": lambda: render_residual_histogram(data["residual_mv"]),
+        "concentration-end-discharge": lambda: render_concentration_end_discharge(
+            data["spme_concentrations_mol_m3"],
+            data["dfn_concentrations_mol_m3"],
+            _last_load_index(data["current_a"]),
+        ),
+        "concentration-region-means": lambda: render_concentration_region_means(
+            data["time_s"], data["spme_concentrations_mol_m3"], data["dfn_concentrations_mol_m3"]
+        ),
+    }
+    try:
+        figures = {f.filename: render[f.figure_id]() for f in report.figures if f.produced}
+    except (KeyError, IndexError, TypeError) as exc:
+        raise ValueError("missing trajectory inputs for a produced figure") from exc
+    # Replace entries instead of writing through links to existing files.
+    with TemporaryDirectory(dir=directory) as temporary:
+        for name, svg in figures.items():
+            (Path(temporary) / name).write_text(svg, encoding="utf-8")
+        for name in figures:
+            (Path(temporary) / name).replace(directory / name)
     return report
 
 

@@ -6,15 +6,18 @@ from contextlib import chdir
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from xml.etree import ElementTree
 
 from battery.tools.run_report import (
     FIGURE_FILES,
     REQUIRED_REPORT_FIELDS,
     MissingFigureError,
     PredictionRunReport,
+    _ticks,
     detect_code_revision,
     inspection_preview_files,
     load_report,
+    redraw_figures_from_report,
     render_concentration_end_discharge,
     render_protocol_current,
     require_produced_figures,
@@ -233,3 +236,97 @@ class RunReportContractTests(unittest.TestCase):
                 patch("battery.tools.run_report.subprocess.run", side_effect=AssertionError),
             ):
                 self.assertEqual(detect_code_revision(), "test-wheel")
+
+    def test_redraw_preflights_all_paths_before_writing(self) -> None:
+        for linked in (
+            "report.json",
+            FIGURE_FILES["concentration-region-means"],
+            "fig06c-electrolyte-means.jpg",
+            "report.md",
+        ):
+            with self.subTest(linked=linked), TemporaryDirectory() as temp:
+                root = Path(temp)
+                sentinel = root / "outside"
+                sentinel.write_bytes((SNAPSHOT / "report.json").read_bytes())
+                if linked != "report.json":
+                    (root / "report.json").write_bytes(sentinel.read_bytes())
+                (root / linked).symlink_to(sentinel)
+                with self.assertRaisesRegex(ValueError, "symbolic link"):
+                    redraw_figures_from_report(root)
+                self.assertFalse((root / FIGURE_FILES["protocol-current"]).exists())
+                self.assertEqual(sentinel.read_bytes(), (SNAPSHOT / "report.json").read_bytes())
+        with TemporaryDirectory() as temp:
+            link = Path(temp) / "linked"
+            link.symlink_to(Path(temp), target_is_directory=True)
+            with self.assertRaisesRegex(ValueError, "symbolic link"):
+                redraw_figures_from_report(link)
+
+    def test_redraw_respects_exclusions_and_does_not_partially_refresh(self) -> None:
+        record = json.loads((SNAPSHOT / "report.json").read_text())
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            manifest = root / "report.json"
+            record["trajectories"].pop("residual_mv")
+            manifest.write_text(json.dumps(record))
+            with self.assertRaisesRegex(ValueError, "missing trajectory"):
+                redraw_figures_from_report(root)
+            self.assertEqual(list(root.iterdir()), [manifest])
+            for figure in record["figures"][1:]:
+                figure.update(produced=False, exclusion_reason="Not requested")
+            manifest.write_text(json.dumps(record))
+            redraw_figures_from_report(root)
+            self.assertEqual(
+                {p.name for p in root.iterdir()}, {"report.json", FIGURE_FILES["protocol-current"]}
+            )
+
+    def test_preview_verification_requires_local_image_and_embedding(self) -> None:
+        report = _minimal_report(produced=True)
+        (name,) = inspection_preview_files(report)
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            image = root / name
+            image.write_bytes((SNAPSHOT / name).read_bytes())
+            markdown = root / "report.md"
+            markdown.symlink_to(SNAPSHOT / "report.md")
+            with self.assertRaisesRegex(ValueError, "symbolic link"):
+                verify_inspection_previews(root, report)
+            markdown.unlink()
+            markdown.write_text(name)
+            with self.assertRaisesRegex(ValueError, "embed"):
+                verify_inspection_previews(root, report)
+            markdown.write_text(f"![Plot]({name})")
+            verify_inspection_previews(root, report)
+            image.write_text("placeholder")
+            with self.assertRaisesRegex(ValueError, "JPEG"):
+                verify_inspection_previews(root, report)
+
+    def test_snapshot_redraw_and_panel_keys_match_record(self) -> None:
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "report.json").write_bytes((SNAPSHOT / "report.json").read_bytes())
+            report = redraw_figures_from_report(root)
+            self.assertEqual(report.results["last_full_load_time_s"], 900)
+            self.assertEqual(report.results["end_discharge_time_s"], 915)
+            for filename in FIGURE_FILES.values():
+                self.assertEqual((root / filename).read_bytes(), (SNAPSHOT / filename).read_bytes())
+            for key in ("concentration-end-discharge", "concentration-region-means"):
+                doc = ElementTree.parse(root / FIGURE_FILES[key])
+                text = list(doc.getroot().itertext())
+                self.assertEqual(text.count("SPMe"), 1)
+                self.assertEqual(text.count("DFN"), 1)
+                self.assertIn("Anode particle [mol.m-3]", text)
+                self.assertIn("Cathode particle [mol.m-3]", text)
+            self.assertIn("dashed lines for cathode particle surfaces", report.figures[-1].caption)
+            self.assertIn("In the electrolyte panel", report.figures[-1].caption)
+            traces = doc.findall("{*}polyline")
+            self.assertEqual(
+                [line.get("stroke-dasharray") for line in traces],
+                [None, None, "5 3", "5 3", None, None, "5 3", "5 3", "1.5 2", "1.5 2"],
+            )
+
+    def test_small_residual_tick_range_stays_bounded(self) -> None:
+        ticks = _ticks((0.0, 1e-15), 6)
+        self.assertLessEqual(len(ticks), 6)
+        self.assertEqual(ticks[0], 0)
+        self.assertGreater(ticks[-1], 0)
+        self.assertLessEqual(ticks[-1], 1.001e-15)

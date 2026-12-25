@@ -76,7 +76,8 @@ A committed snapshot of one such run is in
 Regenerating the report records new analysis identifiers. Use
 `--code-revision` to supply a revision explicitly. Otherwise the report uses
 the package checkout’s Git HEAD, or the installed package version outside a checkout.
-The historical snapshot calls 900 s the end of discharge. New reports distinguish
-that last full-load knot from the end of the ramp at 915 s. Voltage scores
+The updated snapshot distinguishes the last full-load knot at 900 s from the
+end of the ramp at 915 s. This timing correction leaves all recorded
+trajectories and scores unchanged. Voltage scores
 should match the snapshot when the pinned PyBaMM solver is unchanged.
 Phone-preview JPEG inspection files for review live with the committed snapshot.

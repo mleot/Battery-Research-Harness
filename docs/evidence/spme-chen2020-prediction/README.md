@@ -42,7 +42,8 @@ Positive residual means SPMe voltage is higher than DFN. Residual is `1000 × (V
 
 ## Figures
 
-Black is SPMe. Red is DFN, except Figure 1, which is the applied current. Concentration plots use through-cell position `x [µm]`. Vertical lines mark the anode, separator, and cathode.
+Figure 1 shows the current in blue. In paired model plots black denotes
+SPMe and red denotes DFN.
 
 ### Figure 1. Applied current protocol
 
@@ -72,6 +73,11 @@ Histogram of the 81 voltage residuals in mV.
 
 Anode and cathode particle panels share one y-axis scale covering both electrodes. Electrolyte keeps its own scale.
 
+At the last −1 A knot the two particle surface concentrations and electrolyte
+concentration are plotted against through-cell position in µm. SPMe uses
+solid lines and DFN uses dashed lines in all three panels. Region
+boundaries lie at 85.2 and 97.2 µm. The ramp back to zero ends at 915 s.
+
 ![Figure 5 overview](fig05-concentration-end-discharge.jpg)
 
 ![Anode particle surface](fig05a-anode-particle.jpg)
@@ -81,6 +87,11 @@ Anode and cathode particle panels share one y-axis scale covering both electrode
 ![Electrolyte](fig05c-electrolyte.jpg)
 
 ### Figure 6. Region-mean concentration versus time
+
+Particle panels average surface concentrations over electrode thickness.
+Both models use solid lines for the anode and dashed lines for the cathode.
+The electrolyte panel uses solid, dashed and dotted lines for the anode,
+separator and cathode regions respectively.
 
 ![Figure 6 overview](fig06-concentration-region-means.jpg)
 
