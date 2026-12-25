@@ -18,7 +18,8 @@ D=examples/generated
 python -m benchmarks.spme_data "$D/spme-voltage"
 python -m benchmarks.training_lab "$D/spme-voltage" "$D/first" --preset pilot --steps 200
 open "$D/first/index.html"  # macOS, or open the file in a browser
-python -m benchmarks.lab_predict "$D/first" --index 9 --request examples/lab-drive.json
+python -m benchmarks.lab_predict "$D/first" --index 9 --request examples/lab-drive.json \
+  --html "$D/first/drive.html" > "$D/first/drive.json"
 ```
 
 1. Choose a run and a drive. Move the time slider to a change in current. Positive current charges the cell.
@@ -34,7 +35,12 @@ python -m benchmarks.lab_predict "$D/first" --index 9 --request examples/lab-dri
    Test curves are available for analysis and never determine frontier membership.
 4. Use a zero-based index from `schedule.json` to try a new drive. In the pilot,
    index 9 selects the Fourier model. The JSON result includes 121 voltages and a
-   121 × 60 salt field in mol/m³. Input knots span 0–600 s at multiples of 5 s,
+   121 × 60 salt field in mol/m³. Open `drive.html` to scrub through time and all
+   60 control volumes. The baseline and corrected fields use the same color scale.
+   Toggle the correction to isolate what the network added. Both voltages use
+   the same solid states and full voltage equation. Their difference in mV
+   measures the impact of the network. This example has no reference labels.
+   Input knots span 0–600 s at multiples of 5 s,
    with linear interpolation, nominal chemistry, SOC 0.40–0.70, 15–35 °C and ±4.5 A.
    Raw research predictions have no ensemble or calibrated uncertainty. Use the
    [guarded interface](nonlinear-spme.md) when fallback is required.

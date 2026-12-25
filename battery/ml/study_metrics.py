@@ -123,11 +123,17 @@ def simulate_drive(
     current = np.interp(TIMES, spec.time_s, spec.current_a)
     drive = Drive.prepare(cell(initial_soc, temperature_c), current)
     v, salt = drive.predict(operator)
+    baseline = 1 + drive.z
+    baseline_v = drive.cell.voltage(drive.solid, baseline, current)
     return dict(
         time_s=TIMES.tolist(),
         current_a=current.tolist(),
         voltage_v=v.tolist(),
         salt_mol_m3=(salt * 1000).tolist(),
+        baseline_salt_mol_m3=(baseline * 1000).tolist(),
+        correction_mol_m3=((salt - baseline) * 1000).tolist(),
+        baseline_voltage_v=baseline_v.tolist(),
+        voltage_change_mv=((v - baseline_v) * 1000).tolist(),
         initial_soc=initial_soc,
         temperature_c=temperature_c,
     )

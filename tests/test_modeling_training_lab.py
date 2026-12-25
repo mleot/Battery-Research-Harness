@@ -21,6 +21,7 @@ if ML:
     from battery.simulation.spme_operator import cell
     from benchmarks.condition_train import run_colab
     from benchmarks.lab_predict import predict
+    from benchmarks.lab_predict import render as render_drive
     from benchmarks.lab_report import evaluate, load_runs, render
     from benchmarks.particle_capacity import schedule as particle_schedule
     from benchmarks.state_fit import digest
@@ -215,6 +216,22 @@ class TrainingLabTests(unittest.TestCase):
         self.assertEqual(new["trial"]["method"], "pcgrad")
         self.assertEqual(len(new["prediction"]["voltage_v"]), 121)
         self.assertEqual(np.shape(new["prediction"]["salt_mol_m3"]), (121, 60))
+        values = new["prediction"]
+        np.testing.assert_allclose(
+            np.subtract(values["salt_mol_m3"], values["baseline_salt_mol_m3"]),
+            values["correction_mol_m3"],
+            atol=1e-10,
+        )
+        np.testing.assert_allclose(
+            1000 * np.subtract(values["voltage_v"], values["baseline_voltage_v"]),
+            values["voltage_change_mv"],
+            atol=1e-10,
+        )
+        np.testing.assert_array_equal(values["correction_mol_m3"][0], np.zeros(60))
+        page = render_drive(dict(new, unsafe="</script><script>"))
+        self.assertNotIn("__DRIVE_JSON__", page)
+        self.assertNotIn("</script><script>", page)
+        self.assertNotIn("<script src=", page)
         with self.assertRaises(ValueError):
             predict(out, 1, dict(request, initial_soc=0.3))
         with self.assertRaises(ValueError):
