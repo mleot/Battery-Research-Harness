@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="540" height="360" viewBox="0 0 540 360" role="img" aria-label="Voltage residual against measured voltage">
+<desc>Jiaqi Yao, Lithium-Ion Battery Drive Cycle Dataset, Technische Universität Berlin (2024), https://doi.org/10.14279/depositonce-21133, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Selected 300 s windows, shifted time origins and derived model comparisons.</desc>
 <style>
   text { font-family: Helvetica, Arial, sans-serif; fill: #111827; }
   .axis { font-size: 16px; }

@@ -1,6 +1,7 @@
 """Committed TU Berlin drive snapshot checks that do not require a live solver."""
 
 import json
+import math
 import unittest
 from pathlib import Path
 
@@ -24,6 +25,10 @@ class DriveSnapshotTests(unittest.TestCase):
         report = json.loads((SNAPSHOT / "report.json").read_text())
         evidence = json.loads(EVIDENCE.read_text())
         markdown = (SNAPSHOT / "report.md").read_text()
+        for text in [report["inputs"]["attribution"], markdown]:
+            self.assertIn("Jiaqi Yao", text)
+            self.assertIn("https://doi.org/10.14279/depositonce-21133", text)
+            self.assertIn("https://creativecommons.org/licenses/by/4.0/", text)
         self.assertEqual(report["schema_version"], "tu-berlin-drive-report.v1")
         self.assertEqual(len(report["figures"]), 24)
         self.assertEqual(
@@ -38,12 +43,32 @@ class DriveSnapshotTests(unittest.TestCase):
             self.assertTrue(path.is_file(), figure["filename"])
             svg = path.read_text()
             self.assertNotIn('class="title"', svg)
+            self.assertIn("Jiaqi Yao", svg)
+            self.assertIn("https://creativecommons.org/licenses/by/4.0/", svg)
             self.assertIn("Time [s]", svg)
             self.assertIn(figure["filename"], markdown)
             self.assertIn(figure["caption"], markdown)
         for recorded, plotted in zip(
             evidence["held_out"], report["results"]["held_out"], strict=True
         ):
+            key = recorded["cell"].lower() + "-" + recorded["profile"].split("_", 1)[1].lower()
+            trace = report["trajectories"][key]
+            self.assertEqual({len(series) for series in trace.values()}, {3300})
+            self.assertEqual(-min(trace["current_a"]), recorded["peak_a"])
+            for mode in ("spme", "dynamic"):
+                residuals = [
+                    1000 * (pred - obs)
+                    for pred, obs in zip(trace[mode + "_v"], trace["measured_v"], strict=True)
+                ]
+                expected = recorded[mode]
+                rmse = math.sqrt(math.fsum(v * v for v in residuals) / len(residuals))
+                self.assertAlmostEqual(rmse, expected["rmse_mv"], delta=1e-5)
+                self.assertAlmostEqual(
+                    math.fsum(residuals) / len(residuals), expected["bias_mv"], delta=1e-5
+                )
+                self.assertAlmostEqual(
+                    max(map(abs, residuals)), expected["max_absolute_mv"], delta=1e-5
+                )
             self.assertEqual(plotted["spme_rmse_mv"], round(recorded["spme"]["rmse_mv"], 4))
             self.assertEqual(plotted["dynamic_rmse_mv"], round(recorded["dynamic"]["rmse_mv"], 4))
             self.assertEqual(plotted["passes"], recorded["passes"])

@@ -3,6 +3,8 @@
 This report overlays measured LG M50LT voltage on the eight held-out TU Berlin
 drives against nominal Chen2020 SPMe and the frozen NMC063 dynamic correction.
 
+Measurements from Jiaqi Yao, [Lithium-Ion Battery Drive Cycle Dataset](https://doi.org/10.14279/depositonce-21133), Technische Universität Berlin (2024), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We selected 300 s segments, shifted their time origins and added model comparisons.
+
 ## What ran
 
 1. **Fetch measured traces.** Verified the TU Berlin 25 °C split archive ranges by SHA-256 and opened only the named CSV members.
@@ -63,16 +65,16 @@ drives against nominal Chen2020 SPMe and the frozen NMC063 dynamic correction.
 
 ## Results
 
-Held-out RMSE in mV on the 3,300 native knots:
+Each drive has 3,300 native samples. A pass requires at least 10% lower RMSE than both nominal SPMe and the static fit, with peak current within the training range.
 
-- NMC068 CSHVC: SPMe 10.9447 mV, dynamic 13.3019 mV, dynamic bias -8.0384 mV, peak 60.2645 mV, Worse than SPMe.
-- NMC068 FTP-72: SPMe 11.5124 mV, dynamic 14.2601 mV, dynamic bias -9.3782 mV, peak 58.7322 mV, Worse than SPMe.
-- NMC068 FTP-75: SPMe 15.5344 mV, dynamic 6.9944 mV, dynamic bias -2.4819 mV, peak 131.5058 mV, Pass.
-- NMC068 HWFET: SPMe 11.1137 mV, dynamic 5.5147 mV, dynamic bias -2.6903 mV, peak 37.2626 mV, Above peak.
-- NMC069 US06: SPMe 11.4217 mV, dynamic 6.0018 mV, dynamic bias -4.0352 mV, peak 44.7379 mV, Above peak.
-- NMC069 PDTCB: SPMe 10.2553 mV, dynamic 4.6274 mV, dynamic bias -3.581 mV, peak 12.3351 mV, Pass.
-- NMC069 PDMHC: SPMe 19.5356 mV, dynamic 1.2996 mV, dynamic bias -0.3417 mV, peak 6.999 mV, Pass.
-- NMC069 OCTBC: SPMe 18.9279 mV, dynamic 5.7963 mV, dynamic bias -1.7895 mV, peak 22.2067 mV, Pass.
+- NMC068 CSHVC: RMSE for SPMe 10.9447 mV, static 15.5621 mV, dynamic 13.3019 mV, dynamic bias -8.0384 mV, peak 60.2645 mV, Worse than SPMe.
+- NMC068 FTP-72: RMSE for SPMe 11.5124 mV, static 17.5453 mV, dynamic 14.2601 mV, dynamic bias -9.3782 mV, peak 58.7322 mV, Worse than SPMe.
+- NMC068 FTP-75: RMSE for SPMe 15.5344 mV, static 10.5927 mV, dynamic 6.9944 mV, dynamic bias -2.4819 mV, peak 131.5058 mV, Pass.
+- NMC068 HWFET: RMSE for SPMe 11.1137 mV, static 12.1166 mV, dynamic 5.5147 mV, dynamic bias -2.6903 mV, peak 37.2626 mV, Above peak.
+- NMC069 US06: RMSE for SPMe 11.4217 mV, static 8.8541 mV, dynamic 6.0018 mV, dynamic bias -4.0352 mV, peak 44.7379 mV, Above peak.
+- NMC069 PDTCB: RMSE for SPMe 10.2553 mV, static 8.129 mV, dynamic 4.6274 mV, dynamic bias -3.581 mV, peak 12.3351 mV, Pass.
+- NMC069 PDMHC: RMSE for SPMe 19.5356 mV, static 4.2506 mV, dynamic 1.2996 mV, dynamic bias -0.3417 mV, peak 6.999 mV, Pass.
+- NMC069 OCTBC: RMSE for SPMe 18.9279 mV, static 7.5158 mV, dynamic 5.7963 mV, dynamic bias -1.7895 mV, peak 22.2067 mV, Pass.
 
 All-profile gate: missed.
 
@@ -279,8 +281,8 @@ Applicability: Positive residual means the prediction sits above the measurement
 ## Exclusions
 
 - Training drives on NMC063 are not plotted.
-- Offset-only and static fits are scored in the source evidence and omitted from the overlays.
-- No raw measurement files are distributed with this snapshot.
+- Offset-only and static fits are omitted from the overlays.
+- The JSON includes measured time, current and voltage excerpts. Full CSVs are omitted.
 - The generated mobile reader is not committed.
 
 ## Provenance
@@ -290,6 +292,7 @@ Applicability: Positive residual means the prediction sits above the measurement
   "evidence": "docs/evidence/drive-cycles.json",
   "method_sha256": "f2bcafa6322ebbd267fcfb215eb1f53c9b520c71f71735ae358cc76de35f58eb",
   "code_revision": "fc7472751461df23e396ba9ba4e205556079d482",
-  "dataset_doi": "10.14279/depositonce-21133"
+  "dataset_doi": "10.14279/depositonce-21133",
+  "figure_revision": "c68b02603c7774ae87a685d88c7cc92e1857759d"
 }
 ```

@@ -23,6 +23,7 @@
     "doi": "10.14279/depositonce-21133",
     "url": "https://api-depositonce.tu-berlin.de/server/api/core/bitstreams/2bfee573-3db8-4701-8faf-3a7251da442b/content",
     "license": "CC BY 4.0",
+    "attribution": "Jiaqi Yao, Lithium-Ion Battery Drive Cycle Dataset, Technische Universit\u00e4t Berlin (2024), https://doi.org/10.14279/depositonce-21133, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Selected 300 s windows, shifted time origins and derived model comparisons.",
     "training_cell": "NMC063",
     "held_out_cells": [
       "NMC068",
@@ -478,15 +479,16 @@
   ],
   "exclusions": [
     "Training drives on NMC063 are not plotted.",
-    "Offset-only and static fits are scored in the source evidence and omitted from the overlays.",
-    "No raw measurement files are distributed with this snapshot.",
+    "Offset-only and static fits are omitted from the overlays.",
+    "The JSON includes measured time, current and voltage excerpts. Full CSVs are omitted.",
     "The generated mobile reader is not committed."
   ],
   "provenance": {
     "evidence": "docs/evidence/drive-cycles.json",
     "method_sha256": "f2bcafa6322ebbd267fcfb215eb1f53c9b520c71f71735ae358cc76de35f58eb",
     "code_revision": "fc7472751461df23e396ba9ba4e205556079d482",
-    "dataset_doi": "10.14279/depositonce-21133"
+    "dataset_doi": "10.14279/depositonce-21133",
+    "figure_revision": "c68b02603c7774ae87a685d88c7cc92e1857759d"
   },
   "trajectories": {
     "nmc068-cshvc": {
