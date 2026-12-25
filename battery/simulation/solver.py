@@ -11,6 +11,7 @@ from battery.simulation.feedback import ElectrolyteTarget
 from battery.simulation.models import SimulationSpec, build_model
 from battery.simulation.neural import Network
 from battery.simulation.parameters import BACKEND_KEYS, DEFINITIONS, Coordinate
+from battery.simulation.transport_parameters import PorousStack
 
 
 class SimulationError(ValueError):
@@ -44,6 +45,7 @@ class Simulator:
         solid: bool = False,
         feedback: ElectrolyteTarget | None = None,
         initial_step_s: float | None = None,
+        stack: PorousStack | None = None,
     ) -> None:
         if temperature_k is not None and (
             spec.model.options.thermal != "isothermal"
@@ -53,6 +55,11 @@ class Simulator:
             raise ValueError("require positive isothermal temperature in kelvin")
         if initial_step_s is not None and (not np.isfinite(initial_step_s) or initial_step_s <= 0):
             raise ValueError("require a positive finite initial step in seconds")
+        if stack is not None and (
+            spec.model.family != "SPMe" or neural_source is not None or feedback is not None
+        ):
+            raise ValueError("porous stack override requires uncorrected SPMe")
+        self.stack = stack
         self.initial_step_s = initial_step_s
         self.temperature_k = temperature_k
         if neural_source is not None and feedback is not None:
@@ -82,6 +89,8 @@ class Simulator:
     def _prepare(self) -> None:
         spec = self.spec
         model, values = build_model(spec.model)
+        if self.stack is not None:
+            self.stack.apply(values)
         if self.temperature_k is not None:
             values["Initial temperature [K]"] = self.temperature_k
             values["Ambient temperature [K]"] = self.temperature_k
