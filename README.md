@@ -219,8 +219,10 @@ Open an offline inspector to trace current through a learned electrolyte correct
 terminal voltage, inspect gradient conflicts and compare validation scores across seeds.
 
 The [prediction run report](docs/prediction-run-report.md) records one synthetic Chen2020
-SPMe prediction, a DFN reference solve, provenance, and a journal figure set. Generate it
-with `python -m battery.tools.run_report examples/generated/spme-prediction-report`.
+SPMe prediction, a DFN reference solve, provenance, and a journal figure set. Figure
+style follows the [figure guidance](docs/figure-guidance.md). Review the committed
+snapshot by opening the phone-preview images in
+[`docs/evidence/spme-chen2020-prediction/`](docs/evidence/spme-chen2020-prediction/).
 Narrate that package with [`skills/prediction-run-report/SKILL.md`](skills/prediction-run-report/SKILL.md).
 
 The [December 14 pilot](docs/briefings/2026-12-14.md) now runs end to end. See the
