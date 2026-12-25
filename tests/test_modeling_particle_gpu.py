@@ -47,7 +47,10 @@ class ParticleGPUTests(unittest.TestCase):
         self.assertEqual(worker.read_bytes(), before)
 
     def test_sample_during_worker_and_emit_bounded_summary(self) -> None:
-        with patch("subprocess.run") as query:
+        with (
+            patch.dict("os.environ", {"LD_LIBRARY_PATH": "/runtime/lib", "SECRET": "hidden"}),
+            patch("subprocess.run") as query,
+        ):
             query.side_effect = [
                 subprocess.CompletedProcess([], 0, b"2, 3200, 15360\n"),
                 subprocess.CompletedProcess([], 0, b"81, 3100, 15360\n"),
@@ -62,7 +65,8 @@ class ParticleGPUTests(unittest.TestCase):
         self.assertGreaterEqual(query.call_count, 2)
         cmd = query.call_args
         self.assertEqual(cmd.args[0][0], "nvidia-smi")
-        self.assertEqual(set(cmd.kwargs["env"]), {"PATH"})
+        self.assertEqual(set(cmd.kwargs["env"]), {"PATH", "LD_LIBRARY_PATH"})
+        self.assertEqual(cmd.kwargs["env"]["LD_LIBRARY_PATH"], "/runtime/lib")
         self.assertEqual(cmd.kwargs["timeout"], 2)
         lines = self.output.getvalue().splitlines()
         self.assertEqual(len(lines), 2)

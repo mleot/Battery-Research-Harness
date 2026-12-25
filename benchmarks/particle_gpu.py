@@ -21,14 +21,19 @@ def _monitor(source: bytes, marker: str) -> None:
         while not stop.is_set():
             try:
                 # A single-GPU runtime is expected. Never pool unrelated devices,
-                # forward the worker's environment or relay arbitrary tool output.
+                # forward worker secrets or relay arbitrary tool output. Colab
+                # needs its library search path to load libnvidia-ml.so.
                 result = subprocess.run(
                     [
                         "nvidia-smi",
                         "--query-gpu=utilization.gpu,memory.used,memory.total",
                         "--format=csv,noheader,nounits",
                     ],
-                    env={"PATH": os.environ.get("PATH", os.defpath)},
+                    env={
+                        key: os.environ[key]
+                        for key in ("PATH", "LD_LIBRARY_PATH")
+                        if key in os.environ
+                    },
                     stdin=subprocess.DEVNULL,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.DEVNULL,
