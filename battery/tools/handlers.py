@@ -21,7 +21,7 @@ from battery.data.repository import (
 )
 from battery.data.validation import validate_cycling_data
 from battery.domain.cell import Cell, CellDesign
-from battery.domain.dataset import DatasetKey, DatasetRef, RemoteDatasetRef
+from battery.domain.dataset import DatasetKey, DatasetRef, RemoteDatasetRef, archive_cell_id
 from battery.domain.diagnostics import AnalysisWarning
 from battery.domain.protocol import ProtocolFamily
 from battery.domain.provenance import (
@@ -74,6 +74,10 @@ class _DatasetContext:
     cell: Cell | None
     design: CellDesign | None
     protocol_family: ProtocolFamily | None
+
+    @property
+    def cell_id(self) -> str | None:
+        return self.cell.cell_id if self.cell else archive_cell_id(self.dataset.source.upstream)
 
 
 @dataclass(frozen=True)
@@ -128,7 +132,10 @@ def _filter_catalog_datasets(
         cell = repo.get_cell(resolved_cell_id) if resolved_cell_id is not None else None
         design = repo.get_design(cell.design_id, cell.design_revision) if cell is not None else None
 
-        if cell_filter is not None and (cell is None or cell.cell_id not in cell_filter):
+        if (
+            cell_filter is not None
+            and (resolved_cell_id or archive_cell_id(dataset.source.upstream)) not in cell_filter
+        ):
             continue
         if design_filter is not None and (design is None or design.design_id not in design_filter):
             continue
@@ -189,14 +196,14 @@ def _resolve_group_values(
     values: list[DCRGroupValue] = []
     for key in group_by:
         if key == "cell":
-            if context.cell is None:
+            if context.cell_id is None:
                 return AnalysisWarning(
                     code="missing_group_key",
                     severity="warning",
                     message=f"Cannot group by 'cell': dataset {context.dataset.dataset_id} has no cell_id.",
                     affected_ids=(segments.pulse.segment_id,),
                 )
-            values.append(DCRGroupValue(key="cell", value=context.cell.cell_id))
+            values.append(DCRGroupValue(key="cell", value=context.cell_id))
         elif key == "design":
             if context.design is None:
                 return AnalysisWarning(
@@ -304,7 +311,7 @@ def _persist_measurements_artifact(
         {
             "dataset_id": ctx.dataset.dataset_id,
             "dataset_revision": ctx.dataset.revision,
-            "cell_id": ctx.cell.cell_id if ctx.cell is not None else None,
+            "cell_id": ctx.cell_id,
             "design_id": ctx.design.design_id if ctx.design is not None else None,
             "batch_id": ctx.cell.batch_id if ctx.cell is not None else None,
             "pulse_segment_id": m.segments.pulse.segment_id,
@@ -440,7 +447,7 @@ def analyze_dcr(
         active_area_cm2 = (
             ctx.design.positive_electrode.active_area_cm2 if ctx.design is not None else None
         )
-        cell_key = ctx.cell.cell_id if ctx.cell is not None else ctx.dataset.dataset_id
+        cell_key = ctx.cell_id or ctx.dataset.dataset_id
 
         for seg in pulses:
             if request.selection.cycle_range is not None:
@@ -674,9 +681,8 @@ def _find_local_dataset(
 
 
 def _remote_matches(dataset: RemoteDatasetRef, selection: DatasetSelection) -> bool:
-    # The pinned public source does not identify a cataloged cell or design.
     return (
-        selection.cell_ids is None
+        (selection.cell_ids is None or archive_cell_id(dataset.upstream) in selection.cell_ids)
         and selection.design_ids is None
         and selection.protocol_family in (None, dataset.protocol_family)
         and selection.origin in (None, dataset.origin)
@@ -807,7 +813,7 @@ def list_datasets(
     entries = tuple(
         DatasetCatalogEntry(
             dataset=ctx.dataset,
-            cell_id=ctx.cell.cell_id if ctx.cell is not None else None,
+            cell_id=ctx.cell_id,
             design_id=ctx.design.design_id if ctx.design is not None else None,
             batch_id=ctx.cell.batch_id if ctx.cell is not None else None,
             protocol_family=ctx.protocol_family,
