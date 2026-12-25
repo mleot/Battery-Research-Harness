@@ -1,0 +1,386 @@
+{
+  "dataset": {
+    "author": "Jiaqi Yao",
+    "title": "Lithium-Ion Battery Drive Cycle Dataset",
+    "publisher": "Technische Universit\u00e4t Berlin",
+    "doi": "10.14279/depositonce-21133",
+    "license": "CC BY 4.0",
+    "url": "https://api-depositonce.tu-berlin.de/server/api/core/bitstreams/2bfee573-3db8-4701-8faf-3a7251da442b/content",
+    "ranges": [
+      [
+        "tu-25.bin",
+        713324345,
+        765079265,
+        "b7fe40e737092c5558adc03835640dbbb87d8cacdb835b1b56671b1258e26104"
+      ],
+      [
+        "tu-tail.zip",
+        1097532612,
+        1097598148,
+        "441d788caa2385fa8ed23a72616d9ea26c5817f34fc925810d44da920933c382"
+      ]
+    ]
+  },
+  "method_sha256": "f2bcafa6322ebbd267fcfb215eb1f53c9b520c71f71735ae358cc76de35f58eb",
+  "model": {
+    "family": "SPMe",
+    "backend": "pybamm",
+    "backend_version": "26.12.0.0",
+    "options": {
+      "thermal": "isothermal",
+      "sei": "none",
+      "lithium_plating": "none",
+      "particle": "Fickian diffusion",
+      "particle_mechanics": "none"
+    }
+  },
+  "parameter_set": "Chen2020",
+  "initial_step_s": 1e-07,
+  "initial_soc": 0.999999,
+  "ambient_c": 25,
+  "horizon_s": 300,
+  "training": [
+    {
+      "profile": "1_BCDC",
+      "count": 3300,
+      "start_s": 11.00000833333308,
+      "peak_a": 5.98138464550563
+    },
+    {
+      "profile": "2_LA92",
+      "count": 3300,
+      "start_s": 32.0003226666666,
+      "peak_a": 5.05916977699436
+    },
+    {
+      "profile": "3_HHDDT",
+      "count": 3300,
+      "start_s": 648.0123773333328,
+      "peak_a": 1.29114732823473
+    },
+    {
+      "profile": "8_IM",
+      "count": 3300,
+      "start_s": 5.00031599999976,
+      "peak_a": 7.77540602187375
+    }
+  ],
+  "fitted": {
+    "method_version": "1.0",
+    "spec": {
+      "method_version": "1.0",
+      "time_constants_s": [
+        10,
+        60,
+        300
+      ],
+      "ridge_a2": 0.001
+    },
+    "cell": "NMC063",
+    "profiles": [
+      "1_BCDC",
+      "2_LA92",
+      "3_HHDDT",
+      "8_IM"
+    ],
+    "sources": [
+      "13938bce0d5a98ec6d649793189cee2362e86cfcf2bc4c495fc88d12e1e558ba",
+      "5943c1fe3ae232a9df15c86611391ea5d51d5dd0f8963f2624ae6d3845398d88",
+      "040af5090844572c398d260ecf56ae8f85bdbabdf5d1f8f6a8355b889aecbd27",
+      "f1a94050bcc5bf4d45a441d169e9754c271ddbb713cd782c38dc3ee9e4b17489"
+    ],
+    "peak_a": 7.77540602187375,
+    "bias_only_mv": -15.622227930394084,
+    "static_offset_mv": -15.710660959290237,
+    "static_mohm": [
+      -6.451234368998425,
+      5.597592265085604
+    ],
+    "dynamic_offset_mv": -20.54674302268065,
+    "dynamic_mohm": [
+      -2.6318791555977525,
+      4.603085867902301,
+      -5.583954135289715,
+      2.56272771463978,
+      -8.808236098978174,
+      2.3893945137646364,
+      9.453605787082969,
+      -22.952615672830806
+    ]
+  },
+  "held_out": [
+    {
+      "cell": "NMC068",
+      "profile": "4_CSHVC",
+      "source_sha256": "36d1e02ba29fd4e1e00005d25bbdaf0ef34562183ba9feb6bd005a4f654902c6",
+      "start_s": 64.00009233333324,
+      "peak_a": 7.02161145359011,
+      "above_training_peak": false,
+      "spme": {
+        "count": 3300,
+        "rmse_mv": 10.944693812606923,
+        "bias_mv": 6.9350146895619655,
+        "max_absolute_mv": 65.06638117463925
+      },
+      "bias_only": {
+        "count": 3300,
+        "rmse_mv": 12.130934333305323,
+        "bias_mv": -8.687213240832172,
+        "max_absolute_mv": 49.444153244245115
+      },
+      "static": {
+        "count": 3300,
+        "rmse_mv": 15.562084657570534,
+        "bias_mv": -10.796321782620312,
+        "max_absolute_mv": 65.0323050249697
+      },
+      "dynamic": {
+        "count": 3300,
+        "rmse_mv": 13.301884849299785,
+        "bias_mv": -8.038394453267967,
+        "max_absolute_mv": 60.264465978939086
+      },
+      "improves_by_10pct": false,
+      "passes": false
+    },
+    {
+      "cell": "NMC068",
+      "profile": "5_FTP-72",
+      "source_sha256": "566174b16ec5efbf451938195734d336f5ca95e5e6d82c681951799f47a6c12a",
+      "start_s": 21.000167666666638,
+      "peak_a": 7.68968160578632,
+      "above_training_peak": false,
+      "spme": {
+        "count": 3300,
+        "rmse_mv": 11.512361846955436,
+        "bias_mv": 4.5024443028436325,
+        "max_absolute_mv": 39.368604907510374
+      },
+      "bias_only": {
+        "count": 3300,
+        "rmse_mv": 15.359428977620437,
+        "bias_mv": -11.119783627550508,
+        "max_absolute_mv": 33.13257536658387
+      },
+      "static": {
+        "count": 3300,
+        "rmse_mv": 17.54529446445967,
+        "bias_mv": -12.579336162455984,
+        "max_absolute_mv": 62.08833145148019
+      },
+      "dynamic": {
+        "count": 3300,
+        "rmse_mv": 14.260109037657774,
+        "bias_mv": -9.37823583239155,
+        "max_absolute_mv": 58.73218723740958
+      },
+      "improves_by_10pct": false,
+      "passes": false
+    },
+    {
+      "cell": "NMC068",
+      "profile": "6_FTP-75",
+      "source_sha256": "927d88da763b97f64e3d52eafcb1edc0ba8f2b21c6a54ad2a5889319024c441d",
+      "start_s": 21.00026599999992,
+      "peak_a": 7.73454859095385,
+      "above_training_peak": false,
+      "spme": {
+        "count": 3300,
+        "rmse_mv": 15.534411069317018,
+        "bias_mv": 11.425777560200416,
+        "max_absolute_mv": 140.86522649105905
+      },
+      "bias_only": {
+        "count": 3300,
+        "rmse_mv": 11.330477930115691,
+        "bias_mv": -4.1964503701937215,
+        "max_absolute_mv": 125.2429985606649
+      },
+      "static": {
+        "count": 3300,
+        "rmse_mv": 10.59270200347127,
+        "bias_mv": -5.711470118323859,
+        "max_absolute_mv": 128.35320042205512
+      },
+      "dynamic": {
+        "count": 3300,
+        "rmse_mv": 6.994426990185396,
+        "bias_mv": -2.4818677559139464,
+        "max_absolute_mv": 131.50578280606373
+      },
+      "improves_by_10pct": true,
+      "passes": true
+    },
+    {
+      "cell": "NMC068",
+      "profile": "7_HWFET",
+      "source_sha256": "ac1f51e79af57102bca61ea8f3752cebb4c4a6226e249d5bce3fcc226cd246b4",
+      "start_s": 3.00014533333332,
+      "peak_a": 7.78163508580474,
+      "above_training_peak": true,
+      "spme": {
+        "count": 3300,
+        "rmse_mv": 11.11374711489473,
+        "bias_mv": 5.3747184647129185,
+        "max_absolute_mv": 56.453923384302215
+      },
+      "bias_only": {
+        "count": 3300,
+        "rmse_mv": 14.129374600743347,
+        "bias_mv": -10.24750946568122,
+        "max_absolute_mv": 40.83169545390808
+      },
+      "static": {
+        "count": 3300,
+        "rmse_mv": 12.116558487289677,
+        "bias_mv": -10.792341338777788,
+        "max_absolute_mv": 47.081648564343496
+      },
+      "dynamic": {
+        "count": 3300,
+        "rmse_mv": 5.514743806617225,
+        "bias_mv": -2.6903148835726536,
+        "max_absolute_mv": 37.262576508947376
+      },
+      "improves_by_10pct": true,
+      "passes": false
+    },
+    {
+      "cell": "NMC069",
+      "profile": "9_US06",
+      "source_sha256": "a2f6afb3bf8fc52f6e233d0b5adf7bb2ca7e3fcd0b680340cc74c364ec3c93d0",
+      "start_s": 10.000018999999801,
+      "peak_a": 7.77887265715067,
+      "above_training_peak": true,
+      "spme": {
+        "count": 3300,
+        "rmse_mv": 11.421694601456846,
+        "bias_mv": 7.929696837670382,
+        "max_absolute_mv": 60.105027238862796
+      },
+      "bias_only": {
+        "count": 3300,
+        "rmse_mv": 11.25833248061677,
+        "bias_mv": -7.692531092723757,
+        "max_absolute_mv": 44.48279930846866
+      },
+      "static": {
+        "count": 3300,
+        "rmse_mv": 8.854057046982891,
+        "bias_mv": -7.18738098681466,
+        "max_absolute_mv": 51.982446288415304
+      },
+      "dynamic": {
+        "count": 3300,
+        "rmse_mv": 6.00183892357234,
+        "bias_mv": -4.0351957432403545,
+        "max_absolute_mv": 44.73790259442989
+      },
+      "improves_by_10pct": true,
+      "passes": false
+    },
+    {
+      "cell": "NMC069",
+      "profile": "10_PDTCB",
+      "source_sha256": "af8ded432ffcf5fa9296e52ad7706ced01c5a5ad7c6a954d4951a0fe2b851227",
+      "start_s": 303.0014493333335,
+      "peak_a": 4.28939622304932,
+      "above_training_peak": false,
+      "spme": {
+        "count": 3300,
+        "rmse_mv": 10.255330513183488,
+        "bias_mv": 7.646654265436794,
+        "max_absolute_mv": 32.56366616221129
+      },
+      "bias_only": {
+        "count": 3300,
+        "rmse_mv": 10.502869025398285,
+        "bias_mv": -7.975573664957345,
+        "max_absolute_mv": 20.4689841321688
+      },
+      "static": {
+        "count": 3300,
+        "rmse_mv": 8.129001102415675,
+        "bias_mv": -7.120874908941844,
+        "max_absolute_mv": 16.053230534483376
+      },
+      "dynamic": {
+        "count": 3300,
+        "rmse_mv": 4.627407760384061,
+        "bias_mv": -3.5810184143860115,
+        "max_absolute_mv": 12.335129811789969
+      },
+      "improves_by_10pct": true,
+      "passes": true
+    },
+    {
+      "cell": "NMC069",
+      "profile": "11_PDMHC",
+      "source_sha256": "4aa9ee8fa17c177085e20256f92d906b978b2baed52b41e2da9a0761127723f7",
+      "start_s": 8.0000569999998,
+      "peak_a": 1.26872005781318,
+      "above_training_peak": false,
+      "spme": {
+        "count": 3300,
+        "rmse_mv": 19.53564200802057,
+        "bias_mv": 19.411476332382932,
+        "max_absolute_mv": 20.999124674812464
+      },
+      "bias_only": {
+        "count": 3300,
+        "rmse_mv": 4.381129844554911,
+        "bias_mv": 3.789248401988796,
+        "max_absolute_mv": 5.376896744418325
+      },
+      "static": {
+        "count": 3300,
+        "rmse_mv": 4.250636440031952,
+        "bias_mv": 4.056618821413967,
+        "max_absolute_mv": 5.288463971598212
+      },
+      "dynamic": {
+        "count": 3300,
+        "rmse_mv": 1.2996298878465846,
+        "bias_mv": -0.34169663239785825,
+        "max_absolute_mv": 6.99904669114737
+      },
+      "improves_by_10pct": true,
+      "passes": true
+    },
+    {
+      "cell": "NMC069",
+      "profile": "12_OCTBC",
+      "source_sha256": "08eb3b2945c08669d4aa1950c69ba0b47d1b5869ce532930d3513573d8c76134",
+      "start_s": 22.00002633333324,
+      "peak_a": 6.8406134757102,
+      "above_training_peak": false,
+      "spme": {
+        "count": 3300,
+        "rmse_mv": 18.927921824262427,
+        "bias_mv": 15.773873051157667,
+        "max_absolute_mv": 52.504858324931014
+      },
+      "bias_only": {
+        "count": 3300,
+        "rmse_mv": 10.462989524701015,
+        "bias_mv": 0.15164512076352685,
+        "max_absolute_mv": 36.882630394536875
+      },
+      "static": {
+        "count": 3300,
+        "rmse_mv": 7.515760736426044,
+        "bias_mv": -3.517152558626028,
+        "max_absolute_mv": 25.39504555810357
+      },
+      "dynamic": {
+        "count": 3300,
+        "rmse_mv": 5.796277992899858,
+        "bias_mv": -1.7895240920001123,
+        "max_absolute_mv": 22.20670958418225
+      },
+      "improves_by_10pct": true,
+      "passes": true
+    }
+  ],
+  "passes_all_profiles": false
+}
