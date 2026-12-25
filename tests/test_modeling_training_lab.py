@@ -13,7 +13,7 @@ if ML:
     import numpy as np
     import torch
 
-    from battery.ml.hybrid_study import Trial, fit
+    from battery.ml.hybrid_study import Trial, fit, restore
     from battery.ml.operator_zoo import build_model
     from battery.ml.spme_design import inputs, operators, reference
     from battery.ml.spme_dynamics import TIMES
@@ -22,7 +22,7 @@ if ML:
     from benchmarks.condition_train import run_colab
     from benchmarks.lab_predict import predict
     from benchmarks.lab_predict import render as render_drive
-    from benchmarks.lab_report import evaluate, load_runs, render
+    from benchmarks.lab_report import V1_SOURCES, compatible, evaluate, load_runs, render
     from benchmarks.particle_capacity import schedule as particle_schedule
     from benchmarks.state_fit import digest
     from benchmarks.training_lab import launch, prepare, schedule
@@ -48,6 +48,37 @@ class TrainingLabTests(unittest.TestCase):
         virtual = inputs(np.stack([np.sin(TIMES / 65), -cls.current]))
         cls.train.update(virtual_x=virtual["x"], virtual_z=virtual["z"])
 
+    def test_legacy_archive_for_replay_only(self) -> None:
+        manifest = dict(sources=V1_SOURCES.copy(), trials=[dict(architecture="deeponet")])
+        self.assertTrue(compatible(manifest, {}))
+        manifest["trials"][0]["architecture"] = "linear"
+        self.assertFalse(compatible(manifest, {}))
+        manifest["trials"][0]["architecture"] = "deeponet"
+        manifest["sources"]["balancing"] = "tampered"
+        self.assertFalse(compatible(manifest, {}))
+
+    def test_coupled_feedback_and_diffusion_affect_future(self) -> None:
+        spec = replace(self.includes, architecture="coupled_ode")
+        model, _ = fit(self.train, spec, "cpu")
+        archive = {k: v.detach().numpy().copy() for k, v in model.state_dict().items()}
+        x = torch.tensor(self.train["x"], dtype=torch.float32)
+        mass = torch.tensor(self.train["mass"], dtype=torch.float32)
+        with torch.no_grad():
+            baseline = model(x, mass)
+            for key in ("operator.feedback.weight", "operator.step"):
+                changed = restore(spec, archive)
+                torch.testing.assert_close(changed(x, mass), baseline)
+                if key == "operator.step":
+                    changed.operator.step.copy_(torch.eye(60))
+                else:
+                    changed.operator.feedback.weight.zero_()
+                y = changed(x, mass)
+                torch.testing.assert_close(y[:, :2], baseline[:, :2])
+                self.assertGreater(float((y[:, 2:] - baseline[:, 2:]).abs().max()), 1e-9)
+            archive["operator.step"][0, 0] = 3
+            with self.assertRaises(ValueError):
+                restore(spec, archive)
+
     def test_contract_and_schedule(self) -> None:
         for kwargs in (
             {"labels": 0},
@@ -64,7 +95,8 @@ class TrainingLabTests(unittest.TestCase):
         for key, n in (
             ("replicated", 36),
             ("pilot", 12),
-            ("cross", 30),
+            ("cross", 48),
+            ("families", 8),
             ("single", 1),
             ("scale", 24),
         ):
@@ -190,6 +222,21 @@ class TrainingLabTests(unittest.TestCase):
             json.dumps({k: digest(root / f"{k}.npz") for k in ("train", "validation", "test")})
         )
         return root
+
+    def test_changed_propagator_rejected_even_if_conservative(self) -> None:
+        data = self._archive()
+        out = data / "study"
+        prepare(data, out, [replace(self.includes, architecture="coupled_ode")])
+        launch(out, False)
+        load_runs(out)
+        path = out / "weights.npz"
+        with np.load(path, allow_pickle=False) as archive:
+            values = dict(archive)
+        values["0.operator.step"] = np.eye(60, dtype=np.float32)
+        np.savez(path, **values)
+        (out / "weights.sha256").write_text(digest(path))
+        with self.assertRaisesRegex(ValueError, "physical diffusion"):
+            load_runs(out)
 
     def test_queue_fit_inspect_and_tamper(self) -> None:
         data = self._archive()

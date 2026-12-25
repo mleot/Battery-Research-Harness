@@ -8,6 +8,7 @@ import numpy as np
 
 from battery.domain.protocol import ProtocolProgram
 from battery.ml.hybrid_study import Trial, restore
+from battery.ml.operator_zoo import ORIGINAL
 from battery.ml.spme_dynamics import DT, TIMES
 from battery.ml.study_metrics import Drive, aggregate, frontier, seed_summary
 from battery.simulation.calibration import FULL, calibrated_program, withdrawn_ah
@@ -99,15 +100,34 @@ def _profiles(data: Path) -> tuple[list[dict], list[tuple]]:
     return profiles, rows
 
 
+# Only the original five state layouts are compatible with PR 29. This exception
+# is for replay. Queue execution still requires the exact installed sources.
+V1_SOURCES = {
+    "balancing": "4e1f88ef1af4c9eb5d48d78006be5e5e8321874d7b840b8c1fecd41ebb610137",
+    "operator_zoo": "1be07a31c405bbc20e1970b1b4a93adb245c77b0b6255d398bee26419d10a39a",
+    "hybrid_study": "da7e5a8b7d024426277c6df5812920dc333bcbe5773bc6d8e1198ec038bbc970",
+    "spme_training": "6e4cacf3d0ae87592834eeb3aa8f50390525a672b0b9760c3cc045caf263c441",
+}
+
+
+def compatible(plan: dict, installed: dict[str, str]) -> bool:
+    if plan["sources"] == installed:
+        return True
+    return plan["sources"] == V1_SOURCES and all(
+        t["architecture"] in ORIGINAL for t in plan["trials"]
+    )
+
+
 def load_runs(out: Path) -> tuple[dict, dict, list]:
     plan = json.loads((out / "schedule.json").read_text())
     bundle = out / "train.npz"
     if digest(bundle) != plan["bundle"]:
         raise ValueError("changed training bundle")
     with np.load(bundle, allow_pickle=False) as a:
+        step = a["step"].astype(np.float32)
         if json.loads(str(a["design"])) != {k: v for k, v in plan.items() if k != "bundle"}:
             raise ValueError("changed trial settings")
-    if sources(Path(__file__).resolve().parents[1] / "battery/ml") != plan["sources"]:
+    if not compatible(plan, sources(Path(__file__).resolve().parents[1] / "battery/ml")):
         raise ValueError("changed trainer source")
     weights = out / "weights.npz"
     if digest(weights) != (out / "weights.sha256").read_text().strip():
@@ -120,6 +140,10 @@ def load_runs(out: Path) -> tuple[dict, dict, list]:
     models = []
     for i, params in enumerate(plan["trials"]):
         state = {k.split(".", 1)[1]: v for k, v in arrays.items() if k.startswith(f"{i}.")}
+        if params["architecture"] == "coupled_ode" and not np.array_equal(
+            state.get("operator.step"), step
+        ):
+            raise ValueError("changed physical diffusion step")
         models.append(restore(Trial(**params), state))
     return plan, meta, models
 

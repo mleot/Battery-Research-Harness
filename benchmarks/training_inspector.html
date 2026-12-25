@@ -373,6 +373,9 @@ const architectures = {
   nonlinear:["Nonlinear DeepONet","An extra nonlinear layer mixes the features before combining spatial patterns."],
   fno:["Fourier operator","Spatial frequency modes mix information across the cell, while a local path keeps nearby detail."],
   recurrent:["Recurrent network","A gated recurrent unit carries a memory of earlier states from one time step to the next."],
+  linear:["Linear branch","A linear map reads 36 features. The features already contain squares and cubes of the salt deviation, so the full response can still be nonlinear."],
+  reduced:["Reduced spatial basis","A neural network estimates the amplitudes of eight smooth cosine modes. Adding the modes gives the salt correction across the stack."],
+  coupled_ode:["Electrolyte feedback","Diffusion advances the previous salt correction. The network reads that result and current-driven features, then adds a bounded source conserving total salt. Solid states evolve separately."],
   neural_ode:["Neural ODE","The physical features drive a learned differential equation. Its evolving hidden state produces the correction."]
 };
 const methods = {

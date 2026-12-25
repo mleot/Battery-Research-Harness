@@ -95,7 +95,7 @@ footer{max-width:none;overflow-wrap:anywhere}
 "use strict";
 const $=id=>document.getElementById(id), put=(id,value)=>{$(id).textContent=value};
 const r=JSON.parse($("record").textContent),p=r.prediction,t=r.trial;
-const networks={fno:"Fourier neural operator",deeponet:"DeepONet",nonlinear:"deeper DeepONet",recurrent:"recurrent network",neural_ode:"latent neural ODE"};
+const networks={fno:"Fourier neural operator",deeponet:"DeepONet",nonlinear:"deeper DeepONet",recurrent:"recurrent network",neural_ode:"latent neural ODE",linear:"linear branch",reduced:"reduced cosine basis",coupled_ode:"neural electrolyte feedback"};
 put("context","A new "+p.time_s.at(-1)+" s drive at "+p.temperature_c+" °C from "+(100*p.initial_soc).toFixed(1)+"% charge. The "+networks[t.architecture]+" receives a history of the linearized salt field and returns a correction at every position. No reference measurements were supplied.");
 put("evidence","Research prediction without fallback or uncertainty calibration · "+t.mode+" · "+t.method+" · seed "+t.seed+" · trial "+r.index+" · weights SHA-256 "+r.weights_sha256);
 function line(id,values,color){
