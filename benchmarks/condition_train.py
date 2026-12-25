@@ -43,7 +43,7 @@ def run_colab(
     try:
         call("new", "--gpu", "T4")
         archive = root / "train.npz"
-        if study == "spme":
+        if study in ("spme", "lab"):
             # Bound individual requests on slow links. The remote fit verifies
             # the complete digest after reassembly, before reading any arrays.
             with TemporaryDirectory() as tmp, archive.open("rb") as stream:
@@ -55,12 +55,15 @@ def run_colab(
                     index += 1
         else:
             call("upload", str(archive), archive.name)
-        path = Path(__file__).resolve().parents[1] / f"battery/ml/{study}_training.py"
-        call("upload", str(path), path.name)
+        from benchmarks.lab_fit import SOURCES
+
+        for name in SOURCES if study == "lab" else (f"{study}_training",):
+            path = Path(__file__).resolve().parents[1] / f"battery/ml/{name}.py"
+            call("upload", str(path), path.name)
         call(
             "exec",
             "--timeout",
-            "720" if study in ("spme", "particle") else "240",
+            "720" if study in ("spme", "particle", "lab") else "240",
             "--env",
             f"TRAIN_DIGEST={expected}",
             *(["--env", "TIME_CONTROL=1"] if time_control else []),
