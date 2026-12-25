@@ -279,6 +279,21 @@ class ModelingToolsTests(unittest.TestCase):
                     transport.structured_content["weights_sha256"],
                     card.structured_content["transport_weights_sha256"],
                 )
+                packet = {
+                    "parameters": {"initial_soc": 0.55},
+                    "time_s": [0, 5],
+                    "current_a": [0, -1],
+                }
+                first = await session.call_tool("advance_cell", packet)
+                self.assertFalse(first.is_error, first.content)
+                packet.update(
+                    previous=first.structured_content["checkpoint"],
+                    time_s=[5, 10],
+                    current_a=[-1, 0],
+                )
+                next_packet = await session.call_tool("advance_cell", packet)
+                self.assertFalse(next_packet.is_error, next_packet.content)
+                self.assertEqual(next_packet.structured_content["trace"]["time_s"], [10])
                 example = card.structured_content["example"]
                 example["max_spread_mv"] = 0
                 result = await session.call_tool("predict_cell", example)

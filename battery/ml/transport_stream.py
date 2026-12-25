@@ -147,3 +147,40 @@ def advance(window: Window, members: tuple[SaltNetwork, ...]) -> Segment:
     payload = values.model_dump(mode="json")
     state = TransportState(**payload, state_sha256=canonical_config_sha256(payload))
     return Segment(state, time[first:], current, solid, 1000 * salt, volts)
+
+
+class StreamTrace(DomainModel):
+    time_s: tuple[int, ...]
+    current_a: tuple[float, ...]
+    voltage_v: tuple[float, ...]
+    voltage_std_mv: tuple[float, ...]
+    negative_surface_mol_m3: tuple[float, ...]
+    positive_surface_mol_m3: tuple[float, ...]
+    electrolyte_mol_m3: tuple[tuple[float, ...], ...] | None = Field(
+        default=None,
+        description="Time by 60 nodes. Negative electrode, separator and positive electrode each have 20 nodes.",
+    )
+
+
+@lru_cache(maxsize=1)
+def _surface_maxima() -> tuple[float, float]:
+    from battery.ml.field_constraints import Geometry
+
+    negative, positive = Geometry.chen().maximum_mol_m3
+    return float(negative), float(positive)
+
+
+def summarize(segment: Segment, include_electrolyte: bool) -> StreamTrace:
+    """Ensemble means, population spread and pinned Galerkin particle surface nodes."""
+    surface = segment.stoichiometry[:, [5, 11]] * _surface_maxima()
+    return StreamTrace(
+        time_s=tuple(segment.time_s),
+        current_a=tuple(segment.current_a),
+        voltage_v=tuple(segment.voltage_v.mean(0)),
+        voltage_std_mv=tuple(1000 * segment.voltage_v.std(0)),
+        negative_surface_mol_m3=tuple(surface[:, 0]),
+        positive_surface_mol_m3=tuple(surface[:, 1]),
+        electrolyte_mol_m3=tuple(map(tuple, segment.salt_mol_m3.mean(0)))
+        if include_electrolyte
+        else None,
+    )
