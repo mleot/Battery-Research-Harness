@@ -2329,5 +2329,1099 @@
         }
       }
     ]
+  },
+  "particle-capacity-s42": {
+    "version": "1.0",
+    "metric": "mean surface NMAPE (%) against synthetic SPM",
+    "length": 0.1,
+    "design": {
+      "version": "1.0",
+      "pybamm": "26.12.0.0",
+      "labels_per_scale": 1000,
+      "virtual_per_scale": 10000,
+      "cell03": null,
+      "train": "88107ce701804250bfc85bcf20013ff24f56beb7fad2ff0d1e38242bcff9b364",
+      "test": "9a97808ada9bad881b119fc0e307015dc5f350b30e20346f6431afaeef4d89cb"
+    },
+    "device": "cpu",
+    "torch": "2.16.0",
+    "source": {
+      "battery.ml.balancing": "4e1f88ef1af4c9eb5d48d78006be5e5e8321874d7b840b8c1fecd41ebb610137",
+      "battery.ml.particle": "e0b9d86f24010f212e630a7cae67149386633560444d8767e63d306adce13903",
+      "battery.ml.particle_adaptive": "fc24ab6d599a54af6cbb041a01d8db2ea529f908590336a9eb5213317f207c38",
+      "battery.ml.particle_training": "c2fdaea3409ac4fada5c39a43ec0f459e061c433863a034eca3512d4603300aa"
+    },
+    "runner": "6afe8cba4a5a9622166a76a952829dbea52049318df240fbe2251e16c4fd11db",
+    "trials": [
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 10,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 42,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0
+        },
+        "sha256": "6d9cc78a26f52038a0752c9f0ebd511126784ee4e692c5ec00033b2a37dcd4c7",
+        "scores": {
+          "validation": 8.595313556648948,
+          "application": 18.021880520882302,
+          "groups": {
+            "cc": 1.6106568074520555,
+            "pulse": 24.119256017598552,
+            "staircase": 15.803243552071091,
+            "reversal": 30.55436570640751
+          }
+        },
+        "elapsed_s": 2.5017039589583874,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 47
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 100,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 42,
+          "record_every": 20,
+          "pde_weight": 0,
+          "boundary_weight": 0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "data": 1.0
+        },
+        "sha256": "046b8eca0f2ef60114d4fb5b534d295f0ae13c6175fc24b633e788337f9e042e",
+        "scores": {
+          "validation": 5.384953950296078,
+          "application": 4.088999345212459,
+          "groups": {
+            "cc": 1.443988268965021,
+            "pulse": 5.585908028709378,
+            "staircase": 3.564950869569943,
+            "reversal": 5.761150213605493
+          }
+        },
+        "elapsed_s": 0.759876791969873,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 0,
+          "negative": 0
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 100,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 42,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "71ab4997be1811a634db85ba13788090c68b2ded871c432ca313c71a94874e1b",
+        "scores": {
+          "validation": 5.728303024335338,
+          "application": 6.464562881883191,
+          "groups": {
+            "cc": 1.5435248712740595,
+            "pulse": 8.775092478608899,
+            "staircase": 6.047864909550314,
+            "reversal": 9.491769268099493
+          }
+        },
+        "elapsed_s": 2.9607665420044214,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 48
+        }
+      },
+      {
+        "spec": {
+          "method": "annealing",
+          "steps": 1000,
+          "labels": 100,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 42,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "69173ca740f7248dabb5a2b696852efaa8b5d61f714866c6450157f45619a967",
+        "scores": {
+          "validation": 4.248916918651486,
+          "application": 1.7902221246704393,
+          "groups": {
+            "cc": 0.6329657648175322,
+            "pulse": 2.284952030884859,
+            "staircase": 1.352411037714743,
+            "reversal": 2.890559665264623
+          }
+        },
+        "elapsed_s": 3.073779000027571,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 34
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 1000,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 42,
+          "record_every": 20,
+          "pde_weight": 0,
+          "boundary_weight": 0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "data": 1.0
+        },
+        "sha256": "68d2375ca14d3b511701d3208e50044da9e635545772a09217ec81e356a1c706",
+        "scores": {
+          "validation": 5.297624175351273,
+          "application": 3.487368706658126,
+          "groups": {
+            "cc": 1.3913042044154262,
+            "pulse": 4.4430135226777905,
+            "staircase": 3.3503465463365925,
+            "reversal": 4.764810553202694
+          }
+        },
+        "elapsed_s": 3.76835420797579,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 0,
+          "negative": 0
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 1000,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 42,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "72e4f68d27663123a3b8ed15d2e7bec462fcec435d8f9d8d2bd76dbfc4f7d5f5",
+        "scores": {
+          "validation": 5.420271591318242,
+          "application": 3.931225313631055,
+          "groups": {
+            "cc": 1.295435900854721,
+            "pulse": 4.994689569595564,
+            "staircase": 4.407075049267812,
+            "reversal": 5.027700734806124
+          }
+        },
+        "elapsed_s": 6.139279583003372,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 48
+        }
+      },
+      {
+        "spec": {
+          "method": "annealing",
+          "steps": 1000,
+          "labels": 1000,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 42,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "0037b745e984109087f0eb82f512cb8aaaaa1643dead3dbb0edb0f3f841a132f",
+        "scores": {
+          "validation": 4.124192353082218,
+          "application": 1.5298354408729582,
+          "groups": {
+            "cc": 0.6455464123793256,
+            "pulse": 1.9213058264462213,
+            "staircase": 1.0566036399463163,
+            "reversal": 2.4958858847199696
+          }
+        },
+        "elapsed_s": 6.274219917017035,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 40
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 10,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 42,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0
+        },
+        "sha256": "8a7923d7652ff1738eeffe39d2cda2534572a85eaa8c5f0a8538c3daca4e19bf",
+        "scores": {
+          "validation": 8.095959016839544,
+          "application": 14.747254440301301,
+          "groups": {
+            "cc": 1.1579444011807685,
+            "pulse": 20.11568027355011,
+            "staircase": 12.161949521967546,
+            "reversal": 25.553443564506782
+          }
+        },
+        "elapsed_s": 3.7076187090133317,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 39
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 100,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 42,
+          "record_every": 20,
+          "pde_weight": 0,
+          "boundary_weight": 0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "data": 1.0
+        },
+        "sha256": "37bf5019b3e4536ab9830125c0650afa5efed2c7b84e924f27b6a38d12a5ae15",
+        "scores": {
+          "validation": 5.182240644032721,
+          "application": 3.2411302302461893,
+          "groups": {
+            "cc": 1.5311166487782397,
+            "pulse": 4.074586618594093,
+            "staircase": 2.756687101485419,
+            "reversal": 4.6021305521270035
+          }
+        },
+        "elapsed_s": 1.1226400840096176,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 0,
+          "negative": 0
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 100,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 42,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "0fe98d008ec5e1f761d304892255bad262a722e597c7fbdaf3994e66aa2eb773",
+        "scores": {
+          "validation": 5.846465210043775,
+          "application": 7.523603593666224,
+          "groups": {
+            "cc": 0.9954942830907525,
+            "pulse": 10.116465059391066,
+            "staircase": 6.120277850615613,
+            "reversal": 12.862177181567464
+          }
+        },
+        "elapsed_s": 4.670489666983485,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 44
+        }
+      },
+      {
+        "spec": {
+          "method": "annealing",
+          "steps": 1000,
+          "labels": 100,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 42,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "86fea60210d286bb415a281ffe90ea279a3ec3427863ecb17b6f776abaa1ecd0",
+        "scores": {
+          "validation": 4.122856300643381,
+          "application": 1.254990877629527,
+          "groups": {
+            "cc": 0.5723322568416901,
+            "pulse": 1.523262941930588,
+            "staircase": 0.9807392593801835,
+            "reversal": 1.9436290523656465
+          }
+        },
+        "elapsed_s": 4.955025749979541,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 34
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 1000,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 42,
+          "record_every": 20,
+          "pde_weight": 0,
+          "boundary_weight": 0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "data": 1.0
+        },
+        "sha256": "5dcd60f2b6d4356fdb8465729b53c0446676613f683a73529d2bcb34af58c08f",
+        "scores": {
+          "validation": 5.047313867316509,
+          "application": 2.996333421753998,
+          "groups": {
+            "cc": 1.353953891935738,
+            "pulse": 3.709833890625998,
+            "staircase": 2.929114962219979,
+            "reversal": 3.992430942234276
+          }
+        },
+        "elapsed_s": 5.402466374973301,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 0,
+          "negative": 0
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 1000,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 42,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "a399265f096dd5134a33ea305a494f015d67e4f01d9de0e321e849701c20199d",
+        "scores": {
+          "validation": 5.1923982384713065,
+          "application": 3.740989370939695,
+          "groups": {
+            "cc": 1.0414586865690407,
+            "pulse": 4.596680127711315,
+            "staircase": 4.163730750523294,
+            "reversal": 5.1620879189551285
+          }
+        },
+        "elapsed_s": 9.711851458007004,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 42
+        }
+      },
+      {
+        "spec": {
+          "method": "annealing",
+          "steps": 1000,
+          "labels": 1000,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 42,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "6ceaf645ec55ee6c9163c06681e9bd8aa86733eaacc251c286b5cdd2335350af",
+        "scores": {
+          "validation": 3.7920094960085007,
+          "application": 1.1449110435238872,
+          "groups": {
+            "cc": 0.6401891567290074,
+            "pulse": 1.220270746514346,
+            "staircase": 1.2393843274349612,
+            "reversal": 1.4797999434172335
+          }
+        },
+        "elapsed_s": 10.400296707986854,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 41
+        }
+      }
+    ]
+  },
+  "particle-capacity-s43": {
+    "version": "1.0",
+    "metric": "mean surface NMAPE (%) against synthetic SPM",
+    "length": 0.1,
+    "design": {
+      "version": "1.0",
+      "pybamm": "26.12.0.0",
+      "labels_per_scale": 1000,
+      "virtual_per_scale": 10000,
+      "cell03": null,
+      "train": "88107ce701804250bfc85bcf20013ff24f56beb7fad2ff0d1e38242bcff9b364",
+      "test": "9a97808ada9bad881b119fc0e307015dc5f350b30e20346f6431afaeef4d89cb"
+    },
+    "device": "cpu",
+    "torch": "2.16.0",
+    "source": {
+      "battery.ml.balancing": "4e1f88ef1af4c9eb5d48d78006be5e5e8321874d7b840b8c1fecd41ebb610137",
+      "battery.ml.particle": "e0b9d86f24010f212e630a7cae67149386633560444d8767e63d306adce13903",
+      "battery.ml.particle_adaptive": "fc24ab6d599a54af6cbb041a01d8db2ea529f908590336a9eb5213317f207c38",
+      "battery.ml.particle_training": "c2fdaea3409ac4fada5c39a43ec0f459e061c433863a034eca3512d4603300aa"
+    },
+    "runner": "6afe8cba4a5a9622166a76a952829dbea52049318df240fbe2251e16c4fd11db",
+    "trials": [
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 10,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 43,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0
+        },
+        "sha256": "11628cdc62827399b7db5847b2156c35efa5144e1c4037ac2076c1e61be43efb",
+        "scores": {
+          "validation": 7.1950994702733,
+          "application": 13.052199967586112,
+          "groups": {
+            "cc": 2.6848658483418975,
+            "pulse": 17.342411240411483,
+            "staircase": 12.951046716297544,
+            "reversal": 19.23047606529353
+          }
+        },
+        "elapsed_s": 2.7075242499704473,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 47
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 100,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 43,
+          "record_every": 20,
+          "pde_weight": 0,
+          "boundary_weight": 0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "data": 1.0
+        },
+        "sha256": "1f71b39baa09e07b4a149df24ba90e33ebf8a60f06ed3d055f1258189c45dab8",
+        "scores": {
+          "validation": 4.96308383893297,
+          "application": 2.963590910109001,
+          "groups": {
+            "cc": 1.3859688200909392,
+            "pulse": 3.9479118142426017,
+            "staircase": 2.7125933291004456,
+            "reversal": 3.8078896770020183
+          }
+        },
+        "elapsed_s": 0.8700796250486746,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 0,
+          "negative": 0
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 100,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 43,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "3b80ccd05d7d9cdff0911302a6dade4513583995a78d452b2cd013d705df531b",
+        "scores": {
+          "validation": 4.899654505263403,
+          "application": 4.686611290182011,
+          "groups": {
+            "cc": 1.3781492409676468,
+            "pulse": 6.42129900852869,
+            "staircase": 4.4362982832604825,
+            "reversal": 6.510698627971225
+          }
+        },
+        "elapsed_s": 3.2892810830380768,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 41
+        }
+      },
+      {
+        "spec": {
+          "method": "annealing",
+          "steps": 1000,
+          "labels": 100,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 43,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "c787726bb844dea95f8642566d1ceaf6aa607e6fc282ac83390d26bc93c32f14",
+        "scores": {
+          "validation": 4.48668601360942,
+          "application": 2.1071723561620916,
+          "groups": {
+            "cc": 1.4805157087855956,
+            "pulse": 2.48448402715096,
+            "staircase": 2.1111893655932423,
+            "reversal": 2.3525003231185697
+          }
+        },
+        "elapsed_s": 3.5904556249734014,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 44
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 1000,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 43,
+          "record_every": 20,
+          "pde_weight": 0,
+          "boundary_weight": 0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "data": 1.0
+        },
+        "sha256": "ee87b40f1f563fd6c62be815fe0720f24b80a19a274edeaae99a34b0f6cf240b",
+        "scores": {
+          "validation": 5.035628805771386,
+          "application": 2.974892625939432,
+          "groups": {
+            "cc": 1.5877071430726488,
+            "pulse": 3.9467111660009087,
+            "staircase": 2.742541599521963,
+            "reversal": 3.622610595162207
+          }
+        },
+        "elapsed_s": 4.2866715409909375,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 0,
+          "negative": 0
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 1000,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 43,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "997976c34792169327e04cb5dfa83dea953de17053ce13930116d3727ad1e5c5",
+        "scores": {
+          "validation": 4.8535515573644785,
+          "application": 2.129648349339508,
+          "groups": {
+            "cc": 1.185980250055923,
+            "pulse": 2.617541373996308,
+            "staircase": 2.624540160845418,
+            "reversal": 2.0905316124603823
+          }
+        },
+        "elapsed_s": 7.03904829203384,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 31
+        }
+      },
+      {
+        "spec": {
+          "method": "annealing",
+          "steps": 1000,
+          "labels": 1000,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 43,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "f1a5cca10d73fda3b52704080c788dac275c284629a85f4d6caf10f7fcebf7ae",
+        "scores": {
+          "validation": 3.7844625514995966,
+          "application": 1.4544282239461013,
+          "groups": {
+            "cc": 1.0271911680440406,
+            "pulse": 1.6648015843015382,
+            "staircase": 1.6920169202489257,
+            "reversal": 1.433703223189901
+          }
+        },
+        "elapsed_s": 7.061276166001335,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 38
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 10,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 43,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0
+        },
+        "sha256": "83d04c6bc9c520936702ba15bf114cb6bfb27357daad5039eb193e3a6be38184",
+        "scores": {
+          "validation": 6.870418488669383,
+          "application": 12.993279401573668,
+          "groups": {
+            "cc": 1.3863567120949518,
+            "pulse": 17.1481764622209,
+            "staircase": 12.103644136439755,
+            "reversal": 21.334940295539067
+          }
+        },
+        "elapsed_s": 4.173691000032704,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 29
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 100,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 43,
+          "record_every": 20,
+          "pde_weight": 0,
+          "boundary_weight": 0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "data": 1.0
+        },
+        "sha256": "af71ba117076e44309273b489a2138f98c0532c23989a2170a568af3fd039b8b",
+        "scores": {
+          "validation": 5.026780327598454,
+          "application": 2.657580085019169,
+          "groups": {
+            "cc": 1.548529887824967,
+            "pulse": 3.3273567804905317,
+            "staircase": 2.622594697520165,
+            "reversal": 3.1318389742410115
+          }
+        },
+        "elapsed_s": 1.3160581670235842,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 0,
+          "negative": 0
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 100,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 43,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "9f84c6058cb3b13f8e00d8380aa071aa460debc4805f6aa8cb03db9a8ec6de62",
+        "scores": {
+          "validation": 4.896581937596018,
+          "application": 4.323193742797734,
+          "groups": {
+            "cc": 1.781811340236942,
+            "pulse": 5.918131293414909,
+            "staircase": 4.364703810101724,
+            "reversal": 5.228128527437364
+          }
+        },
+        "elapsed_s": 5.2573423750000075,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 45
+        }
+      },
+      {
+        "spec": {
+          "method": "annealing",
+          "steps": 1000,
+          "labels": 100,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 43,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "f28d37f242436fee13c44e85733c1b3e4984aba3986353da934d05929c686aa1",
+        "scores": {
+          "validation": 3.9265897588037255,
+          "application": 1.5350494223354152,
+          "groups": {
+            "cc": 0.6914443517621982,
+            "pulse": 2.0690895052823253,
+            "staircase": 1.3359600424651303,
+            "reversal": 2.0437037898320067
+          }
+        },
+        "elapsed_s": 5.937168916978408,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 33
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 1000,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 43,
+          "record_every": 20,
+          "pde_weight": 0,
+          "boundary_weight": 0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "data": 1.0
+        },
+        "sha256": "4dddd7dbac6be4c59c1b7083c2a198280bf71b0c1a5134503c7bc9573867798c",
+        "scores": {
+          "validation": 5.058995675644484,
+          "application": 2.7886563553560766,
+          "groups": {
+            "cc": 1.3948569495772698,
+            "pulse": 3.6329435672344683,
+            "staircase": 3.059610776293914,
+            "reversal": 3.0672141283186525
+          }
+        },
+        "elapsed_s": 6.561962541018147,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 0,
+          "negative": 0
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 1000,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 43,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "0283a549a1876703089e34395ae878d96c618b8b4f1b674760b4db3011fe70ac",
+        "scores": {
+          "validation": 4.770376564148607,
+          "application": 2.626843066328137,
+          "groups": {
+            "cc": 1.1101086543613536,
+            "pulse": 3.439513588742409,
+            "staircase": 3.0295172038124742,
+            "reversal": 2.92823281839631
+          }
+        },
+        "elapsed_s": 9.154425582964905,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 42
+        }
+      },
+      {
+        "spec": {
+          "method": "annealing",
+          "steps": 1000,
+          "labels": 1000,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 43,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "48808802d2515c1d99c08af3f43fae88140a6c8e09c6d1041d97a1b715d02462",
+        "scores": {
+          "validation": 3.5460220734932983,
+          "application": 1.1763717957889483,
+          "groups": {
+            "cc": 0.5432870470275925,
+            "pulse": 1.5664554445389034,
+            "staircase": 0.8653469301772339,
+            "reversal": 1.730397761412064
+          }
+        },
+        "elapsed_s": 9.474091915995814,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 31
+        }
+      }
+    ]
   }
 }

@@ -127,8 +127,12 @@ python -m benchmarks.particle_adaptive "$D/particle-study" --output "$D/weights"
 python -m benchmarks.particle_report "$D/methods" --data "$D/particle-study"
 python -m benchmarks.particle_report "$D/weights" --data "$D/particle-study"
 python -m benchmarks.particle_data "$D/particle-1k" --labels 1000 --virtual 10000
-python -m benchmarks.particle_capacity "$D/particle-1k" "$D/capacity"
-python -m benchmarks.particle_report "$D/capacity" --data "$D/particle-1k"
+for seed in 41 42 43
+do
+  python -m benchmarks.particle_capacity "$D/particle-1k" "$D/capacity-$seed" --seed "$seed"
+done
+python -m benchmarks.particle_report "$D/capacity-41" --data "$D/particle-1k" \
+  --replicates "$D/capacity-42" "$D/capacity-43"
 ```
 
 The recorded 100-label archive included optional cell 03 drives via `--measured`.
@@ -155,7 +159,7 @@ scale 10. The long jobs are a planned comparison, not a replication claim.
 ## Observed results and decisions
 
 The [evidence record](evidence/training-lab.json) contains settings, split and
-source hashes, seed ranges and particle scores for 87 fits. These are exploratory
+source hashes, seed ranges and particle scores for 115 fits. These are exploratory
 comparisons on reused synthetic profiles. No holdout provides measured internal states.
 
 | SPMe test result, median of three seeds | Voltage RMSE (mV) | Salt RMSE (mol/m³) |
@@ -179,9 +183,21 @@ GPU memory across these fits because the prior model could still reside in memor
 At 10 particle labels with inventory enabled, diffusion and boundary gradients
 opposed one another at 45 of 50 defined samples for fixed and 34 of 50 for
 annealing. This observation does not establish causality. In the separate
-1,000-label, width-48 run, application surface NMAPE was 7.02% for physics,
-2.87% for data, 3.58% for fixed hybrid and 1.14% for annealing. The particle
-runs used one seed, 41. Repeat with independent seeds and new drives before selection.
+capacity comparison, all three seeds favored annealing over both controls and fixed
+hybrid at both widths and budgets. The table shows median application surface NMAPE
+in percent across seeds 41, 42 and 43. Physics uses zero labels. The same physics
+control is reused at both label budgets for each width.
+
+| Width | Labels | Physics | Data | Fixed hybrid | Annealing [range] |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 48 | 100 | 13.05 | 3.24 | 5.97 | 2.11 [1.79–2.13] |
+| 48 | 1,000 | 13.05 | 2.97 | 3.58 | 1.45 [1.14–1.53] |
+| 96 | 100 | 14.75 | 3.24 | 4.32 | 1.54 [1.25–1.73] |
+| 96 | 1,000 | 14.75 | 2.87 | 2.78 | 1.18 [1.14–1.44] |
+
+Open `replicated.html` in the first capacity directory for the combined report.
+The separate six-method and seven-weight particle sweeps still use seed 41 only.
+Repeat with fresh application drives before selecting a model.
 
 **Decided.** Keep raw invalid trajectories out of model selection. Review exposed a
 +4 A charge at 70% SOC and 35 °C that exceeded the Chen2020 voltage window despite

@@ -68,6 +68,39 @@ def evaluate(root: Path, data: Path) -> dict:
     return dict(**report, profiles=profiles)
 
 
+def combine(records: list[dict]) -> dict:
+    """Combine verified matched repeats without pooling validation and application scores."""
+    if len(records) < 2:
+        raise ValueError("supply at least two matched records")
+    first = records[0]
+    keys = ("version", "metric", "length", "design", "device", "torch", "source", "runner")
+
+    def settings(report: dict) -> list[dict]:
+        return [{k: v for k, v in row["spec"].items() if k != "seed"} for row in report["trials"]]
+
+    seeds = []
+    for record in records:
+        if any(record[k] != first[k] for k in keys) or settings(record) != settings(first):
+            raise ValueError("expected matched data, code, device and settings across repeats")
+        run_seeds = {row["spec"]["seed"] for row in record["trials"]}
+        if len(run_seeds) != 1 or run_seeds.intersection(seeds):
+            raise ValueError("expected a single distinct seed per repeat")
+        seeds.append(run_seeds.pop())
+    groups = []
+    for trials in zip(*(r["trials"] for r in records), strict=True):
+        group = {}
+        for split in ("validation", "application"):
+            scores = [row["scores"][split] for row in trials]
+            group[split] = dict(low=min(scores), median=float(np.median(scores)), high=max(scores))
+        groups.append(group)
+    return {
+        **first,
+        "trials": [t for r in records for t in r["trials"]],
+        "groups": groups,
+        "seeds": seeds,
+    }
+
+
 def render(record: dict) -> str:
     template = Path(__file__).with_name("particle_inspector.html").read_text()
     if template.count("__PARTICLE_JSON__") != 1:
@@ -80,9 +113,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path, help="particle_adaptive output directory")
     parser.add_argument("--data", type=Path, default=Path("examples/generated/particle-study"))
+    parser.add_argument(
+        "--replicates", type=Path, nargs="+", help="matched outputs with other seeds"
+    )
     args = parser.parse_args()
-    path = args.root / "index.html"
-    path.write_text(render(evaluate(args.root, args.data)), encoding="utf-8")
+    record = evaluate(args.root, args.data)
+    if args.replicates:
+        record = combine([record] + [evaluate(p, args.data) for p in args.replicates])
+    path = args.root / ("replicated.html" if args.replicates else "index.html")
+    path.write_text(render(record), encoding="utf-8")
     print(path)
 
 

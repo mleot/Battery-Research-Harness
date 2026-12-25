@@ -14,7 +14,7 @@ if ML:
     from battery.ml.particle import application_currents
     from battery.ml.particle_adaptive import Trial
     from benchmarks.particle_adaptive import run
-    from benchmarks.particle_report import evaluate, render
+    from benchmarks.particle_report import combine, evaluate, render
     from benchmarks.state_fit import digest
 
 
@@ -65,6 +65,24 @@ class ParticleReportTests(unittest.TestCase):
         self.assertNotIn("__PARTICLE_JSON__", html)
         self.assertNotIn("<script src=", html)
         self.assertIn('id="cosine"', html)
+
+    def test_matched_seed_distributions(self) -> None:
+        records = []
+        for seed, error in ((41, 3), (42, 1), (43, 2)):
+            row = json.loads(json.dumps(self.report))
+            for trial in row["trials"]:
+                trial["spec"]["seed"] = seed
+                trial["scores"].update(application=error, validation=error * 2)
+            records.append(row)
+        result = combine(records)
+        self.assertEqual(len(result["trials"]), 9)
+        self.assertEqual(result["groups"][0]["application"], dict(low=1, median=2, high=3))
+        self.assertEqual(result["groups"][0]["validation"]["median"], 4)
+        with self.assertRaisesRegex(ValueError, "distinct"):
+            combine(records + records[:1])
+        records[1]["trials"][0]["spec"]["width"] += 1
+        with self.assertRaisesRegex(ValueError, "matched"):
+            combine(records)
 
     def test_mismatched_scores_weights_and_holdout_are_rejected(self) -> None:
         path = self.root / "report.json"

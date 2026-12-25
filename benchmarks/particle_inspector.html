@@ -112,6 +112,10 @@ tr[aria-current=true]{background:#eef7f5}
 </section>
 <section id="compare">
 <div class="pad"><h2>Does the model generalize?</h2><p id="sets"></p></div>
+<div id="replicates" hidden>
+<div class="wrap"><table aria-label="Error distribution across matched seeds"><thead><tr><th>Configuration</th><th>Validation median [range]</th><th>Application median [range]</th></tr></thead><tbody id="summaryRows"></tbody></table></div>
+<div class="pad"><p id="seedNote"></p><h3>Individual runs</h3></div>
+</div>
 <div class="wrap"><table aria-label="Surface NMAPE in percent across training runs"><thead><tr><th>Run · × base data weight</th><th>Validation</th><th>Applications</th><th>Constant</th><th>Pulse</th><th>Stairs</th><th>Reversal</th></tr></thead><tbody id="scores"></tbody></table></div>
 <div class="pad"><p>Each column reports mean profile NMAPE. Bars share a common scale. Select a run to inspect it above. Application scores are held out from training and should stay separate from model selection.</p></div>
 </section>
@@ -270,10 +274,20 @@ function display(){
  trajectory();curves();
 }
 const maxScore=Math.max(...d.trials.flatMap(r=>[r.scores.validation,r.scores.application]),1e-12);
+if(d.groups){
+ $('replicates').hidden=false;
+ put('seedNote','Surface NMAPE across seeds '+d.seeds.join(', ')+'. Brackets show the smallest and largest error. Select an individual fit below to see its trajectory.');
+ d.groups.forEach((g,i)=>{
+   const tr=child($('summaryRows'),'tr','');
+   child(tr,'td',name(d.trials[i],i));
+   for(const m of [g.validation,g.application])child(tr,'td',pct(m.median)+' ['+pct(m.low)+' – '+pct(m.high)+']');
+ });
+}
 d.trials.forEach((r,i)=>{
- $('trial').add(new Option(name(r,i),i));
+ const label=name(r,i)+(d.groups?' · seed '+r.spec.seed:'');
+ $('trial').add(new Option(label,i));
  const tr=child($('scores'),'tr','');
- const button=child(child(tr,'td',''),'button',name(r,i));
+ const button=child(child(tr,'td',''),'button',label);
  button.onclick=()=>{$('trial').value=i;display();$('trial').focus()};
  for(const key of ['validation','application']){
    const cell=child(tr,'td',''),bar=child(cell,'span','');
