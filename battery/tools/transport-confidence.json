@@ -1,0 +1,32 @@
+{
+  "version": "1.0",
+  "weights_sha256": "aacfaf013f7e590d90d208289cb402e463bba1e1bf3e0d14bf80837bddc750d9",
+  "validation_sha256": "b0381a45d670348250fdd6c18e1fbcd93b589d830187248dd147baa08742cdd2",
+  "calibration_sha256": "cc94bf18046c54c77313a6d4dd61d79f58f96414ad75822487b38ec6c5d8fb84",
+  "validation": {
+    "spme_physics": {
+      "voltage_rmse_mv": 0.016160945541069685,
+      "salt_rmse_mol_m3": 0.27122613291960157
+    },
+    "spme_data": {
+      "voltage_rmse_mv": 0.00562960721835584,
+      "salt_rmse_mol_m3": 0.1699505574648771
+    },
+    "spme_hybrid": {
+      "voltage_rmse_mv": 0.008521953090487094,
+      "salt_rmse_mol_m3": 0.1876244262202543
+    }
+  },
+  "selected": {
+    "balanced": "spme_data",
+    "voltage": "spme_data",
+    "electrolyte": "spme_data"
+  },
+  "gates": {
+    "spme_data": {
+      "count": 79,
+      "spread_limit_mv": 0.0030690763336039596,
+      "offset_mv": 0.00801635922650585
+    }
+  }
+}
