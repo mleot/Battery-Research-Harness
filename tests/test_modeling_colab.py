@@ -1,5 +1,6 @@
 """Exercise the Colab job lifecycle without credentials or compute."""
 
+import ast
 import importlib.util
 import json
 import subprocess
@@ -9,6 +10,31 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from scripts import colab_study as study
+
+
+class NotebookCompatibilityTests(unittest.TestCase):
+    def test_historical_checkout_and_pybamm_match_verified_run(self) -> None:
+        # This notebook fetches historical code with its own strict PyBaMM version check.
+        evidence = study.NOTEBOOK.parents[1] / "docs/evidence/physics-learning-cli.json"
+        runtime = json.loads(evidence.read_text())["runtime"]
+        self.assertEqual(study.REVISION, runtime["revision"])
+        cells = json.loads(study.NOTEBOOK.read_text())["cells"]
+        setup = next(cell for cell in cells if cell["cell_type"] == "code")
+        tree = ast.parse("".join(setup["source"]))
+        revision = next(
+            node.value
+            for node in tree.body
+            if isinstance(node, ast.Assign) and ast.unparse(node.targets[0]) == "revision"
+        )
+        self.assertEqual(ast.literal_eval(revision), runtime["revision"])
+        commands = (
+            [item.value for item in node.elts if isinstance(item, ast.Constant)]
+            for node in ast.walk(tree)
+            if isinstance(node, ast.List)
+        )
+        install = next(args for args in commands if "pip" in args and "install" in args)
+        pins = [arg for arg in install if str(arg).startswith("pybamm==")]
+        self.assertEqual(pins, ["pybamm==" + runtime["pybamm"]])
 
 
 @unittest.skipUnless(
