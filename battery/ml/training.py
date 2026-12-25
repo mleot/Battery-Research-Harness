@@ -10,6 +10,7 @@ from pydantic import Field
 
 from battery.domain.base import DomainModel, NonBlankText
 from battery.domain.provenance import ArtifactRef
+from battery.ml.balancing import Balancer
 from battery.ml.datasets import Preprocessing, SplitSpec, Trajectories, fit_preprocessing
 from battery.ml.neural_operators import DeepONet, NeuralOperatorSpec
 from battery.simulation.sensitivities import Response
@@ -49,7 +50,21 @@ class PredictionMetrics(DomainModel):
     forward_s: float
 
 
-def train(data: Trajectories, split: SplitSpec, spec: TrainingSpec) -> TrainingRun:
+def train(
+    data: Trajectories,
+    split: SplitSpec,
+    spec: TrainingSpec,
+    *,
+    balance_method: str | None = None,
+    history: list[dict[str, object]] | None = None,
+) -> TrainingRun:
+    """Fit voltage and optionally its log-parameter Jacobian.
+
+    The original pilot and artifact format use the fixed scalar objective.
+    Pass an empty list for per-epoch diagnostics. Adaptive experiments must
+    record the method alongside the original spec when saving their results.
+    The physics-derived Jacobian anchors annealing and the curriculum.
+    """
     scale = fit_preprocessing(data, split)
     if (spec.model.sensors, spec.model.coordinates) != (len(data.time_s), data.q.shape[1]):
         raise ValueError("model dimensions must match the manifest")
@@ -58,24 +73,52 @@ def train(data: Trajectories, split: SplitSpec, spec: TrainingSpec) -> TrainingR
         torch.random.default_generator.manual_seed(spec.seed)
         model = DeepONet(spec.model, scale).double()
     opt = torch.optim.Adam(model.parameters(), lr=spec.learning_rate)
+    policy = None
+    if balance_method is not None or history is not None:
+        weights = {"voltage": 1.0}
+        if spec.jacobian_weight:
+            weights["jacobian"] = spec.jacobian_weight
+        policy = Balancer(
+            "fixed" if balance_method is None else balance_method,
+            weights,
+            ("jacobian",) if spec.jacobian_weight else (),
+            spec.epochs,
+            spec.seed,
+        )
     rows = list(split.train)
     current, q, v, j = [
         torch.as_tensor(a[rows], dtype=torch.float64)
         for a in (data.current_a, data.q, data.voltage_v, data.jacobian_v)
     ]
     time = torch.as_tensor(data.time_s, dtype=torch.float64)
-    for _ in range(spec.epochs):
+    for epoch in range(spec.epochs):
         opt.zero_grad()
         prediction = model(current, q, time)
-        loss = ((prediction - v) / scale.voltage_scale_v).square().mean()
+        losses = {"voltage": ((prediction - v) / scale.voltage_scale_v).square().mean()}
         if spec.jacobian_weight:
             diff = model.jacobian(current, q, time) - j
-            loss = loss + spec.jacobian_weight * (diff / scale.jacobian_scale_v).square().mean()
-        if not torch.isfinite(loss):
-            raise FloatingPointError("non-finite training loss")
-        loss.backward()
+            losses["jacobian"] = (diff / scale.jacobian_scale_v).square().mean()
+        if policy is None:
+            loss = losses["voltage"]
+            if spec.jacobian_weight:
+                loss = loss + spec.jacobian_weight * losses["jacobian"]
+            if not torch.isfinite(loss):
+                raise FloatingPointError("non-finite training loss")
+            loss.backward()
+            final_loss = loss.item()
+        else:
+            row = policy.backward(
+                losses,
+                model.parameters(),
+                epoch,
+                record=history is not None or epoch == spec.epochs - 1,
+            )
+            if row:
+                final_loss = row["weighted_loss"]
+            if history is not None:
+                history.append({"method": policy.method, **row})
         opt.step()
-    return TrainingRun(model.eval(), perf_counter() - start, loss.item())
+    return TrainingRun(model.eval(), perf_counter() - start, final_loss)
 
 
 def surrogate_response(model: DeepONet, current_a: np.ndarray, time_s: np.ndarray) -> Response:

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Battery Research · Inside the electrolyte</title>
+<style>
+:root{--ink:#142e37;--muted:#506572;--teal:#006c61;--line:#d7e1e4;--mono:ui-monospace,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:#f5f8f8;color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1120px,93%);margin:30px auto}
+header,.row,.fields,.legend{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+header{margin-bottom:24px;font-weight:650;font-size:19px;letter-spacing:-.035em}
+small,label,dt{font:600 12px/1.5 var(--mono);letter-spacing:.05em;color:var(--teal);text-transform:uppercase}
+h1,h2,dd,p,dl{margin:0}
+h1{letter-spacing:-.045em;font-size:clamp(34px,5vw,49px);font-weight:600;line-height:1.09;margin-bottom:12px}
+h2{font-size:22px;letter-spacing:-.025em}
+p,footer{color:var(--muted);max-width:85ch}
+section{margin:22px 0;background:white;border:1px solid var(--line);padding:24px;border-radius:16px}
+dl{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:22px 0}
+dt{color:var(--muted)}
+dd{font-size:clamp(19px,2.4vw,28px);font-weight:570;letter-spacing:-.028em}
+output{color:var(--teal);font-size:18px;font-weight:600}
+input{accent-color:var(--teal);cursor:pointer;min-width:100px;flex:1}
+button{background:white;border:1px solid var(--line);padding:9px 13px;cursor:pointer;border-radius:7px;color:inherit;font:inherit}
+button[aria-pressed=true]{background:#e1f3ed;color:var(--teal);border-color:var(--teal);font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid #315bc7;outline-offset:3px}
+.fields{gap:5px;justify-content:flex-start}
+.panel{display:grid;grid-template-columns:104px 1fr;gap:14px;align-items:center;margin-top:19px}
+svg,canvas{display:block;width:100%;height:85px}
+canvas{height:258px;image-rendering:pixelated}
+.plot{position:relative;cursor:crosshair;touch-action:pan-y}
+.mark,.cross{position:absolute;pointer-events:none;background:#142e37;box-shadow:0 0 0 1px #ffffffb3}
+.mark{width:1px;top:0;bottom:0}
+.cross{height:1px;left:0;right:0}
+.axis,.legend,.hint,footer{color:var(--muted);font-size:13px}
+.axis{display:flex;justify-content:space-between;margin:5px 0 0 118px}
+.regions{height:258px;display:grid;grid-template-rows:repeat(3,1fr);font-size:14px}
+.regions span{display:flex;align-items:center}
+.regions span+span{border-top:1px solid var(--line)}
+.legend{margin:15px 0 15px auto;max-width:525px;gap:9px;font-family:var(--mono)}
+.legend i{height:10px;flex:1;background:linear-gradient(to right,#315bc7,#f4f6f2,#b54b20);border-radius:6px}
+.readout{padding-top:20px;border-top:1px solid var(--line)}
+footer{max-width:none;overflow-wrap:anywhere}
+@media(max-width:640px){
+ section{padding:16px}dl{grid-template-columns:1fr 1fr}.panel{grid-template-columns:68px 1fr;gap:7px}
+ .axis{margin-left:75px}.regions,.panel,.legend{font-size:12px}.legend{gap:5px}
+ small,label,dt{font-size:10px}button{padding:7px 9px;font-size:13px}header{margin-bottom:14px}
+}
+</style>
+<main>
+<header>Battery Research <small>SPMe &nbsp; / &nbsp; Single drive</small></header>
+<h1>Inside the electrolyte</h1>
+<p id="context"></p>
+<section>
+<div class="row"><h2>Current and terminal voltage</h2><output id="time" for="step"></output></div>
+<div class="panel"><div>Current · A<div class="hint" id="ampsRange"></div></div><div class="plot"><svg id="amps" aria-label="Applied current over time" role="img"></svg><i class="mark"></i></div></div>
+<div class="panel"><div>Voltage · V<div class="hint" id="voltRange"></div></div><div class="plot"><svg id="volt" aria-label="Predicted voltage over time" role="img"></svg><i class="mark"></i></div></div>
+<div class="axis"><span>0 s</span><span>300 s</span><span>600 s</span></div>
+<dl>
+<div><dt>Current</dt><dd id="current"></dd></div>
+<div><dt>Baseline</dt><dd id="baselineV"></dd></div>
+<div><dt>Prediction</dt><dd id="predictionV"></dd></div>
+<div><dt>Voltage change</dt><dd id="changeV"></dd></div>
+</dl>
+<div class="row"><label for="step">Time sample</label><input id="step" type="range" min="0" max="120" value="16"></div>
+<p class="hint">Positive current charges the cell. The solver evaluates voltage twice with the same solid states, before and after the learned salt correction. The change isolates the network’s effect on predicted voltage.</p>
+</section>
+<section>
+<div class="row"><h2>Where does the network change the field?</h2>
+<div class="fields" role="group" aria-label="Electrolyte field">
+<button data-field="baseline_salt_mol_m3" aria-pressed="false">Baseline</button>
+<button data-field="correction_mol_m3" aria-pressed="true">Correction</button>
+<button data-field="salt_mol_m3" aria-pressed="false">Prediction</button>
+</div></div>
+<div class="panel">
+<div class="regions"><span>Negative electrode</span><span>Separator</span><span>Positive electrode</span></div>
+<div class="plot" id="heat"><canvas id="map" width="121" height="60" role="img" aria-label="Concentration by control volume and time"></canvas><i class="mark"></i><i class="cross"></i></div>
+</div>
+<div class="axis"><span>0 s</span><span>300 s</span><span>600 s</span></div>
+<div class="legend"><span id="lo"></span><i></i><span id="hi"></span><span>mol/m³</span></div>
+<div class="row readout"><label for="position">Control volume</label><input type="range" id="position" min="0" max="59" value="0"><output id="location" for="position"></output></div>
+<dl>
+<div><dt>Time</dt><dd id="when"></dd></div>
+<div><dt>Baseline</dt><dd id="before"></dd></div>
+<div><dt>Correction</dt><dd id="delta"></dd></div>
+<div><dt>Prediction</dt><dd id="after"></dd></div>
+</dl>
+<p class="hint">All concentration values are in mol/m³. Each region has 20 control volumes. Rows show cell indices, so their heights do not represent physical thickness. White marks zero correction or the initial concentration of 1,000 mol/m³. The two concentration maps share a scale.</p>
+</section>
+<footer id="evidence"></footer>
+</main>
+<script id="record" type="application/json">__DRIVE_JSON__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), put=(id,value)=>{$(id).textContent=value};
+const r=JSON.parse($("record").textContent),p=r.prediction,t=r.trial;
+const networks={fno:"Fourier neural operator",deeponet:"DeepONet",nonlinear:"deeper DeepONet",recurrent:"recurrent network",neural_ode:"latent neural ODE"};
+put("context","A new "+p.time_s.at(-1)+" s drive at "+p.temperature_c+" °C from "+(100*p.initial_soc).toFixed(1)+"% charge. The "+networks[t.architecture]+" receives a history of the linearized salt field and returns a correction at every position. No reference measurements were supplied.");
+put("evidence","Research prediction without fallback or uncertainty calibration · "+t.mode+" · "+t.method+" · seed "+t.seed+" · trial "+r.index+" · weights SHA-256 "+r.weights_sha256);
+function line(id,values,color){
+ const lo=Math.min(...values),hi=Math.max(...values);
+ put(id+"Range",lo.toFixed(2)+" to "+hi.toFixed(2));
+ const svg=$(id),path=document.createElementNS("http://www.w3.org/2000/svg","polyline");
+ svg.setAttribute("viewBox","0 0 960 85");svg.setAttribute("preserveAspectRatio","none");
+ path.setAttribute("points",values.map((v,i)=>8*i+","+(hi===lo?42.5:80-75*(v-lo)/(hi-lo))).join(" "));
+ path.setAttribute("stroke",color);path.setAttribute("stroke-width",2);path.setAttribute("fill","none");
+ path.setAttribute("vector-effect","non-scaling-stroke");svg.append(path);
+}
+line("amps",p.current_a,"#315bc7");line("volt",p.voltage_v,"#006c61");
+const signed=(v,n)=>(v>0?"+":"")+v.toFixed(n);
+function read(){
+ const i=+$("step").value,j=+$("position").value;
+ document.querySelectorAll(".mark").forEach(m=>m.style.left=100*(m.parentElement.id==="heat"?(i+.5)/121:i/120)+"%");
+ document.querySelector(".cross").style.top=100*(j+.5)/60+"%";
+ for(const id of ["time","when"])put(id,p.time_s[i]+" s");
+ put("current",signed(p.current_a[i],2)+" A");
+ put("predictionV",p.voltage_v[i].toFixed(5)+" V");put("baselineV",p.baseline_voltage_v[i].toFixed(5)+" V");
+ put("changeV",signed(p.voltage_change_mv[i],4)+" mV");
+ put("location",(j+1)+" / 60");
+ put("before",p.baseline_salt_mol_m3[i][j].toFixed(3));
+ put("delta",signed(p.correction_mol_m3[i][j],3));
+ put("after",p.salt_mol_m3[i][j].toFixed(3));
+}
+const extent=(field,center)=>Math.max(...p[field].flat().map(x=>Math.abs(x-center)),.001);
+const full=Math.max(extent("baseline_salt_mol_m3",1000),extent("salt_mol_m3",1000));
+function heat(field){
+ const correction=field==="correction_mol_m3",mid=correction?0:1000,span=correction?extent(field,0):full;
+ const ctx=$("map").getContext("2d"),im=ctx.createImageData(121,60);
+ for(let i=0;i<121;i++)for(let j=0;j<60;j++){
+   const v=(p[field][i][j]-mid)/span,edge=v<0?[49,91,199]:[181,75,32],start=4*(j*121+i);
+   [244,246,242].forEach((c,k)=>im.data[start+k]=c+(edge[k]-c)*Math.abs(v));im.data[start+3]=255;
+ }
+ ctx.putImageData(im,0,0);put("lo",(mid-span).toFixed(2));put("hi",(mid+span).toFixed(2));
+ document.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.field===field));
+}
+document.querySelectorAll("button").forEach(b=>b.onclick=()=>heat(b.dataset.field));
+document.querySelectorAll(".plot").forEach(el=>{
+ const sample=e=>{
+  const box=el.getBoundingClientRect(),x=(e.clientX-box.left)/box.width;
+  $("step").value=el.id==="heat"?Math.floor(x*121):Math.round(x*120);
+  if(el.id==="heat")$("position").value=Math.floor(60*(e.clientY-box.top)/box.height);
+  read();
+ };
+ el.onpointerdown=sample;el.onpointermove=sample;
+});
+$("step").oninput=$("position").oninput=read;
+heat("correction_mol_m3");read();
+</script>
+</html>

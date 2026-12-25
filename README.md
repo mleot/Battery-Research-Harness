@@ -214,6 +214,10 @@ and [Files draft](https://github.com/modelcontextprotocol/experimental-ext-file-
 
 ## Modeling and ML roadmap
 
+The [training lab](docs/training-lab.md) compares adaptive physics and data objectives.
+Open an offline inspector to trace current through a learned electrolyte correction to
+terminal voltage, inspect gradient conflicts and compare validation scores across seeds.
+
 The [December 14 pilot](docs/briefings/2026-12-14.md) now runs end to end. See the
 [modeling guide and results](docs/modeling.md) for the PyBaMM catalog, current replay,
 SPM/SPMe/DFN solves, sensitivity checks, bounded fitting, CPU DeepONet training, artifact

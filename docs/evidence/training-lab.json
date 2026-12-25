@@ -1,0 +1,3427 @@
+{
+  "training-seeds-01": {
+    "setup": {
+      "steps": 400,
+      "width": 48,
+      "labels": 8,
+      "virtual": 128,
+      "device": "cpu",
+      "torch": "2.16.0",
+      "train_sha256": "c794707089752d1e6a6c98245d1040e6fc851f888a8624c4b744b811a1d1c2f8",
+      "weights_sha256": "324b4ac8ca1991618351c6692f4efe1ec8a4a150522d838d6811613e23403a06",
+      "bundle_sha256": "5052eac8fbf7fccb40761c7acb9a6498482b0135a565efca41502635113b6971",
+      "splits": {
+        "train": "c794707089752d1e6a6c98245d1040e6fc851f888a8624c4b744b811a1d1c2f8",
+        "validation": "c049f51e958700d95acc52e0c54b7659a1c94564535d381237b64c0f39579002",
+        "test": "824bd432dab70eb3db8b6710d9858d9698a13fbc654de81958a4662a164f4de1"
+      },
+      "sources": {
+        "balancing": "4e1f88ef1af4c9eb5d48d78006be5e5e8321874d7b840b8c1fecd41ebb610137",
+        "operator_zoo": "1be07a31c405bbc20e1970b1b4a93adb245c77b0b6255d398bee26419d10a39a",
+        "hybrid_study": "da7e5a8b7d024426277c6df5812920dc333bcbe5773bc6d8e1198ec038bbc970",
+        "spme_training": "6e4cacf3d0ae87592834eeb3aa8f50390525a672b0b9760c3cc045caf263c441"
+      }
+    },
+    "training_s": 81.01382462482434,
+    "groups": [
+      {
+        "name": "deeponet · physics only · 0 labels · w48",
+        "config": {
+          "architecture": "deeponet",
+          "method": "fixed",
+          "mode": "physics",
+          "steps": 400,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.1,
+          "voltage_slope": 0.1
+        },
+        "seeds": [
+          113,
+          127,
+          139
+        ],
+        "metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.07838930134195281,
+            "low": 0.07577117268471996,
+            "high": 0.08845050627548372
+          },
+          "salt_rmse_mol_m3": {
+            "median": 1.1166187646407502,
+            "low": 1.0863025011885825,
+            "high": 1.217709245835344
+          },
+          "peak_mv": {
+            "median": 0.4139546454449139,
+            "low": 0.4051244744198712,
+            "high": 0.5271825092934002
+          }
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.26948819578341965,
+            "low": 0.2679744272516049,
+            "high": 0.273397124853988
+          },
+          "salt_rmse_mol_m3": {
+            "median": 5.336493026720941,
+            "low": 5.2671746556131005,
+            "high": 5.489256324266219
+          },
+          "peak_mv": {
+            "median": 1.489335363704214,
+            "low": 1.4506806728036281,
+            "high": 1.5193078776976066
+          }
+        }
+      },
+      {
+        "name": "deeponet · data only · 8 labels · w48",
+        "config": {
+          "architecture": "deeponet",
+          "method": "fixed",
+          "mode": "data",
+          "steps": 400,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.1,
+          "voltage_slope": 0.1
+        },
+        "seeds": [
+          113,
+          127,
+          139
+        ],
+        "metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.0802073795829166,
+            "low": 0.06840867806536505,
+            "high": 0.09582518619342024
+          },
+          "salt_rmse_mol_m3": {
+            "median": 1.6512891295419305,
+            "low": 1.5919971944666276,
+            "high": 1.6952205805695084
+          },
+          "peak_mv": {
+            "median": 1.017656465463812,
+            "low": 0.850534517969681,
+            "high": 1.1936241527181757
+          }
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.2034755807759708,
+            "low": 0.18338074361615944,
+            "high": 0.2270802498269356
+          },
+          "salt_rmse_mol_m3": {
+            "median": 6.45327695576968,
+            "low": 6.29593374963476,
+            "high": 6.885809211156904
+          },
+          "peak_mv": {
+            "median": 1.181532324628698,
+            "low": 0.9969225772099577,
+            "high": 1.3715664324340793
+          }
+        }
+      },
+      {
+        "name": "deeponet · fixed · 8 labels · w48",
+        "config": {
+          "architecture": "deeponet",
+          "method": "fixed",
+          "mode": "hybrid",
+          "steps": 400,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.1,
+          "voltage_slope": 0.1
+        },
+        "seeds": [
+          113,
+          127,
+          139
+        ],
+        "metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.06312492734254614,
+            "low": 0.059114559214921446,
+            "high": 0.07249272980214082
+          },
+          "salt_rmse_mol_m3": {
+            "median": 0.8371285918891492,
+            "low": 0.7618291283314524,
+            "high": 0.8482825470027412
+          },
+          "peak_mv": {
+            "median": 0.7253570581142732,
+            "low": 0.6870913352496899,
+            "high": 0.8723059119213339
+          }
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.21518827924952336,
+            "low": 0.21321411343335073,
+            "high": 0.23387873885783356
+          },
+          "salt_rmse_mol_m3": {
+            "median": 4.70048539876052,
+            "low": 4.5582287036815385,
+            "high": 4.8184042715444475
+          },
+          "peak_mv": {
+            "median": 1.1206806956178816,
+            "low": 1.0862219080021163,
+            "high": 1.128729666963313
+          }
+        }
+      },
+      {
+        "name": "deeponet · gradnorm · 8 labels · w48",
+        "config": {
+          "architecture": "deeponet",
+          "method": "gradnorm",
+          "mode": "hybrid",
+          "steps": 400,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.1,
+          "voltage_slope": 0.1
+        },
+        "seeds": [
+          113,
+          127,
+          139
+        ],
+        "metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.08893238542355215,
+            "low": 0.07937590997797733,
+            "high": 0.09689190603243474
+          },
+          "salt_rmse_mol_m3": {
+            "median": 1.4881093303506578,
+            "low": 1.220093313294684,
+            "high": 1.5556025722688598
+          },
+          "peak_mv": {
+            "median": 1.0899919183597895,
+            "low": 0.9653080313896112,
+            "high": 1.201742601222744
+          }
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.2363570121300009,
+            "low": 0.23287917001942038,
+            "high": 0.2563487825719671
+          },
+          "salt_rmse_mol_m3": {
+            "median": 6.386170798913159,
+            "low": 5.869858216050939,
+            "high": 6.611611401286029
+          },
+          "peak_mv": {
+            "median": 1.233960036666204,
+            "low": 1.0917781624941725,
+            "high": 1.3615434418436934
+          }
+        }
+      },
+      {
+        "name": "deeponet · annealing · 8 labels · w48",
+        "config": {
+          "architecture": "deeponet",
+          "method": "annealing",
+          "mode": "hybrid",
+          "steps": 400,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.1,
+          "voltage_slope": 0.1
+        },
+        "seeds": [
+          113,
+          127,
+          139
+        ],
+        "metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.045803019289104165,
+            "low": 0.04298046669914291,
+            "high": 0.0516997795733457
+          },
+          "salt_rmse_mol_m3": {
+            "median": 1.2845223816484546,
+            "low": 1.195368830403301,
+            "high": 1.2975868337544891
+          },
+          "peak_mv": {
+            "median": 0.6027942077704296,
+            "low": 0.5570899200257884,
+            "high": 0.6312048001571036
+          }
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.13732868747820698,
+            "low": 0.1339464808543864,
+            "high": 0.13836398339599287
+          },
+          "salt_rmse_mol_m3": {
+            "median": 5.83538585143164,
+            "low": 5.543480832561464,
+            "high": 5.8683701343506725
+          },
+          "peak_mv": {
+            "median": 0.6922027207520998,
+            "low": 0.6417682634118904,
+            "high": 0.7499913011876913
+          }
+        }
+      },
+      {
+        "name": "deeponet · relobralo · 8 labels · w48",
+        "config": {
+          "architecture": "deeponet",
+          "method": "relobralo",
+          "mode": "hybrid",
+          "steps": 400,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.1,
+          "voltage_slope": 0.1
+        },
+        "seeds": [
+          113,
+          127,
+          139
+        ],
+        "metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.061057744149848325,
+            "low": 0.05227130531028283,
+            "high": 0.06562392284900206
+          },
+          "salt_rmse_mol_m3": {
+            "median": 0.7971672237463048,
+            "low": 0.7144745808987689,
+            "high": 0.8749099647858127
+          },
+          "peak_mv": {
+            "median": 0.6405506279003603,
+            "low": 0.5797017651070213,
+            "high": 0.7753786707302979
+          }
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.21905494130217665,
+            "low": 0.21135960128794412,
+            "high": 0.22597204061948342
+          },
+          "salt_rmse_mol_m3": {
+            "median": 4.70270676845396,
+            "low": 4.367018756826201,
+            "high": 4.769525899112704
+          },
+          "peak_mv": {
+            "median": 1.1667817086662424,
+            "low": 1.152873945613031,
+            "high": 1.1750923059494767
+          }
+        }
+      },
+      {
+        "name": "deeponet · curriculum · 8 labels · w48",
+        "config": {
+          "architecture": "deeponet",
+          "method": "curriculum",
+          "mode": "hybrid",
+          "steps": 400,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.1,
+          "voltage_slope": 0.1
+        },
+        "seeds": [
+          113,
+          127,
+          139
+        ],
+        "metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.06705861174397292,
+            "low": 0.06197732388581046,
+            "high": 0.06757786790719227
+          },
+          "salt_rmse_mol_m3": {
+            "median": 0.7721642758745924,
+            "low": 0.766578668638731,
+            "high": 0.8422632858035374
+          },
+          "peak_mv": {
+            "median": 0.7739173534915267,
+            "low": 0.7238992146971768,
+            "high": 0.8231503470139678
+          }
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.23376837033524583,
+            "low": 0.21394074066169655,
+            "high": 0.23523565528070556
+          },
+          "salt_rmse_mol_m3": {
+            "median": 4.637022999840535,
+            "low": 4.5335565315265205,
+            "high": 4.832445231558239
+          },
+          "peak_mv": {
+            "median": 1.1886087249588506,
+            "low": 1.0231240095173177,
+            "high": 1.2559425717664219
+          }
+        }
+      },
+      {
+        "name": "deeponet · pcgrad · 8 labels · w48",
+        "config": {
+          "architecture": "deeponet",
+          "method": "pcgrad",
+          "mode": "hybrid",
+          "steps": 400,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.1,
+          "voltage_slope": 0.1
+        },
+        "seeds": [
+          113,
+          127,
+          139
+        ],
+        "metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.05765891804955401,
+            "low": 0.055505789015946494,
+            "high": 0.07316016975525039
+          },
+          "salt_rmse_mol_m3": {
+            "median": 0.7773477069279996,
+            "low": 0.7510890918462292,
+            "high": 0.8011430955500551
+          },
+          "peak_mv": {
+            "median": 0.6861507091415753,
+            "low": 0.6585780404066988,
+            "high": 0.8789609519390673
+          }
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.2071592175399176,
+            "low": 0.20574904432824276,
+            "high": 0.240251663884654
+          },
+          "salt_rmse_mol_m3": {
+            "median": 4.755561187275053,
+            "low": 4.628169447346591,
+            "high": 4.761759881403233
+          },
+          "peak_mv": {
+            "median": 1.090570122046941,
+            "low": 1.0735031853355004,
+            "high": 1.1789500064391945
+          }
+        }
+      },
+      {
+        "name": "nonlinear · fixed · 8 labels · w48",
+        "config": {
+          "architecture": "nonlinear",
+          "method": "fixed",
+          "mode": "hybrid",
+          "steps": 400,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.1,
+          "voltage_slope": 0.1
+        },
+        "seeds": [
+          113,
+          127,
+          139
+        ],
+        "metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.048656570414062676,
+            "low": 0.04443340440044955,
+            "high": 0.06536628851641274
+          },
+          "salt_rmse_mol_m3": {
+            "median": 0.6043398041228208,
+            "low": 0.5988791010839526,
+            "high": 0.67632977760359
+          },
+          "peak_mv": {
+            "median": 0.5811543213471992,
+            "low": 0.5279397136290775,
+            "high": 0.7980784262375806
+          }
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.2067053501787238,
+            "low": 0.19922412532238407,
+            "high": 0.22608587688048443
+          },
+          "salt_rmse_mol_m3": {
+            "median": 4.590053346943099,
+            "low": 4.356517838485326,
+            "high": 4.730660377168519
+          },
+          "peak_mv": {
+            "median": 1.1115881822658658,
+            "low": 1.1101308401482157,
+            "high": 1.1430488609400768
+          }
+        }
+      },
+      {
+        "name": "fno · fixed · 8 labels · w48",
+        "config": {
+          "architecture": "fno",
+          "method": "fixed",
+          "mode": "hybrid",
+          "steps": 400,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.1,
+          "voltage_slope": 0.1
+        },
+        "seeds": [
+          113,
+          127,
+          139
+        ],
+        "metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.03363547298970453,
+            "low": 0.03227272761548968,
+            "high": 0.03613860166974818
+          },
+          "salt_rmse_mol_m3": {
+            "median": 0.5465286391728287,
+            "low": 0.5461154017064761,
+            "high": 0.5580889197083889
+          },
+          "peak_mv": {
+            "median": 0.3963673598583739,
+            "low": 0.3090671678651624,
+            "high": 0.415453058202786
+          }
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.1964436384406495,
+            "low": 0.1963913398268589,
+            "high": 0.2128568839345325
+          },
+          "salt_rmse_mol_m3": {
+            "median": 4.328179801201343,
+            "low": 4.207688501530117,
+            "high": 4.493037934599357
+          },
+          "peak_mv": {
+            "median": 1.157153775564801,
+            "low": 1.1514382830561942,
+            "high": 1.302971909465711
+          }
+        }
+      },
+      {
+        "name": "recurrent · fixed · 8 labels · w48",
+        "config": {
+          "architecture": "recurrent",
+          "method": "fixed",
+          "mode": "hybrid",
+          "steps": 400,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.1,
+          "voltage_slope": 0.1
+        },
+        "seeds": [
+          113,
+          127,
+          139
+        ],
+        "metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.04580254889119017,
+            "low": 0.030222543837700087,
+            "high": 0.048858086217556336
+          },
+          "salt_rmse_mol_m3": {
+            "median": 0.4011183140100648,
+            "low": 0.4007184284893178,
+            "high": 0.5006104699550992
+          },
+          "peak_mv": {
+            "median": 0.6081863156506273,
+            "low": 0.40314324202661567,
+            "high": 0.634048557707434
+          }
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.2009971568920016,
+            "low": 0.19859984152215318,
+            "high": 0.21976439321997682
+          },
+          "salt_rmse_mol_m3": {
+            "median": 4.053292907450077,
+            "low": 3.5264397967882983,
+            "high": 4.172332508810653
+          },
+          "peak_mv": {
+            "median": 1.207959156318772,
+            "low": 1.0731573179563192,
+            "high": 1.2279302909581347
+          }
+        }
+      },
+      {
+        "name": "neural_ode · fixed · 8 labels · w48",
+        "config": {
+          "architecture": "neural_ode",
+          "method": "fixed",
+          "mode": "hybrid",
+          "steps": 400,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.1,
+          "voltage_slope": 0.1
+        },
+        "seeds": [
+          113,
+          127,
+          139
+        ],
+        "metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.07093960287647907,
+            "low": 0.0628834078798827,
+            "high": 0.0770288827096505
+          },
+          "salt_rmse_mol_m3": {
+            "median": 0.7156975186996583,
+            "low": 0.7034113952940179,
+            "high": 0.8072256142512885
+          },
+          "peak_mv": {
+            "median": 0.8426683944033897,
+            "low": 0.7359615433295552,
+            "high": 0.9233088781099852
+          }
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.24386515907496434,
+            "low": 0.2177234572205389,
+            "high": 0.24617988656116463
+          },
+          "salt_rmse_mol_m3": {
+            "median": 4.3904258126495375,
+            "low": 4.274031686329235,
+            "high": 4.51472267613782
+          },
+          "peak_mv": {
+            "median": 1.1143484024342953,
+            "low": 1.0761958199045907,
+            "high": 1.215915896536579
+          }
+        }
+      }
+    ]
+  },
+  "training-scale-01": {
+    "setup": {
+      "steps": 1500,
+      "width": 96,
+      "labels": 64,
+      "virtual": 512,
+      "device": "Tesla T4",
+      "torch": "2.14.1+cu130",
+      "train_sha256": "c794707089752d1e6a6c98245d1040e6fc851f888a8624c4b744b811a1d1c2f8",
+      "weights_sha256": "1a5044fada1656b5da5e1ae8771e9bd6a7d01aab2daed5a2bcafa75d05cabc7d",
+      "bundle_sha256": "b029c1831dff2bf3758b432f62d7fc6e70a3fa4d5d8d79f42a041dac61203f29",
+      "splits": {
+        "train": "c794707089752d1e6a6c98245d1040e6fc851f888a8624c4b744b811a1d1c2f8",
+        "validation": "c049f51e958700d95acc52e0c54b7659a1c94564535d381237b64c0f39579002",
+        "test": "824bd432dab70eb3db8b6710d9858d9698a13fbc654de81958a4662a164f4de1"
+      },
+      "sources": {
+        "balancing": "4e1f88ef1af4c9eb5d48d78006be5e5e8321874d7b840b8c1fecd41ebb610137",
+        "operator_zoo": "1be07a31c405bbc20e1970b1b4a93adb245c77b0b6255d398bee26419d10a39a",
+        "hybrid_study": "da7e5a8b7d024426277c6df5812920dc333bcbe5773bc6d8e1198ec038bbc970",
+        "spme_training": "6e4cacf3d0ae87592834eeb3aa8f50390525a672b0b9760c3cc045caf263c441"
+      }
+    },
+    "training_s": 247.3770718010005,
+    "groups": [
+      {
+        "name": "deeponet · fixed · 8 labels · w48",
+        "config": {
+          "architecture": "deeponet",
+          "method": "fixed",
+          "mode": "hybrid",
+          "steps": 1500,
+          "width": 48,
+          "labels": 8,
+          "virtual": 512,
+          "batch_size": 4,
+          "record_every": 50,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        },
+        "seeds": [
+          113,
+          127,
+          139
+        ],
+        "metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.023553347230691024,
+            "low": 0.022969342780158636,
+            "high": 0.026023518434509937
+          },
+          "salt_rmse_mol_m3": {
+            "median": 0.28823993612474647,
+            "low": 0.2619179336144311,
+            "high": 0.3038929889052033
+          },
+          "peak_mv": {
+            "median": 0.2812665281770599,
+            "low": 0.2770050207936414,
+            "high": 0.3259461064701874
+          }
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.1683300838138989,
+            "low": 0.14873717430921704,
+            "high": 0.16871601013687643
+          },
+          "salt_rmse_mol_m3": {
+            "median": 3.283782663612846,
+            "low": 2.9974048771227335,
+            "high": 3.3308325883795087
+          },
+          "peak_mv": {
+            "median": 1.025869126081158,
+            "low": 0.9173705780174402,
+            "high": 1.0440738220540702
+          }
+        }
+      },
+      {
+        "name": "deeponet · gradnorm · 8 labels · w48",
+        "config": {
+          "architecture": "deeponet",
+          "method": "gradnorm",
+          "mode": "hybrid",
+          "steps": 1500,
+          "width": 48,
+          "labels": 8,
+          "virtual": 512,
+          "batch_size": 4,
+          "record_every": 50,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        },
+        "seeds": [
+          113,
+          127,
+          139
+        ],
+        "metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.04077075137465436,
+            "low": 0.024662377965353824,
+            "high": 0.04373794189103777
+          },
+          "salt_rmse_mol_m3": {
+            "median": 0.4019698291997704,
+            "low": 0.2866381199755797,
+            "high": 0.6417083483461187
+          },
+          "peak_mv": {
+            "median": 0.533190837253894,
+            "low": 0.3051448055804151,
+            "high": 0.5540098670580029
+          }
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.16529126784099143,
+            "low": 0.14780378655782836,
+            "high": 0.17269754912590318
+          },
+          "salt_rmse_mol_m3": {
+            "median": 3.7702415888047613,
+            "low": 3.1214981653312677,
+            "high": 4.418640986899834
+          },
+          "peak_mv": {
+            "median": 0.9003253371155928,
+            "low": 0.8515085057081428,
+            "high": 0.9388984595233296
+          }
+        }
+      },
+      {
+        "name": "deeponet · fixed · 8 labels · w96",
+        "config": {
+          "architecture": "deeponet",
+          "method": "fixed",
+          "mode": "hybrid",
+          "steps": 1500,
+          "width": 96,
+          "labels": 8,
+          "virtual": 512,
+          "batch_size": 4,
+          "record_every": 50,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        },
+        "seeds": [
+          113,
+          127,
+          139
+        ],
+        "metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.017649539358711674,
+            "low": 0.01253214855068596,
+            "high": 0.018043492757568644
+          },
+          "salt_rmse_mol_m3": {
+            "median": 0.21603113036388405,
+            "low": 0.19917486870118903,
+            "high": 0.21906540227318352
+          },
+          "peak_mv": {
+            "median": 0.20044384580453212,
+            "low": 0.10386832571995797,
+            "high": 0.21056126136231867
+          }
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.11891833662463579,
+            "low": 0.11739114885092197,
+            "high": 0.1354915392112424
+          },
+          "salt_rmse_mol_m3": {
+            "median": 2.4668518877450247,
+            "low": 2.3217960481403694,
+            "high": 2.6042033742815525
+          },
+          "peak_mv": {
+            "median": 0.7756273296433136,
+            "low": 0.7288406620826748,
+            "high": 0.8509341765763345
+          }
+        }
+      },
+      {
+        "name": "deeponet · gradnorm · 8 labels · w96",
+        "config": {
+          "architecture": "deeponet",
+          "method": "gradnorm",
+          "mode": "hybrid",
+          "steps": 1500,
+          "width": 96,
+          "labels": 8,
+          "virtual": 512,
+          "batch_size": 4,
+          "record_every": 50,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        },
+        "seeds": [
+          113,
+          127,
+          139
+        ],
+        "metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.016237120549137965,
+            "low": 0.009865572551967685,
+            "high": 0.04723375103388755
+          },
+          "salt_rmse_mol_m3": {
+            "median": 0.22306603545421225,
+            "low": 0.21420860402313074,
+            "high": 0.4599866889907504
+          },
+          "peak_mv": {
+            "median": 0.2030236090968529,
+            "low": 0.07917154557235406,
+            "high": 0.6016097789536268
+          }
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.1209996918653276,
+            "low": 0.11970917728659324,
+            "high": 0.16375230365868687
+          },
+          "salt_rmse_mol_m3": {
+            "median": 2.809473382650299,
+            "low": 2.522525552745428,
+            "high": 3.643443931038807
+          },
+          "peak_mv": {
+            "median": 0.795685931294976,
+            "low": 0.7516872091564153,
+            "high": 0.8091773109604183
+          }
+        }
+      },
+      {
+        "name": "deeponet · fixed · 64 labels · w48",
+        "config": {
+          "architecture": "deeponet",
+          "method": "fixed",
+          "mode": "hybrid",
+          "steps": 1500,
+          "width": 48,
+          "labels": 64,
+          "virtual": 512,
+          "batch_size": 4,
+          "record_every": 50,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        },
+        "seeds": [
+          113,
+          127,
+          139
+        ],
+        "metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.013200980349840886,
+            "low": 0.012813145631264332,
+            "high": 0.015911266511938065
+          },
+          "salt_rmse_mol_m3": {
+            "median": 0.2641210783833453,
+            "low": 0.2615450434568559,
+            "high": 0.30987158237626805
+          },
+          "peak_mv": {
+            "median": 0.12472172498378953,
+            "low": 0.10367966729507572,
+            "high": 0.1764162239203948
+          }
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.11945630568405953,
+            "low": 0.11042242321397473,
+            "high": 0.13411655138917794
+          },
+          "salt_rmse_mol_m3": {
+            "median": 2.910610967023442,
+            "low": 2.6371165151855473,
+            "high": 2.9525303679124866
+          },
+          "peak_mv": {
+            "median": 0.7722822721163425,
+            "low": 0.6951359277223013,
+            "high": 0.8647096004521515
+          }
+        }
+      },
+      {
+        "name": "deeponet · gradnorm · 64 labels · w48",
+        "config": {
+          "architecture": "deeponet",
+          "method": "gradnorm",
+          "mode": "hybrid",
+          "steps": 1500,
+          "width": 48,
+          "labels": 64,
+          "virtual": 512,
+          "batch_size": 4,
+          "record_every": 50,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        },
+        "seeds": [
+          113,
+          127,
+          139
+        ],
+        "metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.014242602885921603,
+            "low": 0.010429761883929425,
+            "high": 0.017231523475341667
+          },
+          "salt_rmse_mol_m3": {
+            "median": 0.28453525033172006,
+            "low": 0.28312409065605204,
+            "high": 0.2898630256902433
+          },
+          "peak_mv": {
+            "median": 0.15696414371646483,
+            "low": 0.10261421795254577,
+            "high": 0.1718230955707334
+          }
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.108371683711293,
+            "low": 0.10279294500294506,
+            "high": 0.12329834941397112
+          },
+          "salt_rmse_mol_m3": {
+            "median": 2.827961711582813,
+            "low": 2.698942955488285,
+            "high": 3.23412653223324
+          },
+          "peak_mv": {
+            "median": 0.7028304851726119,
+            "low": 0.6508038066703747,
+            "high": 0.7789987685389299
+          }
+        }
+      },
+      {
+        "name": "deeponet · fixed · 64 labels · w96",
+        "config": {
+          "architecture": "deeponet",
+          "method": "fixed",
+          "mode": "hybrid",
+          "steps": 1500,
+          "width": 96,
+          "labels": 64,
+          "virtual": 512,
+          "batch_size": 4,
+          "record_every": 50,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        },
+        "seeds": [
+          113,
+          127,
+          139
+        ],
+        "metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.00926555916832142,
+            "low": 0.007712280450275753,
+            "high": 0.009282164643049949
+          },
+          "salt_rmse_mol_m3": {
+            "median": 0.21149216754690225,
+            "low": 0.21104578924110318,
+            "high": 0.2373730193809971
+          },
+          "peak_mv": {
+            "median": 0.05686812698613153,
+            "low": 0.05403340450582661,
+            "high": 0.06515861002664991
+          }
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.10247861545450393,
+            "low": 0.0949174294206307,
+            "high": 0.10718627539114137
+          },
+          "salt_rmse_mol_m3": {
+            "median": 2.3884912663168842,
+            "low": 2.146871820313464,
+            "high": 2.4059108689498006
+          },
+          "peak_mv": {
+            "median": 0.6784355062907643,
+            "low": 0.6283012370853491,
+            "high": 0.7094001357925706
+          }
+        }
+      },
+      {
+        "name": "deeponet · gradnorm · 64 labels · w96",
+        "config": {
+          "architecture": "deeponet",
+          "method": "gradnorm",
+          "mode": "hybrid",
+          "steps": 1500,
+          "width": 96,
+          "labels": 64,
+          "virtual": 512,
+          "batch_size": 4,
+          "record_every": 50,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        },
+        "seeds": [
+          113,
+          127,
+          139
+        ],
+        "metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.008844660632176243,
+            "low": 0.006572383001759876,
+            "high": 0.010606607444671156
+          },
+          "salt_rmse_mol_m3": {
+            "median": 0.22489868572905905,
+            "low": 0.21585616129022944,
+            "high": 0.24348579591513206
+          },
+          "peak_mv": {
+            "median": 0.0636196998260452,
+            "low": 0.059809243875719176,
+            "high": 0.06523230119448442
+          }
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": {
+            "median": 0.09819511740520787,
+            "low": 0.08927849546114879,
+            "high": 0.11072893385936487
+          },
+          "salt_rmse_mol_m3": {
+            "median": 2.4097117125589107,
+            "low": 2.407753093843992,
+            "high": 2.4582593951839975
+          },
+          "peak_mv": {
+            "median": 0.650465637381803,
+            "low": 0.591540296650539,
+            "high": 0.7297966174202308
+          }
+        }
+      }
+    ]
+  },
+  "particle-methods-01": {
+    "version": "1.0",
+    "metric": "mean surface NMAPE (%) against synthetic SPM",
+    "length": 0.1,
+    "design": {
+      "version": "1.0",
+      "pybamm": "26.12.0.0",
+      "labels_per_scale": 100,
+      "virtual_per_scale": 10000,
+      "cell03": "fcc13423786d6044f3ec41b1b278fb1d42ff55018666be743243f7c34b1b98cb",
+      "train": "2f7aba3dfdc0c3ec64b6d664ca6ecd948f70ec32bb53a5b06da3a9bc0d8cd374",
+      "test": "94cc0b213c41c4db84e01c690b276c1ba8a416efe6671767a26543b5028b9a82"
+    },
+    "device": "cpu",
+    "torch": "2.16.0",
+    "source": {
+      "battery.ml.balancing": "4e1f88ef1af4c9eb5d48d78006be5e5e8321874d7b840b8c1fecd41ebb610137",
+      "battery.ml.particle": "e0b9d86f24010f212e630a7cae67149386633560444d8767e63d306adce13903",
+      "battery.ml.particle_adaptive": "fc24ab6d599a54af6cbb041a01d8db2ea529f908590336a9eb5213317f207c38",
+      "battery.ml.particle_training": "c2fdaea3409ac4fada5c39a43ec0f459e061c433863a034eca3512d4603300aa"
+    },
+    "runner": "6afe8cba4a5a9622166a76a952829dbea52049318df240fbe2251e16c4fd11db",
+    "trials": [
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 500,
+          "labels": 10,
+          "points": 128,
+          "width": 32,
+          "time_std": 10.0,
+          "seed": 41,
+          "record_every": 10,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.1
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "inventory": 0.1,
+          "data": 1.0
+        },
+        "sha256": "038e197e5eb35608f0b04ff70e61411ca60270aa5ef43aa479c4872303dc3b08",
+        "scores": {
+          "validation": 8.297355094443496,
+          "application": 13.716442518508831,
+          "groups": {
+            "cc": 3.7629911907071163,
+            "pulse": 18.39338171929622,
+            "staircase": 13.826351268473296,
+            "reversal": 18.883045895558695
+          }
+        },
+        "elapsed_s": 1.0765424169949256,
+        "parameters": 24352,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 45
+        }
+      },
+      {
+        "spec": {
+          "method": "gradnorm",
+          "steps": 500,
+          "labels": 10,
+          "points": 128,
+          "width": 32,
+          "time_std": 10.0,
+          "seed": 41,
+          "record_every": 10,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.1
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "inventory": 0.1,
+          "data": 1.0
+        },
+        "sha256": "cd022fcd726ba9f4817de32fcfb3b66f27cda533330fba1d7d0c5ceaa3cf7180",
+        "scores": {
+          "validation": 10.074192059361213,
+          "application": 12.98659021296245,
+          "groups": {
+            "cc": 3.3378982522995875,
+            "pulse": 17.118463970531494,
+            "staircase": 11.279875961941892,
+            "reversal": 20.21012266707683
+          }
+        },
+        "elapsed_s": 1.071352917002514,
+        "parameters": 24352,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 39
+        }
+      },
+      {
+        "spec": {
+          "method": "annealing",
+          "steps": 500,
+          "labels": 10,
+          "points": 128,
+          "width": 32,
+          "time_std": 10.0,
+          "seed": 41,
+          "record_every": 10,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.1
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "inventory": 0.1,
+          "data": 1.0
+        },
+        "sha256": "427e6225b9cde7d2946ea1b9b35d14d6a6b1b0553a4047ce03ec19739cdbfbeb",
+        "scores": {
+          "validation": 5.024162897547649,
+          "application": 2.1792595068852894,
+          "groups": {
+            "cc": 1.355580526349459,
+            "pulse": 2.2975347403481092,
+            "staircase": 1.9693049723174658,
+            "reversal": 3.094617788526125
+          }
+        },
+        "elapsed_s": 1.085217375017237,
+        "parameters": 24352,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 34
+        }
+      },
+      {
+        "spec": {
+          "method": "relobralo",
+          "steps": 500,
+          "labels": 10,
+          "points": 128,
+          "width": 32,
+          "time_std": 10.0,
+          "seed": 41,
+          "record_every": 10,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.1
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "inventory": 0.1,
+          "data": 1.0
+        },
+        "sha256": "ea961b9e4a1e7575d6a15a494a8a3be42ff3c36d2e19136a34e084d7cf57f110",
+        "scores": {
+          "validation": 7.943646022182229,
+          "application": 12.87051018815777,
+          "groups": {
+            "cc": 3.850389516969282,
+            "pulse": 16.508809613503637,
+            "staircase": 13.330434107683427,
+            "reversal": 17.792407514474736
+          }
+        },
+        "elapsed_s": 1.0538611669908278,
+        "parameters": 24352,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 43
+        }
+      },
+      {
+        "spec": {
+          "method": "curriculum",
+          "steps": 500,
+          "labels": 10,
+          "points": 128,
+          "width": 32,
+          "time_std": 10.0,
+          "seed": 41,
+          "record_every": 10,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.1
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "inventory": 0.1,
+          "data": 1.0
+        },
+        "sha256": "b21dc777b44425721bf942a00a7b462ae82ccc8678ad79399708e1785f51bea2",
+        "scores": {
+          "validation": 9.037142991860605,
+          "application": 17.963820829098353,
+          "groups": {
+            "cc": 4.081294868032854,
+            "pulse": 23.89530325192616,
+            "staircase": 18.01409615996244,
+            "reversal": 25.864589036471955
+          }
+        },
+        "elapsed_s": 1.0412303330376744,
+        "parameters": 24352,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 47
+        }
+      },
+      {
+        "spec": {
+          "method": "pcgrad",
+          "steps": 500,
+          "labels": 10,
+          "points": 128,
+          "width": 32,
+          "time_std": 10.0,
+          "seed": 41,
+          "record_every": 10,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.1
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "inventory": 0.1,
+          "data": 1.0
+        },
+        "sha256": "233cba3c58d5982a2fb0421f191b8bd8c47060b591d4249cdbb6f2d04b6d587f",
+        "scores": {
+          "validation": 7.745566200534752,
+          "application": 11.279903685156999,
+          "groups": {
+            "cc": 3.2017994198928816,
+            "pulse": 14.554811765161016,
+            "staircase": 11.649780531708021,
+            "reversal": 15.713223023866073
+          }
+        },
+        "elapsed_s": 1.125167208025232,
+        "parameters": 24352,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 45
+        }
+      }
+    ]
+  },
+  "particle-weights-01": {
+    "version": "1.0",
+    "metric": "mean surface NMAPE (%) against synthetic SPM",
+    "length": 0.1,
+    "design": {
+      "version": "1.0",
+      "pybamm": "26.12.0.0",
+      "labels_per_scale": 100,
+      "virtual_per_scale": 10000,
+      "cell03": "fcc13423786d6044f3ec41b1b278fb1d42ff55018666be743243f7c34b1b98cb",
+      "train": "2f7aba3dfdc0c3ec64b6d664ca6ecd948f70ec32bb53a5b06da3a9bc0d8cd374",
+      "test": "94cc0b213c41c4db84e01c690b276c1ba8a416efe6671767a26543b5028b9a82"
+    },
+    "device": "cpu",
+    "torch": "2.16.0",
+    "source": {
+      "battery.ml.balancing": "4e1f88ef1af4c9eb5d48d78006be5e5e8321874d7b840b8c1fecd41ebb610137",
+      "battery.ml.particle": "e0b9d86f24010f212e630a7cae67149386633560444d8767e63d306adce13903",
+      "battery.ml.particle_adaptive": "fc24ab6d599a54af6cbb041a01d8db2ea529f908590336a9eb5213317f207c38",
+      "battery.ml.particle_training": "c2fdaea3409ac4fada5c39a43ec0f459e061c433863a034eca3512d4603300aa"
+    },
+    "runner": "6afe8cba4a5a9622166a76a952829dbea52049318df240fbe2251e16c4fd11db",
+    "trials": [
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 500,
+          "labels": 10,
+          "points": 128,
+          "width": 32,
+          "time_std": 10.0,
+          "seed": 41,
+          "record_every": 10,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 0.01,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 0.01
+        },
+        "sha256": "55139b2603c3b118de80e0d4b330a8a058f64658947efca9454081104e8e979f",
+        "scores": {
+          "validation": 11.740207296230544,
+          "application": 23.664426098513736,
+          "groups": {
+            "cc": 7.708990683763844,
+            "pulse": 31.357121124222218,
+            "staircase": 25.54527427066192,
+            "reversal": 30.046318315406964
+          }
+        },
+        "elapsed_s": 0.9839477500063367,
+        "parameters": 24352,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 42
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 500,
+          "labels": 10,
+          "points": 128,
+          "width": 32,
+          "time_std": 10.0,
+          "seed": 41,
+          "record_every": 10,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 0.1,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 0.1
+        },
+        "sha256": "55b66af8a5ab70451be8ee8a2bd67f7b4478758a026ad1a9aa1da5e9fe1ce2c4",
+        "scores": {
+          "validation": 10.09988646885622,
+          "application": 21.248250351450803,
+          "groups": {
+            "cc": 4.243630007724725,
+            "pulse": 28.439328829011806,
+            "staircase": 20.51101812391115,
+            "reversal": 31.799024445155528
+          }
+        },
+        "elapsed_s": 0.8933945419848897,
+        "parameters": 24352,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 49
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 500,
+          "labels": 10,
+          "points": 128,
+          "width": 32,
+          "time_std": 10.0,
+          "seed": 41,
+          "record_every": 10,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "bdc4c709bfa57e8a5a2a81084ab45da675f38eebe9bd14d877179cdda7d45be8",
+        "scores": {
+          "validation": 9.579846693565226,
+          "application": 14.591513057308958,
+          "groups": {
+            "cc": 5.691691422900151,
+            "pulse": 19.354062014091753,
+            "staircase": 16.144181715562816,
+            "reversal": 17.176117076681116
+          }
+        },
+        "elapsed_s": 0.84739820798859,
+        "parameters": 24352,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 43
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 500,
+          "labels": 10,
+          "points": 128,
+          "width": 32,
+          "time_std": 10.0,
+          "seed": 41,
+          "record_every": 10,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 10.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 10.0
+        },
+        "sha256": "3fabe4404134b5bc066704494da0b5130eae114d0e45ae245ae7a49dc542df58",
+        "scores": {
+          "validation": 9.986235337560135,
+          "application": 16.561152522817494,
+          "groups": {
+            "cc": 7.08323384492991,
+            "pulse": 21.919672450064347,
+            "staircase": 18.27920950106399,
+            "reversal": 18.962494295211734
+          }
+        },
+        "elapsed_s": 0.8715209169895388,
+        "parameters": 24352,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 47
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 500,
+          "labels": 10,
+          "points": 128,
+          "width": 32,
+          "time_std": 10.0,
+          "seed": 41,
+          "record_every": 10,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 100.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 100.0
+        },
+        "sha256": "70940cdc789ff6881659b01c2dd3a405ad8077dbb916f603e0b300f56a6678a1",
+        "scores": {
+          "validation": 8.878037088565236,
+          "application": 15.584941183162071,
+          "groups": {
+            "cc": 4.74132070323474,
+            "pulse": 20.624767731304242,
+            "staircase": 15.510218185625861,
+            "reversal": 21.463458112483444
+          }
+        },
+        "elapsed_s": 0.9120040839770809,
+        "parameters": 24352,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 46
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 500,
+          "labels": 10,
+          "points": 128,
+          "width": 32,
+          "time_std": 10.0,
+          "seed": 41,
+          "record_every": 10,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1000.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1000.0
+        },
+        "sha256": "fc38de7a36bb40fe60e7806efcbb16a8c6a6dd6e8ced62150fe1b1f9c5c1d9c4",
+        "scores": {
+          "validation": 9.038245008004496,
+          "application": 14.426541671116038,
+          "groups": {
+            "cc": 3.6187903572493596,
+            "pulse": 18.630739276857764,
+            "staircase": 13.40016876342623,
+            "reversal": 22.056468286930798
+          }
+        },
+        "elapsed_s": 0.9227720000199042,
+        "parameters": 24352,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 35
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 500,
+          "labels": 10,
+          "points": 128,
+          "width": 32,
+          "time_std": 10.0,
+          "seed": 41,
+          "record_every": 10,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 10000.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 10000.0
+        },
+        "sha256": "b68ddab0d2bed094e75606a5965d33d028146c61a685eb9e41bf9002a7fb4d19",
+        "scores": {
+          "validation": 9.293210424408674,
+          "application": 14.82479119574469,
+          "groups": {
+            "cc": 4.093913633708087,
+            "pulse": 19.146466771306066,
+            "staircase": 13.98934904425564,
+            "reversal": 22.06943533370896
+          }
+        },
+        "elapsed_s": 0.8738059580209665,
+        "parameters": 24352,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 25
+        }
+      }
+    ]
+  },
+  "particle-capacity-01": {
+    "version": "1.0",
+    "metric": "mean surface NMAPE (%) against synthetic SPM",
+    "length": 0.1,
+    "design": {
+      "version": "1.0",
+      "pybamm": "26.12.0.0",
+      "labels_per_scale": 1000,
+      "virtual_per_scale": 10000,
+      "cell03": null,
+      "train": "88107ce701804250bfc85bcf20013ff24f56beb7fad2ff0d1e38242bcff9b364",
+      "test": "9a97808ada9bad881b119fc0e307015dc5f350b30e20346f6431afaeef4d89cb"
+    },
+    "device": "cpu",
+    "torch": "2.16.0",
+    "source": {
+      "battery.ml.balancing": "4e1f88ef1af4c9eb5d48d78006be5e5e8321874d7b840b8c1fecd41ebb610137",
+      "battery.ml.particle": "e0b9d86f24010f212e630a7cae67149386633560444d8767e63d306adce13903",
+      "battery.ml.particle_adaptive": "fc24ab6d599a54af6cbb041a01d8db2ea529f908590336a9eb5213317f207c38",
+      "battery.ml.particle_training": "c2fdaea3409ac4fada5c39a43ec0f459e061c433863a034eca3512d4603300aa"
+    },
+    "runner": "6afe8cba4a5a9622166a76a952829dbea52049318df240fbe2251e16c4fd11db",
+    "trials": [
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 10,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 41,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0
+        },
+        "sha256": "8fa14477c0a0de606655065d98ac760ba2da39c901b399923316a90de73b130f",
+        "scores": {
+          "validation": 7.479857206115135,
+          "application": 7.024445146410508,
+          "groups": {
+            "cc": 1.1120506244075197,
+            "pulse": 9.015251916828237,
+            "staircase": 7.289367742073702,
+            "reversal": 10.681110302332574
+          }
+        },
+        "elapsed_s": 1.9958577079814859,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 47
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 100,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 41,
+          "record_every": 20,
+          "pde_weight": 0,
+          "boundary_weight": 0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "data": 1.0
+        },
+        "sha256": "f0d2f75e5e2c045aff94975478716fd499c293cc6255666fdf8d811c61f5404f",
+        "scores": {
+          "validation": 5.300088290263016,
+          "application": 3.2360929513339682,
+          "groups": {
+            "cc": 1.8567113319017445,
+            "pulse": 4.17721790710015,
+            "staircase": 3.3328154935417222,
+            "reversal": 3.5776270727922572
+          }
+        },
+        "elapsed_s": 0.6472124580177478,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 0,
+          "negative": 0
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 100,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 41,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "11f392ec9feab93863ea66dd84d2df0dddf9a0b21dc4a1b7b3003f43044d975f",
+        "scores": {
+          "validation": 5.615510876274996,
+          "application": 5.973391967914926,
+          "groups": {
+            "cc": 1.4742168862772813,
+            "pulse": 8.030592288914796,
+            "staircase": 5.866158146844219,
+            "reversal": 8.52260054962341
+          }
+        },
+        "elapsed_s": 2.4585260419989936,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 49
+        }
+      },
+      {
+        "spec": {
+          "method": "annealing",
+          "steps": 1000,
+          "labels": 100,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 41,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "c6f47f2e8fd6ffd6a0d9c0828a484db37a0969476f54c61f3b4e95babc996203",
+        "scores": {
+          "validation": 4.6961269533489,
+          "application": 2.132122547812543,
+          "groups": {
+            "cc": 1.5652847218016044,
+            "pulse": 2.509426765651779,
+            "staircase": 2.4203893882860004,
+            "reversal": 2.033389315510789
+          }
+        },
+        "elapsed_s": 2.680135792004876,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 39
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 1000,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 41,
+          "record_every": 20,
+          "pde_weight": 0,
+          "boundary_weight": 0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "data": 1.0
+        },
+        "sha256": "901867738fdaa132cd89965b1ed01a63b1952525b9a0e729d48907380ea156f7",
+        "scores": {
+          "validation": 5.033781650518746,
+          "application": 2.868390441665172,
+          "groups": {
+            "cc": 1.4780709406209618,
+            "pulse": 3.6542878083803667,
+            "staircase": 2.7512144017090643,
+            "reversal": 3.5899886159502965
+          }
+        },
+        "elapsed_s": 3.323326665966306,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 0,
+          "negative": 0
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 1000,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 41,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "687c7a83171027306c1578ed8ae0bf4734ebc57ccdaa24b8a9d133dca28ceeb9",
+        "scores": {
+          "validation": 5.22726557007045,
+          "application": 3.5753393159555302,
+          "groups": {
+            "cc": 0.7086757271476394,
+            "pulse": 4.652507877768509,
+            "staircase": 3.518403441655633,
+            "reversal": 5.421770217250339
+          }
+        },
+        "elapsed_s": 5.120658917003311,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 47
+        }
+      },
+      {
+        "spec": {
+          "method": "annealing",
+          "steps": 1000,
+          "labels": 1000,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 41,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "d418ffd6a5a965db3cd845c0e4c837bcd2ac153a41d32bc501d0eb5dff4d0af2",
+        "scores": {
+          "validation": 4.004010163204619,
+          "application": 1.1444654107970353,
+          "groups": {
+            "cc": 0.7972181099016303,
+            "pulse": 1.2127944616808863,
+            "staircase": 1.3127982748960885,
+            "reversal": 1.255050796709536
+          }
+        },
+        "elapsed_s": 5.191760292043909,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 39
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 10,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 41,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0
+        },
+        "sha256": "a0f2a19635f70283fc5d65b53db1a67785af97c70145edb7b6841b322e78c1b2",
+        "scores": {
+          "validation": 7.8486014301661555,
+          "application": 15.240624067656906,
+          "groups": {
+            "cc": 3.0895936708666496,
+            "pulse": 20.462506986072807,
+            "staircase": 14.590522828107801,
+            "reversal": 22.819872785580376
+          }
+        },
+        "elapsed_s": 2.9060742080328055,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 44
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 100,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 41,
+          "record_every": 20,
+          "pde_weight": 0,
+          "boundary_weight": 0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "data": 1.0
+        },
+        "sha256": "ff3a25b55b0804b870e70c8d56572060ce1eff1195b00e58bc7da20cc71bd1e3",
+        "scores": {
+          "validation": 5.32480378522758,
+          "application": 4.107776908977148,
+          "groups": {
+            "cc": 1.6167155529186181,
+            "pulse": 5.210109015423655,
+            "staircase": 3.655413813132609,
+            "reversal": 5.948869254433711
+          }
+        },
+        "elapsed_s": 0.9188637919723988,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 0,
+          "negative": 0
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 100,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 41,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "7798c27f3bb14d2528689e10abed3caa3fcb315005fc0ca116a83273ff4097c5",
+        "scores": {
+          "validation": 4.648546617913812,
+          "application": 3.5138424671342543,
+          "groups": {
+            "cc": 1.7117571797942526,
+            "pulse": 4.808591053856163,
+            "staircase": 3.8040078208581525,
+            "reversal": 3.731013814028448
+          }
+        },
+        "elapsed_s": 3.697011750016827,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 46
+        }
+      },
+      {
+        "spec": {
+          "method": "annealing",
+          "steps": 1000,
+          "labels": 100,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 41,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "3fc58304d90146e8835cf02da14e6de7311d8dc628bcc90ad8ec8c8a0e5aebfa",
+        "scores": {
+          "validation": 3.873136796287059,
+          "application": 1.7342357094588974,
+          "groups": {
+            "cc": 0.5935873288086779,
+            "pulse": 2.318594861636317,
+            "staircase": 1.3484526126882108,
+            "reversal": 2.6763080347023838
+          }
+        },
+        "elapsed_s": 3.978783625003416,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 30
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 1000,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 41,
+          "record_every": 20,
+          "pde_weight": 0,
+          "boundary_weight": 0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "data": 1.0
+        },
+        "sha256": "6ae51fb7430a76f0b51eca63ae04be8d4bb9b1d32b30f27b1adb3be60a86c2c5",
+        "scores": {
+          "validation": 5.180794528026654,
+          "application": 2.8663832519000687,
+          "groups": {
+            "cc": 1.5369257960147535,
+            "pulse": 3.343727268177532,
+            "staircase": 2.7346830985458332,
+            "reversal": 3.8501968448621557
+          }
+        },
+        "elapsed_s": 4.366637792030815,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 0,
+          "negative": 0
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 1000,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 41,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "d09288295db19936b5f3ea4b8003b9b0ed5e7f579b7bae2a4af19772961d27ab",
+        "scores": {
+          "validation": 4.815689948168769,
+          "application": 2.780921929183039,
+          "groups": {
+            "cc": 0.8352109902947257,
+            "pulse": 3.5340406803601256,
+            "staircase": 3.0659957514013136,
+            "reversal": 3.688440294675992
+          }
+        },
+        "elapsed_s": 7.484588082996197,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 47
+        }
+      },
+      {
+        "spec": {
+          "method": "annealing",
+          "steps": 1000,
+          "labels": 1000,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 41,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "6f2dc641650906a3cc09fd8e9d97681836b22928f34fe155ea538da5400d3e4e",
+        "scores": {
+          "validation": 3.675887230940372,
+          "application": 1.4435280726098791,
+          "groups": {
+            "cc": 0.6022693158052712,
+            "pulse": 1.6992829648798957,
+            "staircase": 1.1382247972518202,
+            "reversal": 2.33433521250253
+          }
+        },
+        "elapsed_s": 7.519353125011548,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 41
+        }
+      }
+    ]
+  },
+  "particle-capacity-s42": {
+    "version": "1.0",
+    "metric": "mean surface NMAPE (%) against synthetic SPM",
+    "length": 0.1,
+    "design": {
+      "version": "1.0",
+      "pybamm": "26.12.0.0",
+      "labels_per_scale": 1000,
+      "virtual_per_scale": 10000,
+      "cell03": null,
+      "train": "88107ce701804250bfc85bcf20013ff24f56beb7fad2ff0d1e38242bcff9b364",
+      "test": "9a97808ada9bad881b119fc0e307015dc5f350b30e20346f6431afaeef4d89cb"
+    },
+    "device": "cpu",
+    "torch": "2.16.0",
+    "source": {
+      "battery.ml.balancing": "4e1f88ef1af4c9eb5d48d78006be5e5e8321874d7b840b8c1fecd41ebb610137",
+      "battery.ml.particle": "e0b9d86f24010f212e630a7cae67149386633560444d8767e63d306adce13903",
+      "battery.ml.particle_adaptive": "fc24ab6d599a54af6cbb041a01d8db2ea529f908590336a9eb5213317f207c38",
+      "battery.ml.particle_training": "c2fdaea3409ac4fada5c39a43ec0f459e061c433863a034eca3512d4603300aa"
+    },
+    "runner": "6afe8cba4a5a9622166a76a952829dbea52049318df240fbe2251e16c4fd11db",
+    "trials": [
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 10,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 42,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0
+        },
+        "sha256": "6d9cc78a26f52038a0752c9f0ebd511126784ee4e692c5ec00033b2a37dcd4c7",
+        "scores": {
+          "validation": 8.595313556648948,
+          "application": 18.021880520882302,
+          "groups": {
+            "cc": 1.6106568074520555,
+            "pulse": 24.119256017598552,
+            "staircase": 15.803243552071091,
+            "reversal": 30.55436570640751
+          }
+        },
+        "elapsed_s": 2.5017039589583874,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 47
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 100,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 42,
+          "record_every": 20,
+          "pde_weight": 0,
+          "boundary_weight": 0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "data": 1.0
+        },
+        "sha256": "046b8eca0f2ef60114d4fb5b534d295f0ae13c6175fc24b633e788337f9e042e",
+        "scores": {
+          "validation": 5.384953950296078,
+          "application": 4.088999345212459,
+          "groups": {
+            "cc": 1.443988268965021,
+            "pulse": 5.585908028709378,
+            "staircase": 3.564950869569943,
+            "reversal": 5.761150213605493
+          }
+        },
+        "elapsed_s": 0.759876791969873,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 0,
+          "negative": 0
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 100,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 42,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "71ab4997be1811a634db85ba13788090c68b2ded871c432ca313c71a94874e1b",
+        "scores": {
+          "validation": 5.728303024335338,
+          "application": 6.464562881883191,
+          "groups": {
+            "cc": 1.5435248712740595,
+            "pulse": 8.775092478608899,
+            "staircase": 6.047864909550314,
+            "reversal": 9.491769268099493
+          }
+        },
+        "elapsed_s": 2.9607665420044214,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 48
+        }
+      },
+      {
+        "spec": {
+          "method": "annealing",
+          "steps": 1000,
+          "labels": 100,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 42,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "69173ca740f7248dabb5a2b696852efaa8b5d61f714866c6450157f45619a967",
+        "scores": {
+          "validation": 4.248916918651486,
+          "application": 1.7902221246704393,
+          "groups": {
+            "cc": 0.6329657648175322,
+            "pulse": 2.284952030884859,
+            "staircase": 1.352411037714743,
+            "reversal": 2.890559665264623
+          }
+        },
+        "elapsed_s": 3.073779000027571,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 34
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 1000,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 42,
+          "record_every": 20,
+          "pde_weight": 0,
+          "boundary_weight": 0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "data": 1.0
+        },
+        "sha256": "68d2375ca14d3b511701d3208e50044da9e635545772a09217ec81e356a1c706",
+        "scores": {
+          "validation": 5.297624175351273,
+          "application": 3.487368706658126,
+          "groups": {
+            "cc": 1.3913042044154262,
+            "pulse": 4.4430135226777905,
+            "staircase": 3.3503465463365925,
+            "reversal": 4.764810553202694
+          }
+        },
+        "elapsed_s": 3.76835420797579,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 0,
+          "negative": 0
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 1000,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 42,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "72e4f68d27663123a3b8ed15d2e7bec462fcec435d8f9d8d2bd76dbfc4f7d5f5",
+        "scores": {
+          "validation": 5.420271591318242,
+          "application": 3.931225313631055,
+          "groups": {
+            "cc": 1.295435900854721,
+            "pulse": 4.994689569595564,
+            "staircase": 4.407075049267812,
+            "reversal": 5.027700734806124
+          }
+        },
+        "elapsed_s": 6.139279583003372,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 48
+        }
+      },
+      {
+        "spec": {
+          "method": "annealing",
+          "steps": 1000,
+          "labels": 1000,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 42,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "0037b745e984109087f0eb82f512cb8aaaaa1643dead3dbb0edb0f3f841a132f",
+        "scores": {
+          "validation": 4.124192353082218,
+          "application": 1.5298354408729582,
+          "groups": {
+            "cc": 0.6455464123793256,
+            "pulse": 1.9213058264462213,
+            "staircase": 1.0566036399463163,
+            "reversal": 2.4958858847199696
+          }
+        },
+        "elapsed_s": 6.274219917017035,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 40
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 10,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 42,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0
+        },
+        "sha256": "8a7923d7652ff1738eeffe39d2cda2534572a85eaa8c5f0a8538c3daca4e19bf",
+        "scores": {
+          "validation": 8.095959016839544,
+          "application": 14.747254440301301,
+          "groups": {
+            "cc": 1.1579444011807685,
+            "pulse": 20.11568027355011,
+            "staircase": 12.161949521967546,
+            "reversal": 25.553443564506782
+          }
+        },
+        "elapsed_s": 3.7076187090133317,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 39
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 100,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 42,
+          "record_every": 20,
+          "pde_weight": 0,
+          "boundary_weight": 0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "data": 1.0
+        },
+        "sha256": "37bf5019b3e4536ab9830125c0650afa5efed2c7b84e924f27b6a38d12a5ae15",
+        "scores": {
+          "validation": 5.182240644032721,
+          "application": 3.2411302302461893,
+          "groups": {
+            "cc": 1.5311166487782397,
+            "pulse": 4.074586618594093,
+            "staircase": 2.756687101485419,
+            "reversal": 4.6021305521270035
+          }
+        },
+        "elapsed_s": 1.1226400840096176,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 0,
+          "negative": 0
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 100,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 42,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "0fe98d008ec5e1f761d304892255bad262a722e597c7fbdaf3994e66aa2eb773",
+        "scores": {
+          "validation": 5.846465210043775,
+          "application": 7.523603593666224,
+          "groups": {
+            "cc": 0.9954942830907525,
+            "pulse": 10.116465059391066,
+            "staircase": 6.120277850615613,
+            "reversal": 12.862177181567464
+          }
+        },
+        "elapsed_s": 4.670489666983485,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 44
+        }
+      },
+      {
+        "spec": {
+          "method": "annealing",
+          "steps": 1000,
+          "labels": 100,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 42,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "86fea60210d286bb415a281ffe90ea279a3ec3427863ecb17b6f776abaa1ecd0",
+        "scores": {
+          "validation": 4.122856300643381,
+          "application": 1.254990877629527,
+          "groups": {
+            "cc": 0.5723322568416901,
+            "pulse": 1.523262941930588,
+            "staircase": 0.9807392593801835,
+            "reversal": 1.9436290523656465
+          }
+        },
+        "elapsed_s": 4.955025749979541,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 34
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 1000,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 42,
+          "record_every": 20,
+          "pde_weight": 0,
+          "boundary_weight": 0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "data": 1.0
+        },
+        "sha256": "5dcd60f2b6d4356fdb8465729b53c0446676613f683a73529d2bcb34af58c08f",
+        "scores": {
+          "validation": 5.047313867316509,
+          "application": 2.996333421753998,
+          "groups": {
+            "cc": 1.353953891935738,
+            "pulse": 3.709833890625998,
+            "staircase": 2.929114962219979,
+            "reversal": 3.992430942234276
+          }
+        },
+        "elapsed_s": 5.402466374973301,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 0,
+          "negative": 0
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 1000,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 42,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "a399265f096dd5134a33ea305a494f015d67e4f01d9de0e321e849701c20199d",
+        "scores": {
+          "validation": 5.1923982384713065,
+          "application": 3.740989370939695,
+          "groups": {
+            "cc": 1.0414586865690407,
+            "pulse": 4.596680127711315,
+            "staircase": 4.163730750523294,
+            "reversal": 5.1620879189551285
+          }
+        },
+        "elapsed_s": 9.711851458007004,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 42
+        }
+      },
+      {
+        "spec": {
+          "method": "annealing",
+          "steps": 1000,
+          "labels": 1000,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 42,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "6ceaf645ec55ee6c9163c06681e9bd8aa86733eaacc251c286b5cdd2335350af",
+        "scores": {
+          "validation": 3.7920094960085007,
+          "application": 1.1449110435238872,
+          "groups": {
+            "cc": 0.6401891567290074,
+            "pulse": 1.220270746514346,
+            "staircase": 1.2393843274349612,
+            "reversal": 1.4797999434172335
+          }
+        },
+        "elapsed_s": 10.400296707986854,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 41
+        }
+      }
+    ]
+  },
+  "particle-capacity-s43": {
+    "version": "1.0",
+    "metric": "mean surface NMAPE (%) against synthetic SPM",
+    "length": 0.1,
+    "design": {
+      "version": "1.0",
+      "pybamm": "26.12.0.0",
+      "labels_per_scale": 1000,
+      "virtual_per_scale": 10000,
+      "cell03": null,
+      "train": "88107ce701804250bfc85bcf20013ff24f56beb7fad2ff0d1e38242bcff9b364",
+      "test": "9a97808ada9bad881b119fc0e307015dc5f350b30e20346f6431afaeef4d89cb"
+    },
+    "device": "cpu",
+    "torch": "2.16.0",
+    "source": {
+      "battery.ml.balancing": "4e1f88ef1af4c9eb5d48d78006be5e5e8321874d7b840b8c1fecd41ebb610137",
+      "battery.ml.particle": "e0b9d86f24010f212e630a7cae67149386633560444d8767e63d306adce13903",
+      "battery.ml.particle_adaptive": "fc24ab6d599a54af6cbb041a01d8db2ea529f908590336a9eb5213317f207c38",
+      "battery.ml.particle_training": "c2fdaea3409ac4fada5c39a43ec0f459e061c433863a034eca3512d4603300aa"
+    },
+    "runner": "6afe8cba4a5a9622166a76a952829dbea52049318df240fbe2251e16c4fd11db",
+    "trials": [
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 10,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 43,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0
+        },
+        "sha256": "11628cdc62827399b7db5847b2156c35efa5144e1c4037ac2076c1e61be43efb",
+        "scores": {
+          "validation": 7.1950994702733,
+          "application": 13.052199967586112,
+          "groups": {
+            "cc": 2.6848658483418975,
+            "pulse": 17.342411240411483,
+            "staircase": 12.951046716297544,
+            "reversal": 19.23047606529353
+          }
+        },
+        "elapsed_s": 2.7075242499704473,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 47
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 100,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 43,
+          "record_every": 20,
+          "pde_weight": 0,
+          "boundary_weight": 0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "data": 1.0
+        },
+        "sha256": "1f71b39baa09e07b4a149df24ba90e33ebf8a60f06ed3d055f1258189c45dab8",
+        "scores": {
+          "validation": 4.96308383893297,
+          "application": 2.963590910109001,
+          "groups": {
+            "cc": 1.3859688200909392,
+            "pulse": 3.9479118142426017,
+            "staircase": 2.7125933291004456,
+            "reversal": 3.8078896770020183
+          }
+        },
+        "elapsed_s": 0.8700796250486746,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 0,
+          "negative": 0
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 100,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 43,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "3b80ccd05d7d9cdff0911302a6dade4513583995a78d452b2cd013d705df531b",
+        "scores": {
+          "validation": 4.899654505263403,
+          "application": 4.686611290182011,
+          "groups": {
+            "cc": 1.3781492409676468,
+            "pulse": 6.42129900852869,
+            "staircase": 4.4362982832604825,
+            "reversal": 6.510698627971225
+          }
+        },
+        "elapsed_s": 3.2892810830380768,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 41
+        }
+      },
+      {
+        "spec": {
+          "method": "annealing",
+          "steps": 1000,
+          "labels": 100,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 43,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "c787726bb844dea95f8642566d1ceaf6aa607e6fc282ac83390d26bc93c32f14",
+        "scores": {
+          "validation": 4.48668601360942,
+          "application": 2.1071723561620916,
+          "groups": {
+            "cc": 1.4805157087855956,
+            "pulse": 2.48448402715096,
+            "staircase": 2.1111893655932423,
+            "reversal": 2.3525003231185697
+          }
+        },
+        "elapsed_s": 3.5904556249734014,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 44
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 1000,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 43,
+          "record_every": 20,
+          "pde_weight": 0,
+          "boundary_weight": 0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "data": 1.0
+        },
+        "sha256": "ee87b40f1f563fd6c62be815fe0720f24b80a19a274edeaae99a34b0f6cf240b",
+        "scores": {
+          "validation": 5.035628805771386,
+          "application": 2.974892625939432,
+          "groups": {
+            "cc": 1.5877071430726488,
+            "pulse": 3.9467111660009087,
+            "staircase": 2.742541599521963,
+            "reversal": 3.622610595162207
+          }
+        },
+        "elapsed_s": 4.2866715409909375,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 0,
+          "negative": 0
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 1000,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 43,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "997976c34792169327e04cb5dfa83dea953de17053ce13930116d3727ad1e5c5",
+        "scores": {
+          "validation": 4.8535515573644785,
+          "application": 2.129648349339508,
+          "groups": {
+            "cc": 1.185980250055923,
+            "pulse": 2.617541373996308,
+            "staircase": 2.624540160845418,
+            "reversal": 2.0905316124603823
+          }
+        },
+        "elapsed_s": 7.03904829203384,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 31
+        }
+      },
+      {
+        "spec": {
+          "method": "annealing",
+          "steps": 1000,
+          "labels": 1000,
+          "points": 512,
+          "width": 48,
+          "time_std": 10.0,
+          "seed": 43,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "f1a5cca10d73fda3b52704080c788dac275c284629a85f4d6caf10f7fcebf7ae",
+        "scores": {
+          "validation": 3.7844625514995966,
+          "application": 1.4544282239461013,
+          "groups": {
+            "cc": 1.0271911680440406,
+            "pulse": 1.6648015843015382,
+            "staircase": 1.6920169202489257,
+            "reversal": 1.433703223189901
+          }
+        },
+        "elapsed_s": 7.061276166001335,
+        "parameters": 40368,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 38
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 10,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 43,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0
+        },
+        "sha256": "83d04c6bc9c520936702ba15bf114cb6bfb27357daad5039eb193e3a6be38184",
+        "scores": {
+          "validation": 6.870418488669383,
+          "application": 12.993279401573668,
+          "groups": {
+            "cc": 1.3863567120949518,
+            "pulse": 17.1481764622209,
+            "staircase": 12.103644136439755,
+            "reversal": 21.334940295539067
+          }
+        },
+        "elapsed_s": 4.173691000032704,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 29
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 100,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 43,
+          "record_every": 20,
+          "pde_weight": 0,
+          "boundary_weight": 0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "data": 1.0
+        },
+        "sha256": "af71ba117076e44309273b489a2138f98c0532c23989a2170a568af3fd039b8b",
+        "scores": {
+          "validation": 5.026780327598454,
+          "application": 2.657580085019169,
+          "groups": {
+            "cc": 1.548529887824967,
+            "pulse": 3.3273567804905317,
+            "staircase": 2.622594697520165,
+            "reversal": 3.1318389742410115
+          }
+        },
+        "elapsed_s": 1.3160581670235842,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 0,
+          "negative": 0
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 100,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 43,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "9f84c6058cb3b13f8e00d8380aa071aa460debc4805f6aa8cb03db9a8ec6de62",
+        "scores": {
+          "validation": 4.896581937596018,
+          "application": 4.323193742797734,
+          "groups": {
+            "cc": 1.781811340236942,
+            "pulse": 5.918131293414909,
+            "staircase": 4.364703810101724,
+            "reversal": 5.228128527437364
+          }
+        },
+        "elapsed_s": 5.2573423750000075,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 45
+        }
+      },
+      {
+        "spec": {
+          "method": "annealing",
+          "steps": 1000,
+          "labels": 100,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 43,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "f28d37f242436fee13c44e85733c1b3e4984aba3986353da934d05929c686aa1",
+        "scores": {
+          "validation": 3.9265897588037255,
+          "application": 1.5350494223354152,
+          "groups": {
+            "cc": 0.6914443517621982,
+            "pulse": 2.0690895052823253,
+            "staircase": 1.3359600424651303,
+            "reversal": 2.0437037898320067
+          }
+        },
+        "elapsed_s": 5.937168916978408,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 33
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 1000,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 43,
+          "record_every": 20,
+          "pde_weight": 0,
+          "boundary_weight": 0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "data": 1.0
+        },
+        "sha256": "4dddd7dbac6be4c59c1b7083c2a198280bf71b0c1a5134503c7bc9573867798c",
+        "scores": {
+          "validation": 5.058995675644484,
+          "application": 2.7886563553560766,
+          "groups": {
+            "cc": 1.3948569495772698,
+            "pulse": 3.6329435672344683,
+            "staircase": 3.059610776293914,
+            "reversal": 3.0672141283186525
+          }
+        },
+        "elapsed_s": 6.561962541018147,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 0,
+          "negative": 0
+        }
+      },
+      {
+        "spec": {
+          "method": "fixed",
+          "steps": 1000,
+          "labels": 1000,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 43,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "0283a549a1876703089e34395ae878d96c618b8b4f1b674760b4db3011fe70ac",
+        "scores": {
+          "validation": 4.770376564148607,
+          "application": 2.626843066328137,
+          "groups": {
+            "cc": 1.1101086543613536,
+            "pulse": 3.439513588742409,
+            "staircase": 3.0295172038124742,
+            "reversal": 2.92823281839631
+          }
+        },
+        "elapsed_s": 9.154425582964905,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 42
+        }
+      },
+      {
+        "spec": {
+          "method": "annealing",
+          "steps": 1000,
+          "labels": 1000,
+          "points": 512,
+          "width": 96,
+          "time_std": 10.0,
+          "seed": 43,
+          "record_every": 20,
+          "pde_weight": 0.1,
+          "boundary_weight": 1.0,
+          "data_weight": 1.0,
+          "inventory_weight": 0.0
+        },
+        "active_weights": {
+          "pde": 0.1,
+          "boundary": 1.0,
+          "data": 1.0
+        },
+        "sha256": "48808802d2515c1d99c08af3f43fae88140a6c8e09c6d1041d97a1b715d02462",
+        "scores": {
+          "validation": 3.5460220734932983,
+          "application": 1.1763717957889483,
+          "groups": {
+            "cc": 0.5432870470275925,
+            "pulse": 1.5664554445389034,
+            "staircase": 0.8653469301772339,
+            "reversal": 1.730397761412064
+          }
+        },
+        "elapsed_s": 9.474091915995814,
+        "parameters": 103776,
+        "pde_boundary": {
+          "defined": 50,
+          "negative": 31
+        }
+      }
+    ]
+  }
+}
