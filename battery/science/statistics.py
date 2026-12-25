@@ -16,6 +16,7 @@ class FadeSpec(DomainModel):
 
 
 class FadeResult(DomainModel):
+    intercept_ah: float | None = None
     slope_ah_per_cycle: float | None = None
     retention_fraction: float | None = None
     residual_rmse_ah: float | None = None
@@ -56,6 +57,7 @@ def capacity_trend(
         )
     fit = linregress(x, q)
     return FadeResult(
+        intercept_ah=fit.intercept,
         slope_ah_per_cycle=fit.slope,
         retention_fraction=q[-1] / q[0],
         residual_rmse_ah=np.sqrt(np.mean((q - fit.intercept - fit.slope * x) ** 2)),

@@ -7,6 +7,7 @@ capacity_trend stay in the scientific packages.
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import math
 import shutil
@@ -22,6 +23,16 @@ from battery.data.adapters.battery_archive import BatteryArchiveSource
 from battery.data.repository import DatasetPreparationError
 from battery.domain.base import DomainModel, NonBlankText
 from battery.domain.diagnostics import AnalysisWarning
+from battery.science.capacity import CapacitySpec
+from battery.science.snl_aging import (
+    CHECK_CURRENT_MAX_A,
+    CycleFamily,
+    CycleObservation,
+    compare_counters,
+    cycle_observations,
+    endpoint_comparison,
+    fitted_capacity_ah,
+)
 from battery.tools.handlers import analyze_cycle_capacity
 from battery.tools.run_report import detect_code_revision
 from battery.tools.schemas import CapacityRequest, CycleCapacityRecord
@@ -33,10 +44,14 @@ FIGURE_FILES = {
     "aging-capacity-trend": "fig02-aging-capacity-trend.svg",
     "check-capacity-trend": "fig03-check-capacity-trend.svg",
 }
+SENSITIVITY_CYCLE = 2186
 AGING_GAP_S = 601.0
 CHECK_GAP_S = 60.1
-CHECK_CURRENT_MAX_A = 0.8
-DOUBLE_DISCHARGE_AH = 1.5
+STUDY_CREDIT = (
+    "Sandia experiment by [Preger et al. (2020)](https://doi.org/10.1149/1945-7111/abae37). "
+    "Data from [Battery Archive](https://www.batteryarchive.org/snl_study.html) "
+    "via the public BEEP sample."
+)
 AGING_COLOR = "#000000"
 CHECK_COLOR = "#D00000"
 FIT_COLOR = "#0072B2"
@@ -83,13 +98,15 @@ class FigureSpec(DomainModel):
     y_unit: NonBlankText
     applicability: NonBlankText
     produced: bool
-    exclusion_reason: str | None = None
+    exclusion_reason: NonBlankText | None = None
 
     @model_validator(mode="after")
     def _validate_filename(self) -> Self:
         expected = FIGURE_FILES.get(self.figure_id)
         if expected is None or self.filename != expected:
             raise ValueError("figure filename must match the registered figure id")
+        if self.produced != (self.exclusion_reason is None):
+            raise ValueError("only excluded figures require an exclusion reason")
         return self
 
 
@@ -98,7 +115,7 @@ class CycleScore(DomainModel):
 
     cycle_index: int = Field(ge=0, strict=True)
     usable: bool
-    family: Literal["capacity_check", "aging", "double_discharge", "unavailable"]
+    family: CycleFamily
     discharge_capacity_ah: float | None = None
     charge_capacity_ah: float | None = None
     mean_discharge_current_a: float | None = None
@@ -123,6 +140,20 @@ class AgingRunReport(DomainModel):
     provenance: dict[str, JsonValue]
     cycles: tuple[CycleScore, ...]
 
+    @model_validator(mode="after")
+    def _check_inventory(self) -> Self:
+        ids = [item.figure_id for item in self.figures]
+        if len(ids) != len(FIGURE_FILES) or set(ids) != set(FIGURE_FILES):
+            raise ValueError("expected every registered figure exactly once")
+        cycles = [row.cycle_index for row in self.cycles]
+        if (
+            not cycles
+            or cycles != sorted(set(cycles))
+            or len(cycles) != self.results.get("cycle_count")
+        ):
+            raise ValueError("expected an ordered, complete cycle inventory")
+        return self
+
 
 def inspection_preview_name(figure: FigureSpec) -> str:
     """Return the phone-preview filename a reviewer opens for a produced figure."""
@@ -145,6 +176,8 @@ def verify_report_directory(directory: Path) -> AgingRunReport:
         raise ValueError("report package must not use symbolic links")
     report_path = directory / "report.json"
     markdown_path = directory / "report.md"
+    if report_path.is_symlink() or markdown_path.is_symlink():
+        raise ValueError("report files must not use symbolic links")
     if not report_path.is_file() or not markdown_path.is_file():
         raise ValueError("report directory must contain report.json and report.md")
     report = load_report(report_path)
@@ -156,6 +189,10 @@ def verify_report_directory(directory: Path) -> AgingRunReport:
     for figure in report.figures:
         target = directory / figure.filename
         preview = directory / inspection_preview_name(figure)
+        png = directory / archive_png_name(figure)
+        artifacts = (target, preview, png)
+        if any(item.is_symlink() for item in artifacts):
+            raise ValueError("figure artifacts must not use symbolic links")
         if figure.produced:
             if not target.is_file() or target.stat().st_size == 0:
                 raise ValueError(f"produced figure file is missing: {figure.filename}")
@@ -167,16 +204,15 @@ def verify_report_directory(directory: Path) -> AgingRunReport:
                 or figure.y_unit not in figure.caption
             ):
                 raise ValueError(f"figure {figure.figure_id} is missing an SVG or unit caption")
-            png = directory / archive_png_name(figure)
-            if png.is_file() and png.stat().st_size == 0:
-                raise ValueError(f"archive PNG is empty: {png.name}")
-            if preview.is_file():
-                with preview.open("rb") as stream:
-                    if stream.read(3) != bytes.fromhex("ffd8ff"):
-                        raise ValueError(f"expected a JPEG header in {preview.name}")
-                if inspection_preview_name(figure) not in markdown:
-                    raise ValueError(f"report.md does not embed phone-preview {preview.name}")
-        elif target.exists() or preview.exists():
+            for artifact, signature in ((png, "89504e470d0a1a0a"), (preview, "ffd8ff")):
+                if not artifact.is_file():
+                    raise ValueError(f"missing figure artifact {artifact.name}")
+                with artifact.open("rb") as stream:
+                    if stream.read(len(signature) // 2) != bytes.fromhex(signature):
+                        raise ValueError(f"invalid image header in {artifact.name}")
+            if f"]({preview.name})" not in markdown:
+                raise ValueError(f"report.md does not embed phone-preview {preview.name}")
+        elif any(item.exists() for item in artifacts):
             raise ValueError(f"unproduced figure still has a file: {figure.filename}")
     return report
 
@@ -423,7 +459,9 @@ def render_capacity_trend(
     """Plot measured discharge capacity and the fitted capacity_trend line."""
     width, height = 520, 300
     box = (78.0, 36.0, 500.0, 230.0)
-    fit_ah = [intercept_ah + slope_ah_per_cycle * cycle for cycle in cycles]
+    fit_ah = fitted_capacity_ah(
+        cycles, intercept_ah=intercept_ah, slope_ah_per_cycle=slope_ah_per_cycle
+    )
     x_domain = _domain(list(cycles), pad=0.02)
     y_domain = _domain([*capacities_ah, *fit_ah])
     parts = _svg_open(width, height, label)
@@ -467,25 +505,14 @@ def render_capacity_trend(
     return "\n".join(parts) + "\n"
 
 
-def _family(record: CycleCapacityRecord) -> CycleScore:
-    cycle_index = record.segment.cycle_index or 0
+def _family(record: CycleCapacityRecord, observation: CycleObservation) -> CycleScore:
     codes = tuple(item.code for item in record.metrics.diagnostics)
     discharge = record.metrics.discharge_capacity_ah
     current = record.metrics.mean_discharge_current_a
-    if not record.usable or discharge is None or current is None:
-        family: Literal["capacity_check", "aging", "double_discharge", "unavailable"] = (
-            "unavailable"
-        )
-    elif discharge > DOUBLE_DISCHARGE_AH:
-        family = "double_discharge"
-    elif current < CHECK_CURRENT_MAX_A:
-        family = "capacity_check"
-    else:
-        family = "aging"
     return CycleScore(
-        cycle_index=cycle_index,
+        cycle_index=record.segment.cycle_index,
         usable=record.usable,
-        family=family,
+        family=observation.family(usable=record.usable, mean_discharge_current_a=current),
         discharge_capacity_ah=discharge,
         charge_capacity_ah=record.metrics.charge_capacity_ah,
         mean_discharge_current_a=current,
@@ -502,12 +529,6 @@ def _trend_payload(
     capacities = [float(row.discharge_capacity_ah or 0.0) for row in rows]
     currents = [float(row.mean_discharge_current_a or 0.0) for row in rows]
     fit = capacity_trend(cycles, capacities, currents, FadeSpec())
-    intercept = None
-    if fit.slope_ah_per_cycle is not None:
-        intercept = sum(
-            capacity - fit.slope_ah_per_cycle * cycle
-            for cycle, capacity in zip(cycles, capacities, strict=True)
-        ) / len(cycles)
     return {
         "cycle_count": len(rows),
         "first_cycle": rows[0].cycle_index if rows else None,
@@ -517,7 +538,7 @@ def _trend_payload(
         "slope_ah_per_cycle": fit.slope_ah_per_cycle,
         "retention_fraction": fit.retention_fraction,
         "residual_rmse_ah": fit.residual_rmse_ah,
-        "intercept_ah": intercept,
+        "intercept_ah": fit.intercept_ah,
         "diagnostics": [item.model_dump(mode="json") for item in fit.diagnostics],
     }
 
@@ -561,6 +582,8 @@ def render_report_markdown(report: AgingRunReport) -> str:
         "",
         "This report records aging discharge capacity and capacity_trend on the public "
         "Sandia LFP Battery Archive sample.",
+        "",
+        STUDY_CREDIT,
         "",
         "## Review",
         "",
@@ -643,6 +666,27 @@ def render_report_markdown(report: AgingRunReport) -> str:
             ),
         ]
     )
+    sensitivity = results.get("aging_without_2186")
+    if sensitivity and sensitivity["slope_ah_per_cycle"] is not None:
+        lines.extend(
+            [
+                "",
+                "## Endpoint sensitivity",
+                "",
+                f"Leaving out cycle 2186 gives {sensitivity['cycle_count']} cycles, "
+                f"a slope of {sensitivity['slope_ah_per_cycle']:.8e} Ah/cycle and "
+                f"residual RMSE of {sensitivity['residual_rmse_ah']:.8f} Ah. "
+                "The primary trend above includes the cycle.",
+            ]
+        )
+    lines.extend(["", "## Instrument comparison", ""])
+    for family, comparison in results.get("counter_comparison", {}).items():
+        label = "1C aging" if family == "aging" else "Capacity check"
+        lines.append(
+            f"- {label} median integrated minus counter capacity "
+            f"{comparison['median_difference_ah']:+.8f} Ah, counter retention "
+            f"{comparison['counter_retention']:.6f}."
+        )
     lines.extend(["", "## Figures", ""])
     for figure in report.figures:
         if not figure.produced:
@@ -685,8 +729,11 @@ def write_aging_report(
     output_dir: Path,
     *,
     code_revision: str | None = None,
+    write_counter_differences: bool = False,
 ) -> AgingRunReport:
     """Verify the public sample, score available cycles, and write the aging report."""
+    if output_dir.is_symlink():
+        raise ValueError("report output must not use symbolic links")
     if output_dir.exists() and any(output_dir.iterdir()):
         raise ValueError(f"output directory is not empty: {output_dir}")
     source = BatteryArchiveSource(cache)
@@ -725,7 +772,17 @@ def write_aging_report(
         repo=repo,
         code_revision=revision,
     )
-    scores = tuple(_family(record) for record in capacity.cycles)
+    observations = cycle_observations(
+        repo.scan(dataset)
+        .select("cycle_count", "current_ampere", "discharging_capacity_ah", "voltage_volt")
+        .collect(),
+        spec=CapacitySpec(maximum_gap_s=AGING_GAP_S),
+    )
+    scores = tuple(
+        _family(record, observations[record.segment.cycle_index]) for record in capacity.cycles
+    )
+    if len(scores) != len(observations):
+        raise AgingReportError("capacity scores do not cover the observed cycle indices")
     usable = tuple(row for row in scores if row.usable)
     aging_rows = tuple(row for row in usable if row.family == "aging")
     check_rows = tuple(row for row in usable if row.family == "capacity_check")
@@ -742,6 +799,19 @@ def write_aging_report(
     mixed_trend = _trend_payload(usable)
     aging_trend = _trend_payload(aging_rows)
     check_trend = _trend_payload(check_rows)
+    sensitivity = _trend_payload(
+        [row for row in aging_rows if row.cycle_index != SENSITIVITY_CYCLE]
+    )
+    endpoint, other_max = endpoint_comparison(
+        observations, [row.cycle_index for row in aging_rows], cycle=SENSITIVITY_CYCLE
+    )
+    comparisons = {
+        name: compare_counters(
+            {row.cycle_index: row.discharge_capacity_ah for row in rows}, observations
+        )
+        for name, rows in (("aging", aging_rows), ("capacity_check", check_rows))
+        if rows
+    }
 
     figures: list[FigureSpec] = []
     rendered: dict[str, str] = {}
@@ -856,6 +926,19 @@ def write_aging_report(
     )
 
     diagnostics = list(capacity.diagnostics)
+    diagnostics.append(
+        AnalysisWarning(
+            code="atypical_discharge_endpoint",
+            severity="warning",
+            message=(
+                f"Cycle {SENSITIVITY_CYCLE} ends under load at {endpoint:.3f} V. "
+                f"The other 1C records end at or below {other_max:.3f} V. "
+                "This may be a partial discharge. The cause is unknown and this point alone "
+                "cannot establish sudden capacity loss."
+            ),
+            affected_ids=(str(SENSITIVITY_CYCLE),),
+        )
+    )
     report = AgingRunReport(
         run_id=uuid4().hex[:16],
         title="SNL LFP aging capacity fade",
@@ -864,8 +947,8 @@ def write_aging_report(
                 order=1,
                 name="Prepare sample",
                 detail=(
-                    "Verified the pinned public BEEP time series by SHA-256 and opened the "
-                    "cached cycling.v1 revision."
+                    "Opened the pinned BEEP revision and verified its cached Parquet SHA-256. "
+                    "The source CSV digest is checked during initial import."
                 ),
             ),
             ReportStep(
@@ -892,8 +975,14 @@ def write_aging_report(
                     "0.55 A capacity-check cycles."
                 ),
             ),
+            ReportStep(
+                order=5,
+                name="Check sensitivity",
+                detail="Compared integrated capacities with within-cycle counter maxima and repeated the 1C fit without cycle 2186.",
+            ),
         ),
         inputs={
+            "source_url": source.dataset.upstream.url,
             "dataset_id": dataset.dataset_id,
             "revision": dataset.revision,
             "cell_id": source.dataset.upstream.cell_id,
@@ -905,11 +994,12 @@ def write_aging_report(
             "capacity_lens": "aging",
             "maximum_gap_s": AGING_GAP_S,
             "check_maximum_gap_s": CHECK_GAP_S,
-            "current_threshold_a": 0.001,
+            "current_threshold_a": CapacitySpec().current_threshold_a,
             "fade_method_version": "1.0",
             "maximum_rate_spread_fraction": 0.02,
             "check_current_max_a": CHECK_CURRENT_MAX_A,
-            "double_discharge_ah": DOUBLE_DISCHARGE_AH,
+            "double_discharge": "Two separate runs below the negative current threshold.",
+            "counter_comparison": "Integrated Ah minus maximum Discharge_Capacity (Ah) in each eligible Cycle_Index.",
         },
         code_revision=revision,
         diagnostics=tuple(diagnostics),
@@ -921,8 +1011,12 @@ def write_aging_report(
             "recorded_cycles_1_3_ah": list(RECORDED_CYCLES_1_3_AH),
             "cycles_1_3_match_recorded": match_recorded,
             "aging_trend": aging_trend,
+            "aging_without_2186": sensitivity,
             "check_trend": check_trend,
             "mixed_trend": mixed_trend,
+            "counter_comparison": {
+                name: comparison.summary() for name, comparison in comparisons.items()
+            },
             "double_discharge_cycles": [row.cycle_index for row in double_rows],
         },
         figures=tuple(figures),
@@ -930,6 +1024,8 @@ def write_aging_report(
             "Sandia 18650 LFP cycling at 15 °C from the pinned public BEEP file.",
             "Aging capacity requires an observed charge and discharge inside the cycle.",
             "capacity_trend uses comparable discharge-current magnitudes.",
+            "Interpolating across sparse current transitions can produce rate-dependent offsets. "
+            "Neither integrated capacity nor the instrument counter is an absolute reference.",
         ),
         exclusions=(
             "The measured CSV stays out of Git.",
@@ -938,6 +1034,7 @@ def write_aging_report(
             "Unavailable cycles stay in the score table and off the trend fits.",
         ),
         provenance={
+            "study_credit": STUDY_CREDIT,
             "capacity": capacity.provenance.model_dump(mode="json"),
             "cycles_1_3": check_capacity.provenance.model_dump(mode="json"),
         },
@@ -949,6 +1046,13 @@ def write_aging_report(
         if figure.produced:
             (output_dir / figure.filename).write_text(rendered[figure.figure_id], encoding="utf-8")
     _write_jpeg_previews(output_dir, report.figures)
+    if write_counter_differences:
+        with (output_dir / "counter-differences.csv").open("x", newline="", encoding="utf-8") as f:
+            writer = csv.writer(f)
+            writer.writerow(("cycle_index", "family", "integrated_minus_counter_ah"))
+            for name, comparison in comparisons.items():
+                for cycle, difference in comparison.differences_ah.items():
+                    writer.writerow((cycle, name, difference))
     (output_dir / "report.json").write_text(
         report.model_dump_json(indent=2) + "\n", encoding="utf-8"
     )
@@ -961,8 +1065,19 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("cache", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--code-revision")
+    parser.add_argument(
+        "--counter-differences",
+        action="store_true",
+        help="Write per-cycle differences for local inspection only.",
+    )
     args = parser.parse_args(argv)
-    report = write_aging_report(args.cache, args.output, code_revision=args.code_revision)
+    report = write_aging_report(
+        args.cache,
+        args.output,
+        code_revision=args.code_revision,
+        write_counter_differences=args.counter_differences,
+    )
+    verify_report_directory(args.output)
     print(report.model_dump_json(indent=2))
 
 
