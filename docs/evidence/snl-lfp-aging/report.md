@@ -2,6 +2,8 @@
 
 This report records aging discharge capacity and capacity_trend on the public Sandia LFP Battery Archive sample.
 
+Sandia experiment by [Preger et al. (2020)](https://doi.org/10.1149/1945-7111/abae37). Data from [Battery Archive](https://www.batteryarchive.org/snl_study.html) via the public BEEP sample.
+
 ## Review
 
 Open the phone-preview JPEG figures in this package, read each caption and units,
@@ -9,13 +11,15 @@ and check the recorded scores. Review is inspection of those files.
 
 ## What ran
 
-1. **Prepare sample.** Verified the pinned public BEEP time series by SHA-256 and opened the cached cycling.v1 revision.
+1. **Prepare sample.** Opened the pinned BEEP revision and verified its cached Parquet SHA-256. The source CSV digest is checked during initial import.
 2. **Score capacity.** Called analyze_cycle_capacity with the aging lens on every recorded cycle and maximum_gap_s=601.
 3. **Compare cycles 1-3.** Repeated cycles 1-3 with the recorded public-example setting maximum_gap_s=60.1.
 4. **Fit capacity_trend.** Ran capacity_trend on comparable 1C aging cycles and on comparable 0.55 A capacity-check cycles.
+5. **Check sensitivity.** Compared integrated capacities with within-cycle counter maxima and repeated the 1C fit without cycle 2186.
 
 ## Inputs
 
+- source_url: `https://raw.githubusercontent.com/TRI-AMDD/beep/f2b984e4bbf54554d9514c1defc81d09ac2a3dee/tests/test_files/SNL_18650_LFP_15C_0-100_0.5-1C_a_timeseries.csv`
 - dataset_id: `battery-archive-snl-lfp`
 - revision: `1`
 - cell_id: `SNL_18650_LFP_15C_0-100_0.5-1C_a`
@@ -30,8 +34,9 @@ and check the recorded scores. Review is inspection of those files.
   "capacity_lens": "aging",
   "check_current_max_a": 0.8,
   "check_maximum_gap_s": 60.1,
+  "counter_comparison": "Integrated Ah minus maximum Discharge_Capacity (Ah) in each eligible Cycle_Index.",
   "current_threshold_a": 0.001,
-  "double_discharge_ah": 1.5,
+  "double_discharge": "Two separate runs below the negative current threshold.",
   "fade_method_version": "1.0",
   "maximum_gap_s": 601.0,
   "maximum_rate_spread_fraction": 0.02
@@ -40,7 +45,7 @@ and check the recorded scores. Review is inspection of those files.
 
 ## Diagnostics
 
-- No report-level diagnostics.
+- atypical_discharge_endpoint: Cycle 2186 ends under load at 3.086 V. The other 1C records end at or below 1.999 V. This may be a partial discharge. The cause is unknown and this point alone cannot establish sudden capacity loss.
 
 ## Results
 
@@ -57,6 +62,15 @@ and check the recorded scores. Review is inspection of those files.
 - Capacity-check retention: 0.919908.
 - Capacity-check residual RMSE: 0.002712 Ah.
 - Mixed-rate capacity_trend: incomparable_cycles.
+
+## Endpoint sensitivity
+
+Leaving out cycle 2186 gives 4476 cycles, a slope of -1.92854680e-05 Ah/cycle and residual RMSE of 0.00198435 Ah. The primary trend above includes the cycle.
+
+## Instrument comparison
+
+- 1C aging median integrated minus counter capacity -0.01826145 Ah, counter retention 0.914811.
+- Capacity check median integrated minus counter capacity +0.00427731 Ah, counter retention 0.919417.
 
 ## Figures
 
@@ -95,6 +109,7 @@ Applicability: Comparable discharge currents under FadeSpec version 1.0.
 - Sandia 18650 LFP cycling at 15 °C from the pinned public BEEP file.
 - Aging capacity requires an observed charge and discharge inside the cycle.
 - capacity_trend uses comparable discharge-current magnitudes.
+- Interpolating across sparse current transitions can produce rate-dependent offsets. Neither integrated capacity nor the instrument counter is an absolute reference.
 
 ## Exclusions
 
@@ -108,10 +123,10 @@ Applicability: Comparable discharge currents under FadeSpec version 1.0.
 ```json
 {
   "capacity": {
-    "analysis_id": "capacity-658b1778df70",
-    "code_revision": "1eda7e61745dd9d20e0628256ee206545a9940fc",
-    "environment_sha256": "7a49554ec8aeb186c1fade9da2eee597a06d9227c2e21e8ec38f909f85996dd0",
-    "executed_at": "2026-12-25T02:34:54.476134Z",
+    "analysis_id": "capacity-6c9e4a6ff08f",
+    "code_revision": "13e8f8c9110c1504ef7727c4f3be9e2f08f482c7",
+    "environment_sha256": "16d749b1f8dc435bafdd4e27aca33cfee2dad7448ace4a7cf228b1a2ebea5d63",
+    "executed_at": "2026-12-25T02:47:50.314637Z",
     "input_artifacts": [],
     "input_datasets": [
       {
@@ -174,10 +189,10 @@ Applicability: Comparable discharge currents under FadeSpec version 1.0.
     "tool_version": "1.0"
   },
   "cycles_1_3": {
-    "analysis_id": "capacity-52259d939004",
-    "code_revision": "1eda7e61745dd9d20e0628256ee206545a9940fc",
-    "environment_sha256": "7a49554ec8aeb186c1fade9da2eee597a06d9227c2e21e8ec38f909f85996dd0",
-    "executed_at": "2026-12-25T02:34:54.716923Z",
+    "analysis_id": "capacity-2b77b72efcd9",
+    "code_revision": "13e8f8c9110c1504ef7727c4f3be9e2f08f482c7",
+    "environment_sha256": "16d749b1f8dc435bafdd4e27aca33cfee2dad7448ace4a7cf228b1a2ebea5d63",
+    "executed_at": "2026-12-25T02:47:50.416622Z",
     "input_artifacts": [],
     "input_datasets": [
       {
@@ -238,6 +253,7 @@ Applicability: Comparable discharge currents under FadeSpec version 1.0.
     "resolved_config_sha256": "a19d2f9e3ee8fb3bc14e98bec55b345de65687bfe9def789bebd25efb443dff3",
     "tool_name": "analyze_cycle_capacity",
     "tool_version": "1.0"
-  }
+  },
+  "study_credit": "Sandia experiment by [Preger et al. (2020)](https://doi.org/10.1149/1945-7111/abae37). Data from [Battery Archive](https://www.batteryarchive.org/snl_study.html) via the public BEEP sample."
 }
 ```

@@ -1,12 +1,12 @@
 {
   "schema_version": "snl-lfp-aging-report.v1",
-  "run_id": "ddf8942d6633433b",
+  "run_id": "ba9ae200eb394231",
   "title": "SNL LFP aging capacity fade",
   "what_ran": [
     {
       "order": 1,
       "name": "Prepare sample",
-      "detail": "Verified the pinned public BEEP time series by SHA-256 and opened the cached cycling.v1 revision."
+      "detail": "Opened the pinned BEEP revision and verified its cached Parquet SHA-256. The source CSV digest is checked during initial import."
     },
     {
       "order": 2,
@@ -22,9 +22,15 @@
       "order": 4,
       "name": "Fit capacity_trend",
       "detail": "Ran capacity_trend on comparable 1C aging cycles and on comparable 0.55 A capacity-check cycles."
+    },
+    {
+      "order": 5,
+      "name": "Check sensitivity",
+      "detail": "Compared integrated capacities with within-cycle counter maxima and repeated the 1C fit without cycle 2186."
     }
   ],
   "inputs": {
+    "source_url": "https://raw.githubusercontent.com/TRI-AMDD/beep/f2b984e4bbf54554d9514c1defc81d09ac2a3dee/tests/test_files/SNL_18650_LFP_15C_0-100_0.5-1C_a_timeseries.csv",
     "dataset_id": "battery-archive-snl-lfp",
     "revision": 1,
     "cell_id": "SNL_18650_LFP_15C_0-100_0.5-1C_a",
@@ -40,10 +46,20 @@
     "fade_method_version": "1.0",
     "maximum_rate_spread_fraction": 0.02,
     "check_current_max_a": 0.8,
-    "double_discharge_ah": 1.5
+    "double_discharge": "Two separate runs below the negative current threshold.",
+    "counter_comparison": "Integrated Ah minus maximum Discharge_Capacity (Ah) in each eligible Cycle_Index."
   },
-  "code_revision": "1eda7e61745dd9d20e0628256ee206545a9940fc",
-  "diagnostics": [],
+  "code_revision": "13e8f8c9110c1504ef7727c4f3be9e2f08f482c7",
+  "diagnostics": [
+    {
+      "code": "atypical_discharge_endpoint",
+      "severity": "warning",
+      "message": "Cycle 2186 ends under load at 3.086 V. The other 1C records end at or below 1.999 V. This may be a partial discharge. The cause is unknown and this point alone cannot establish sudden capacity loss.",
+      "affected_ids": [
+        "2186"
+      ]
+    }
+  ],
   "results": {
     "capacity_status": "partial",
     "cycle_count": 4550,
@@ -68,7 +84,19 @@
       "slope_ah_per_cycle": -0.000019282872166502403,
       "retention_fraction": 0.9134794007556017,
       "residual_rmse_ah": 0.0038625579751797538,
-      "intercept_ah": 1.015551733843936,
+      "intercept_ah": 1.0155517338439362,
+      "diagnostics": []
+    },
+    "aging_without_2186": {
+      "cycle_count": 4476,
+      "first_cycle": 5,
+      "last_cycle": 4547,
+      "first_discharge_ah": 1.014678889444445,
+      "last_discharge_ah": 0.9268882638890711,
+      "slope_ah_per_cycle": -0.000019285468033453813,
+      "retention_fraction": 0.9134794007556017,
+      "residual_rmse_ah": 0.0019843495647911837,
+      "intercept_ah": 1.0156071776103521,
       "diagnostics": []
     },
     "check_trend": {
@@ -77,9 +105,9 @@
       "last_cycle": 4550,
       "first_discharge_ah": 1.0340833869444428,
       "last_discharge_ah": 0.9512611319447056,
-      "slope_ah_per_cycle": -0.000019176040670428763,
+      "slope_ah_per_cycle": -0.000019176040670428753,
       "retention_fraction": 0.9199075664057769,
-      "residual_rmse_ah": 0.002711783881299957,
+      "residual_rmse_ah": 0.0027117838812999564,
       "intercept_ah": 1.0386298840822166,
       "diagnostics": []
     },
@@ -101,6 +129,22 @@
           "affected_ids": []
         }
       ]
+    },
+    "counter_comparison": {
+      "aging": {
+        "cycle_count": 4477,
+        "minimum_difference_ah": -0.01902600111089936,
+        "median_difference_ah": -0.018261453193748167,
+        "maximum_difference_ah": -0.0173278020832055,
+        "counter_retention": 0.9148112294288481
+      },
+      "capacity_check": {
+        "cycle_count": 54,
+        "minimum_difference_ah": 0.003623160277804627,
+        "median_difference_ah": 0.004277305555760169,
+        "maximum_difference_ah": 0.004951118055361636,
+        "counter_retention": 0.9194174757281552
+      }
     },
     "double_discharge_cycles": [
       4,
@@ -153,7 +197,8 @@
   "applicability": [
     "Sandia 18650 LFP cycling at 15 °C from the pinned public BEEP file.",
     "Aging capacity requires an observed charge and discharge inside the cycle.",
-    "capacity_trend uses comparable discharge-current magnitudes."
+    "capacity_trend uses comparable discharge-current magnitudes.",
+    "Interpolating across sparse current transitions can produce rate-dependent offsets. Neither integrated capacity nor the instrument counter is an absolute reference."
   ],
   "exclusions": [
     "The measured CSV stays out of Git.",
@@ -162,13 +207,14 @@
     "Unavailable cycles stay in the score table and off the trend fits."
   ],
   "provenance": {
+    "study_credit": "Sandia experiment by [Preger et al. (2020)](https://doi.org/10.1149/1945-7111/abae37). Data from [Battery Archive](https://www.batteryarchive.org/snl_study.html) via the public BEEP sample.",
     "capacity": {
-      "analysis_id": "capacity-658b1778df70",
+      "analysis_id": "capacity-6c9e4a6ff08f",
       "tool_name": "analyze_cycle_capacity",
       "tool_version": "1.0",
       "method_name": "cycle_capacity",
       "method_version": "1.0",
-      "code_revision": "1eda7e61745dd9d20e0628256ee206545a9940fc",
+      "code_revision": "13e8f8c9110c1504ef7727c4f3be9e2f08f482c7",
       "input_datasets": [
         {
           "dataset_id": "battery-archive-snl-lfp",
@@ -224,17 +270,17 @@
       },
       "resolved_config_sha256": "e074c56e204e60f91eff4d5bf632ac68d628fa0406ec88addd2fc14900dbf0de",
       "resolved_config_artifact": null,
-      "environment_sha256": "7a49554ec8aeb186c1fade9da2eee597a06d9227c2e21e8ec38f909f85996dd0",
-      "executed_at": "2026-12-25T02:34:54.476134Z",
+      "environment_sha256": "16d749b1f8dc435bafdd4e27aca33cfee2dad7448ace4a7cf228b1a2ebea5d63",
+      "executed_at": "2026-12-25T02:47:50.314637Z",
       "random_seed": null
     },
     "cycles_1_3": {
-      "analysis_id": "capacity-52259d939004",
+      "analysis_id": "capacity-2b77b72efcd9",
       "tool_name": "analyze_cycle_capacity",
       "tool_version": "1.0",
       "method_name": "cycle_capacity",
       "method_version": "1.0",
-      "code_revision": "1eda7e61745dd9d20e0628256ee206545a9940fc",
+      "code_revision": "13e8f8c9110c1504ef7727c4f3be9e2f08f482c7",
       "input_datasets": [
         {
           "dataset_id": "battery-archive-snl-lfp",
@@ -290,8 +336,8 @@
       },
       "resolved_config_sha256": "a19d2f9e3ee8fb3bc14e98bec55b345de65687bfe9def789bebd25efb443dff3",
       "resolved_config_artifact": null,
-      "environment_sha256": "7a49554ec8aeb186c1fade9da2eee597a06d9227c2e21e8ec38f909f85996dd0",
-      "executed_at": "2026-12-25T02:34:54.716923Z",
+      "environment_sha256": "16d749b1f8dc435bafdd4e27aca33cfee2dad7448ace4a7cf228b1a2ebea5d63",
+      "executed_at": "2026-12-25T02:47:50.416622Z",
       "random_seed": null
     }
   },

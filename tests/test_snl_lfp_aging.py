@@ -181,6 +181,24 @@ class AgingSnapshotTests(unittest.TestCase):
                 item.unlink()
                 shutil.copyfile(SNAPSHOT / artifact, item)
 
+    def test_snapshot_separates_primary_estimate_and_secondary_diagnostics(self) -> None:
+        report = verify_report_directory(SNAPSHOT)
+        counter = report.results["counter_comparison"]
+        self.assertLess(counter["aging"]["maximum_difference_ah"], 0)
+        self.assertGreater(counter["capacity_check"]["minimum_difference_ah"], 0)
+        self.assertAlmostEqual(counter["aging"]["counter_retention"], 0.914811, places=6)
+        self.assertAlmostEqual(counter["capacity_check"]["counter_retention"], 0.919417, places=6)
+        self.assertIn("atypical_discharge_endpoint", {item.code for item in report.diagnostics})
+        cycle = next(row for row in report.cycles if row.cycle_index == 2186)
+        self.assertEqual(cycle.family, "aging")
+        self.assertAlmostEqual(cycle.discharge_capacity_ah, 0.751683, places=6)
+        sensitivity = report.results["aging_without_2186"]
+        self.assertEqual(sensitivity["cycle_count"], 4476)
+        self.assertAlmostEqual(sensitivity["slope_ah_per_cycle"], -1.9285468e-5, places=12)
+        self.assertAlmostEqual(sensitivity["residual_rmse_ah"], 0.00198435, places=8)
+        self.assertIn("10.1149/1945-7111/abae37", report.provenance["study_credit"])
+        self.assertFalse((SNAPSHOT / "counter-differences.csv").exists())
+
     def test_committed_snapshot_satisfies_the_report_contract(self) -> None:
         report = verify_report_directory(SNAPSHOT)
         payload = json.loads((SNAPSHOT / "report.json").read_text(encoding="utf-8"))

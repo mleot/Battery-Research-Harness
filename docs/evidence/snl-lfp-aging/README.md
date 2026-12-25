@@ -1,5 +1,7 @@
 # SNL LFP aging capacity fade
 
+[Preger et al. (2020)](https://doi.org/10.1149/1945-7111/abae37) describe the Sandia experiment. The [Battery Archive](https://www.batteryarchive.org/snl_study.html) data came through the pinned BEEP sample.
+
 ## Short review
 
 This packet records discharge capacity and `capacity_trend` on the public Sandia 18650 LFP Battery Archive sample. Cycles 1–3 used the recorded `maximum_gap_s=60.1` check. The fade scores used `maximum_gap_s=601` on every recorded cycle.
@@ -13,6 +15,8 @@ This packet records discharge capacity and `capacity_trend` on the public Sandia
 - Capacity-check slope: **-1.917604e-05 Ah/cycle**
 - Capacity-check retention: **0.919908**
 - Capacity-check residual RMSE: **0.002712 Ah**
+
+These are integrated estimates for one cell. Cycle 2186 has an atypical endpoint and may be a partial discharge. The last loaded sample alone cannot establish sudden loss. Absolute capacity also depends on how transitions between recorded samples are integrated.
 
 Black is 1C aging. Red is the 0.55 A capacity check. Blue marks a Cycle_Index that contains two discharges.
 
@@ -28,13 +32,13 @@ Figure 2. 1C aging capacity_trend. Discharge capacity [Ah] versus cycle index fo
 
 ## Full review
 
-Read this page. The figures are embedded in the text. Do not regenerate the run.
+The figures below use the recorded data. [Reproduction instructions](../../snl-lfp-aging.md) include the optional per-cycle comparison.
 
 This packet is the inspectable reading copy of one SNL LFP aging-capacity run on the pinned public BEEP file.
 
 ## What ran
 
-1. **Prepare sample.** Verified the pinned public BEEP time series by SHA-256 and opened the cached cycling.v1 revision.
+1. **Prepare sample.** Verified the cached Parquet SHA-256 for the pinned public BEEP revision. The source CSV digest is checked during initial import.
 2. **Score capacity.** Called analyze_cycle_capacity with the aging lens on every recorded cycle and maximum_gap_s=601.
 3. **Compare cycles 1-3.** Repeated cycles 1-3 with the recorded public-example setting maximum_gap_s=60.1.
 4. **Fit capacity_trend.** Ran capacity_trend on comparable 1C aging cycles and on comparable 0.55 A capacity-check cycles.
@@ -59,7 +63,9 @@ Retention is final-to-initial discharge capacity on the cycles that entered that
 
 ## Diagnostics and fallbacks
 
-- No report-level diagnostics.
+- The 1C fit includes cycle 2186 at 0.751683 Ah. Its last loaded voltage is 3.086 V. All other included 1C records end at or below 1.999 V. The cause is unknown.
+- In a post hoc sensitivity check omitting that one observation, the 4,476 remaining 1C records give a slope of −1.92854680e−05 Ah/cycle and residual RMSE of 0.00198435 Ah.
+- Comparing with the maximum discharge counter within each matched cycle gives median integrated minus counter differences of −0.01826145 Ah at 1C and +0.00427731 Ah for checks. Counter retentions are 0.914811 and 0.919417 respectively. The two estimates share the same source and neither provides ground truth.
 - Mixed-rate `capacity_trend` returned `incomparable_cycles`.
 
 ## Figures
@@ -96,7 +102,7 @@ What to notice: The check series also declines. The recorded slope is -1.917604e
 
 ## What the figures together show
 
-Figure 1 is the measured discharge capacity across the usable cycles. Figures 2 and 3 are the two comparable `capacity_trend` fits. The mixed 0.55 A and 1C series was not a valid trend input.
+Figure 1 shows the discharge capacity integrated from measured current across the usable cycles. Figures 2 and 3 are the two comparable `capacity_trend` fits. The mixed 0.55 A and 1C series was not a valid trend input.
 
 ## Applicability and exclusions
 
@@ -114,7 +120,7 @@ Figure 1 is the measured discharge capacity across the usable cycles. Figures 2 
 - Cell: `SNL_18650_LFP_15C_0-100_0.5-1C_a`
 - Source SHA-256: `0c9cfabb3146173fa4c6d41690cf68f55fdbf3d6a5c8ea7d6c825e9b1812c1df`
 - Rows: 465885
-- Code revision recorded by the snapshot: `1eda7e61745dd9d20e0628256ee206545a9940fc`
+- Code revision recorded by the snapshot: `13e8f8c9110c1504ef7727c4f3be9e2f08f482c7`
 - Score record: the copied `report.md` and `report.json` in this packet
 
 The copied report is the score source. Per-cycle scores stay in `report.json`.
