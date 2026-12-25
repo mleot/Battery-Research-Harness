@@ -302,3 +302,5 @@ HTTP and MCP. Both paths leave existing prediction defaults unchanged.
 quasi-OCV and effective resistance curve from two full discharges, estimates
 initial SOC from rested voltage, and tests transfer on two other cells.
 Try `python -m battery.tools.predict --calibrated-example | python -m battery.tools.predict --request -`.
+The [transfer voltage figures](docs/lg-m50-transfer.md) overlay measured
+cells 03 and 04 against that frozen calibration and the recorded residual.

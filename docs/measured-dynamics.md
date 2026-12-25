@@ -68,7 +68,9 @@ window. No FZJ labels enter the fit. Dynamic RMSE exceeded raw SPMe in all
 six windows, rising from 16.145 to 18.856 mV in the first and from 101.646
 to 117.577 mV in the last. The [evidence](evidence/measured-dynamics.json)
 contains every window, signed bias, peak absolute error, input hashes,
-model settings and fitted coefficients.
+model settings and fitted coefficients. The
+[transfer voltage figures](lg-m50-transfer.md) overlay the LG M50 starts
+against the frozen residual.
 
 By default `predict` accepts LG M50 starts at SOC 0.999999 after at least
 one hour of rest at 25–29 °C. Current must stay within 3% of −0.5 or −2.5 A
