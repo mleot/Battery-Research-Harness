@@ -37,6 +37,8 @@ and `pybamm.QuickPlot` use the same conventions:
   lines, and concentration units written `[mol.m-3]` next to the axis.
   End-of-discharge concentration uses a compact one-row layout like
   QuickPlot. Particle panels still span the full through-cell `x` axis.
+  Anode and cathode particle panels share one y-axis scale covering both
+  electrodes. Electrolyte keeps its own scale.
 - Keep recorded scores, captions that quote those scores, and the plotted
   data unchanged when restyling a snapshot.
 - Review uses phone-preview images a reviewer can open. SVG files remain the

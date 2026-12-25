@@ -121,6 +121,23 @@ class RunReportContractTests(unittest.TestCase):
         self.assertNotIn("Region coordinate", svg)
         self.assertNotIn('class="title"', svg)
 
+    def test_particle_panels_share_one_concentration_scale(self) -> None:
+        anode = tuple(11000.0 + index for index in range(20))
+        cathode = tuple(41000.0 + index for index in range(20))
+        electrolyte = tuple(1000.0 + index for index in range(20))
+        fields = {
+            "Negative particle surface concentration [mol.m-3]": (anode,),
+            "Positive particle surface concentration [mol.m-3]": (cathode,),
+            "Negative electrolyte concentration [mol.m-3]": (electrolyte,),
+            "Separator electrolyte concentration [mol.m-3]": (electrolyte,),
+            "Positive electrolyte concentration [mol.m-3]": (electrolyte,),
+        }
+        svg = render_concentration_end_discharge(fields, fields, 0)
+        self.assertEqual(svg.count(">10000<"), 2)
+        self.assertEqual(svg.count(">40000<"), 2)
+        self.assertNotIn(">11000<", svg)
+        self.assertNotIn(">41000<", svg)
+
     def test_committed_snapshot_satisfies_the_report_contract(self) -> None:
         report = verify_report_directory(SNAPSHOT)
         payload = json.loads((SNAPSHOT / "report.json").read_text(encoding="utf-8"))

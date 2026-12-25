@@ -676,8 +676,12 @@ def render_concentration_end_discharge(
             ),
         ),
     )
-    for box, y_label, xs, spme, dfn in panels:
-        y_domain = _domain([*spme, *dfn])
+    particle_values = [
+        value for _box, _label, _xs, spme, dfn in panels[:2] for value in (*spme, *dfn)
+    ]
+    particle_domain = _domain(particle_values)
+    for index, (box, y_label, xs, spme, dfn) in enumerate(panels):
+        y_domain = particle_domain if index < 2 else _domain([*spme, *dfn])
         _axes(
             parts,
             box=box,
@@ -748,6 +752,7 @@ def render_concentration_region_means(
         CONCENTRATION_FIELDS[3]: "5 3",
         CONCENTRATION_FIELDS[4]: "1.5 2",
     }
+    panel_series = []
     for box, y_label, fields in panels:
         means = []
         series = []
@@ -756,7 +761,10 @@ def render_concentration_region_means(
             dfn = [sum(row) / len(row) for row in dfn_fields[field]]
             means.extend([*spme, *dfn])
             series.append((field, spme, dfn))
-        y_domain = _domain(means)
+        panel_series.append((box, y_label, means, series))
+    particle_domain = _domain([*panel_series[0][2], *panel_series[1][2]])
+    for index, (box, y_label, means, series) in enumerate(panel_series):
+        y_domain = particle_domain if index < 2 else _domain(means)
         _axes(
             parts,
             box=box,

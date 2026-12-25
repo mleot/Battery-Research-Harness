@@ -70,6 +70,8 @@ Histogram of the 81 voltage residuals in mV.
 
 ### Figure 5. Concentration at 900 s
 
+Anode and cathode particle panels share one y-axis scale covering both electrodes. Electrolyte keeps its own scale.
+
 ![Figure 5 overview](fig05-concentration-end-discharge.jpg)
 
 ![Anode particle surface](fig05a-anode-particle.jpg)
