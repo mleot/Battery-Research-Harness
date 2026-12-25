@@ -162,6 +162,56 @@ target machine before launching a long fit. Each job writes its own output direc
 The design retains our linear particle branch, a single seed and temporal Fourier
 scale 10. The long jobs are a planned comparison, not a replication claim.
 
+#### Stop and resume a single job
+
+For bounded local work, use a fresh queue. These two invocations split the same
+20-update probe at step six. Replace the job index with a longer scheduled arm
+only after checking throughput on the target machine.
+
+```sh
+python -m benchmarks.particle_queue "$D/particle-10k" "$D/bounded" --plan
+python -m benchmarks.particle_queue "$D/particle-10k" "$D/bounded" --job 0 --max-steps 6 --checkpoint-every 4
+python -m benchmarks.particle_queue "$D/particle-10k" "$D/bounded" --job 0 --resume --max-steps 14
+```
+
+`--max-steps` bounds **new** Adam updates. Each invocation prints cumulative
+completed steps, remaining steps, training seconds, projected remaining seconds
+and a SHA-256 of the checkpoint file. Supply `--units-per-hour` with an observed
+rate to estimate cumulative and remaining compute units at that rate. These
+estimates extrapolate the recorded training loop only. They exclude startup,
+I/O, lost updates, scoring and idle runtime. Check billed usage separately.
+The command runs on its current machine and never requests a remote accelerator.
+
+A checkpoint is replaced atomically every 500 updates by default and at the end
+of each chunk. A crash loses work since the last save. If no save exists, restart
+without `--resume`. Otherwise use `--resume` with the same code, job, archive,
+hardware and software environment. Keep one writer per queue on a local filesystem.
+The CLI enables deterministic algorithms for bounded jobs. CPU and CUDA runs use
+different random streams and must start separately. Exact parity was tested on CPU.
+CUDA behavior across machines or driver revisions remains unverified.
+
+The training loop restores the model, Adam moments and step counters, adaptive
+loss state, Python generator for projection and random lookback, both active
+PyTorch draw streams and the original diagnostic history. It computes learning
+rates and curriculum phase from the global update count and full job length.
+The 500,000-step jobs sample 101 diagnostic rows. The final checkpoint can retry
+scoring without training again. Only after local holdout replay succeeds does the
+worker publish the job directory containing weights, report and inspector.
+
+Use trusted local checkpoints. Each file contains a 32-byte SHA-256 digest
+followed by numeric NPZ arrays and a JSON manifest. The loader checks the digest,
+size, training inputs, source hashes, runtime and tensor shapes and disables
+pickle loading. The digest detects corruption. Anyone who can rewrite a checkpoint
+can also replace its digest. Keep an independent copy of the printed file hash
+if moving a checkpoint between trusted machines.
+
+[Regression tests](../tests/test_modeling_particle_resume.py) cover every loss
+policy, single-source controls, interruption during save and replay, and corrupt
+or mismatched checkpoints. In a local CPU run with the 10,000-profile archive,
+the split probe above and the original one-shot probe produced identical operator
+files, scores and diagnostic values excluding timing. This checks reproducibility
+of the short probe only.
+
 ## Observed results and decisions
 
 The [evidence record](evidence/training-lab.json) contains settings, split and

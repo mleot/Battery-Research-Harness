@@ -9,6 +9,7 @@ from torch import Tensor
 
 from battery.ml.balancing import METHODS, Balancer
 from battery.ml.particle import application_currents, operator_field, surface_nmapes
+from battery.ml.particle_checkpoint import Chunk, capture, restore
 from battery.ml.particle_training import Operators, Training, collocation, residuals
 
 
@@ -82,11 +83,14 @@ def fit(
     y: np.ndarray,
     constants: tuple[float, float],
     device: str = "cpu",
+    *,
+    chunk: Chunk | None = None,
 ) -> tuple[dict[str, np.ndarray], dict]:
     """Train on requested sources only. Use independent draw streams across sources."""
     weights = spec.weights()
     physics = tuple(k for k in weights if k != "data")
     policy = Balancer(spec.method, weights, physics, spec.steps, spec.seed)
+    generators = {}
     if physics:
         if virtual.shape != (len(virtual), 601) or len(virtual) < 4:
             raise ValueError("need at least four virtual profiles with 601 time samples")
@@ -95,7 +99,7 @@ def fit(
         pool = torch.as_tensor(virtual, dtype=torch.float32, device=device)
         if not pool.isfinite().all() or pool[:, 0].any():
             raise ValueError("virtual currents must be finite and begin at rest")
-        forcing_rng = torch.Generator(device=device).manual_seed(spec.seed + 1000)
+        generators["forcing"] = torch.Generator(device=device).manual_seed(spec.seed + 1000)
         r, t = collocation(spec.points, device)
     if "data" in weights:
         if len(x) < spec.labels or x.shape != (len(x), 601) or y.shape != (len(x), 21, 601):
@@ -104,7 +108,7 @@ def fit(
         targets = torch.as_tensor(y[: spec.labels], dtype=torch.float32, device=device)
         if not profiles.isfinite().all() or profiles[:, 0].any() or not targets.isfinite().all():
             raise ValueError("expected finite training data and a rested start")
-        data_rng = torch.Generator(device=device).manual_seed(spec.seed + 2000)
+        generators["data"] = torch.Generator(device=device).manual_seed(spec.seed + 2000)
     layout = _SingleArm(
         spec.steps,
         spec.points,
@@ -118,14 +122,23 @@ def fit(
     times = torch.linspace(0, 1, 601, device=device)[:, None]
     optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
     history = []
+    elapsed = 0.0
+    if chunk and chunk.previous:
+        previous = chunk.previous
+        if not 0 < previous.completed <= spec.steps:
+            raise ValueError("invalid checkpoint step")
+        restore(previous, model, optimizer, policy, generators)
+        history = previous.history.copy()
+        elapsed = previous.elapsed_s
+    end = min(spec.steps, policy.index + chunk.max_steps) if chunk else spec.steps
     start = perf_counter()
-    for step in range(spec.steps):
+    for step in range(policy.index, end):
         lr = 0.001 * 0.8 ** (step * 10 // spec.steps)
         optimizer.param_groups[0]["lr"] = lr
         optimizer.zero_grad(set_to_none=True)
         losses = {}
         if physics:
-            draws = torch.randint(len(pool), (4,), generator=forcing_rng, device=device)
+            draws = torch.randint(len(pool), (4,), generator=generators["forcing"], device=device)
             currents = pool[draws]
             if "pde" in weights or "boundary" in weights:
                 pde, surface = residuals(model, currents, r, t, *constants)
@@ -142,7 +155,7 @@ def fit(
                 xb, yb = profiles, targets
             else:
                 idx = torch.randint(
-                    spec.labels, (spec.labels // 10,), generator=data_rng, device=device
+                    spec.labels, (spec.labels // 10,), generator=generators["data"], device=device
                 )
                 xb, yb = profiles[idx], targets[idx]
             losses["data"] = (model.field(xb, radii, times)[0] - yb).square().mean()
@@ -150,15 +163,24 @@ def fit(
         row = policy.backward(losses, model.parameters(), step, record=record)
         optimizer.step()
         if record:
-            history.append(dict(**row, lr=lr, elapsed_s=perf_counter() - start))
+            history.append(dict(**row, lr=lr, elapsed_s=elapsed + (perf_counter() - start)))
+        if chunk and ((step + 1) % chunk.every == 0 or step + 1 == end):
+            if device == "cuda":
+                torch.cuda.synchronize()
+            elapsed += perf_counter() - start
+            chunk.save(capture(model, optimizer, policy, generators, elapsed, history))
+            start = perf_counter()
     arrays = {name: tensor.detach().cpu().numpy() for name, tensor in model.state_dict().items()}
     if not all(np.isfinite(v).all() for v in arrays.values()):
         raise FloatingPointError("nonfinite learned particle weights")
-    return arrays, dict(
+    details = dict(
         history=history,
-        elapsed_s=perf_counter() - start,
+        elapsed_s=elapsed if chunk else perf_counter() - start,
         parameters=sum(p.numel() for p in model.parameters()),
     )
+    if chunk:
+        details["completed_steps"] = policy.index
+    return arrays, details
 
 
 def score(
