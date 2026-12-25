@@ -11,6 +11,7 @@ The same numerical error can mean very different things across these three input
 | --- | --- | --- |
 | [Can a particle network learn diffusion?](particle-study.md) | Current functions, optional concentration labels and diffusion, flux or inventory losses | Particle concentration. Use [the long-fit record](long-particle-control.md) for the large physics control and remaining scheduled comparisons. |
 | [How do objectives interact?](training-lab.md) | Matched inputs with six balancing choices | Sampled gradients before projection, effective weights and learning curves. Hard initial conditions have no trainable penalty. |
+| [Does adaptive weighting help?](matched-spme.md) | Eight operators, six policies and three seeds | Compare voltage and salt jointly, then inspect four controls on 24 new simulated drives. |
 | [Does derivative supervision help?](parameter-gradients.md) | Pulse and wave currents, log material parameters, simulated voltage and four sensitivity columns | Voltage and derivatives on new parameter vectors. The most favorable weighting depends on the drive. |
 | [Which salt model works best?](operator-families.md) | Thirty-six filtered concentration features, common training splits, eight architectures | Electrolyte field and terminal voltage from a nonlinear readout. Validation and test rankings differ. |
 | [Which experiments are worth solving?](active-sampling.md) | Unlabeled candidates and predictions from a committee | Proposed PyBaMM inputs. Matched random acquisition is the control. |
