@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import subprocess
 from collections.abc import Sequence
 from hashlib import sha256
@@ -19,6 +18,7 @@ from pydantic import Field, JsonValue, model_validator
 from battery.domain.base import DomainModel, NonBlankText
 from battery.domain.diagnostics import AnalysisWarning
 from battery.domain.provenance import AnalysisProvenance
+from battery.science.voltage import VoltageScore, voltage_residuals_mv
 
 REPORT_SCHEMA = "prediction-run-report.v1"
 FIGURE_FILES = {
@@ -107,6 +107,8 @@ class FigureSpec(DomainModel):
 
     @model_validator(mode="after")
     def _produced_or_excluded(self) -> Self:
+        if FIGURE_FILES.get(self.figure_id) != self.filename:
+            raise ValueError("expected a registered figure ID and matching filename")
         if self.produced and self.exclusion_reason is not None:
             raise ValueError("a produced figure cannot carry an exclusion reason")
         if not self.produced and self.exclusion_reason is None:
@@ -114,20 +116,11 @@ class FigureSpec(DomainModel):
         return self
 
 
-class VoltageComparison(DomainModel):
+class VoltageComparison(VoltageScore):
     """SPMe versus DFN voltage scores on the shared prediction grid."""
 
     count: int = Field(ge=2, strict=True)
-    rmse_mv: float = Field(ge=0)
-    bias_mv: float
-    max_absolute_mv: float = Field(ge=0)
     residual_definition: Literal["1000 * (V_spme - V_dfn)"] = "1000 * (V_spme - V_dfn)"
-
-    @model_validator(mode="after")
-    def _consistent_metrics(self) -> Self:
-        if abs(self.bias_mv) > self.rmse_mv + 1e-9 or self.rmse_mv > self.max_absolute_mv + 1e-9:
-            raise ValueError("inconsistent bias, RMSE and peak error")
-        return self
 
 
 class PredictionRunReport(DomainModel):
@@ -162,19 +155,22 @@ def detect_code_revision(explicit: str | None = None) -> str:
     """Prefer an explicit revision, then the git HEAD SHA, then the package version."""
     if explicit:
         return explicit
-    try:
-        completed = subprocess.run(
-            ["git", "rev-parse", "HEAD"],
-            check=False,
-            capture_output=True,
-            text=True,
-        )
-    except OSError:
-        completed = None
-    if completed is not None and completed.returncode == 0:
-        revision = completed.stdout.strip()
-        if revision:
-            return revision
+    root = Path(__file__).resolve().parents[2]
+    if (root / ".git").exists():
+        try:
+            completed = subprocess.run(
+                ["git", "rev-parse", "--show-toplevel", "--verify", "HEAD"],
+                cwd=root,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+        except OSError:
+            pass
+        else:
+            lines = completed.stdout.splitlines()
+            if completed.returncode == 0 and len(lines) == 2 and Path(lines[0]).resolve() == root:
+                return lines[1]
     from importlib.metadata import version
 
     return version("battery-research")
@@ -202,13 +198,7 @@ def voltage_comparison(
     predicted_v: Sequence[float], reference_v: Sequence[float]
 ) -> VoltageComparison:
     """Score SPMe voltage against the DFN reference on the shared grid."""
-    if len(predicted_v) != len(reference_v) or len(predicted_v) < 2:
-        raise ValueError("expected aligned voltage trajectories")
-    residuals = [1000.0 * (pred - ref) for pred, ref in zip(predicted_v, reference_v, strict=True)]
-    rmse = math.sqrt(sum(value * value for value in residuals) / len(residuals))
-    bias = sum(residuals) / len(residuals)
-    peak = max(abs(value) for value in residuals)
-    return VoltageComparison(count=len(residuals), rmse_mv=rmse, bias_mv=bias, max_absolute_mv=peak)
+    return VoltageComparison.from_residuals(voltage_residuals_mv(predicted_v, reference_v))
 
 
 def require_produced_figures(report: PredictionRunReport, claimed: Sequence[str]) -> None:
@@ -233,6 +223,8 @@ def verify_report_directory(directory: Path) -> PredictionRunReport:
     """Check required files, figure artifacts, and the report contract."""
     report_path = directory / "report.json"
     markdown_path = directory / "report.md"
+    if directory.is_symlink() or report_path.is_symlink() or markdown_path.is_symlink():
+        raise ValueError("report package must not use symbolic links")
     if not report_path.is_file() or not markdown_path.is_file():
         raise ValueError("report directory must contain report.json and report.md")
     report = load_report(report_path)
@@ -242,6 +234,8 @@ def verify_report_directory(directory: Path) -> PredictionRunReport:
         raise ValueError("report is missing fields: " + ", ".join(missing_fields))
     for figure in report.figures:
         target = directory / figure.filename
+        if target.is_symlink():
+            raise ValueError("figure must not be a symbolic link")
         if figure.produced:
             if not target.is_file() or target.stat().st_size == 0:
                 raise ValueError(f"produced figure file is missing: {figure.filename}")
@@ -522,9 +516,9 @@ def render_concentration_end_discharge(
     sample_index: int,
 ) -> str:
     width, height = 1040, 640
-    parts = _svg_open(width, height, "Through-thickness concentrations at end of discharge")
+    parts = _svg_open(width, height, "Through-thickness concentrations at 900 s under −1 A load")
     parts.append(
-        '<text class="title" x="78" y="28">Through-thickness concentration at end of discharge</text>'
+        '<text class="title" x="78" y="28">Through-thickness concentration at 900 s under −1 A load</text>'
     )
     xs = _region_index()
     panels = (
@@ -617,7 +611,7 @@ def render_concentration_region_means(
     return "\n".join(parts) + "\n"
 
 
-def _end_discharge_index(current_a: Sequence[float]) -> int:
+def _last_load_index(current_a: Sequence[float]) -> int:
     discharging = [index for index, current in enumerate(current_a) if current < 0]
     if not discharging:
         raise ValueError("recipe has no discharge sample")
@@ -666,9 +660,9 @@ def figure_catalog(
         ),
         (
             "concentration-end-discharge",
-            "End-of-discharge concentration profiles",
-            "Figure 5. Through-thickness concentration in mol/m³ at the last discharge "
-            "sample for five named fields. The region coordinate is the uniform cell-center "
+            "Concentration at the last full-load knot",
+            "Figure 5. Through-thickness concentration in mol/m³ at the last −1 A knot "
+            "(900 s). The ramp to zero ends at 915 s. The region coordinate is the uniform cell-center "
             "index scaled to a fraction of region thickness.",
             "fraction",
             "mol/m³",
@@ -747,25 +741,30 @@ def render_report_markdown(report: PredictionRunReport) -> str:
         for reason in report.fallbacks:
             lines.append(f"- Fallback: {reason}")
     else:
-        lines.append("- No fallback. Both physics solves completed on the requested engines.")
+        lines.append("- No fallback was reported.")
     results = report.results
-    lines.extend(
-        [
-            "",
-            "## Results",
-            "",
-            f"- SPMe used engine: `{results['spme_used']}`.",
-            f"- DFN used engine: `{results['dfn_used']}`.",
-            f"- Voltage RMSE: {results['rmse_mv']:.4f} mV.",
-            f"- Voltage bias: {results['bias_mv']:.4f} mV.",
-            f"- Peak absolute residual: {results['max_absolute_mv']:.4f} mV.",
-            f"- End voltage, SPMe / DFN: {results['spme_end_voltage_v']:.6f} V / "
-            f"{results['dfn_end_voltage_v']:.6f} V.",
-            "",
-            "## Figures",
-            "",
-        ]
-    )
+    lines.extend(["", "## Results", ""])
+    for key, name in (("spme", "SPMe"), ("dfn", "DFN")):
+        used = results.get(f"{key}_used")
+        status = results.get(f"{key}_status", "unknown")
+        if used:
+            lines.append(f"- {name} returned engine `{used}` with status `{status}`.")
+        else:
+            lines.append(f"- {name} returned no prediction (`{status}`).")
+        end = results.get(f"{key}_end_voltage_v")
+        if end is not None:
+            lines.append(f"- {name} final voltage was {end:.6f} V.")
+    if all(results.get(k) is not None for k in ("rmse_mv", "bias_mv", "max_absolute_mv")):
+        lines.extend(
+            [
+                f"- Voltage RMSE was {results['rmse_mv']:.4f} mV.",
+                f"- Voltage bias was {results['bias_mv']:.4f} mV.",
+                f"- Peak absolute residual was {results['max_absolute_mv']:.4f} mV.",
+            ]
+        )
+    else:
+        lines.append("- No paired voltage comparison was available.")
+    lines.extend(["", "## Figures", ""])
     for figure in report.figures:
         if figure.produced:
             lines.extend(
@@ -847,10 +846,6 @@ def build_prediction_report(
     produced["protocol-current"] = True
 
     results: dict[str, JsonValue] = {
-        "summary": (
-            "This report records one synthetic Chen2020 SPMe voltage prediction on the "
-            "packaged rest / −1 A / rest recipe, compared with a DFN solve of the same recipe."
-        ),
         "spme_status": spme_result.status,
         "dfn_status": dfn_result.status,
         "spme_used": None if spme_result.prediction is None else spme_result.prediction.used,
@@ -861,67 +856,62 @@ def build_prediction_report(
         "current_a": list(current_a),
     }
 
-    if (
-        spme_result.prediction is not None
-        and dfn_result.prediction is not None
-        and spme_result.prediction.concentrations_mol_m3 is not None
-        and dfn_result.prediction.concentrations_mol_m3 is not None
-    ):
-        spme = spme_result.prediction
-        dfn = dfn_result.prediction
-        scores = voltage_comparison(spme.voltage_v, dfn.voltage_v)
-        residuals = [
-            1000.0 * (pred - ref) for pred, ref in zip(spme.voltage_v, dfn.voltage_v, strict=True)
-        ]
-        sample_index = _end_discharge_index(current_a)
-        figures = {
-            "voltage-overlay": render_voltage_overlay(spme.time_s, spme.voltage_v, dfn.voltage_v),
-            "voltage-residual": render_voltage_residual(spme.time_s, residuals),
-            "residual-histogram": render_residual_histogram(residuals),
-            "concentration-end-discharge": render_concentration_end_discharge(
-                spme.concentrations_mol_m3, dfn.concentrations_mol_m3, sample_index
-            ),
-            "concentration-region-means": render_concentration_region_means(
-                spme.time_s, spme.concentrations_mol_m3, dfn.concentrations_mol_m3
-            ),
-        }
-        for figure_id, svg in figures.items():
-            (output_dir / FIGURE_FILES[figure_id]).write_text(svg, encoding="utf-8")
-            produced[figure_id] = True
-        results.update(
-            {
-                "count": scores.count,
-                "rmse_mv": scores.rmse_mv,
-                "bias_mv": scores.bias_mv,
-                "max_absolute_mv": scores.max_absolute_mv,
-                "spme_start_voltage_v": spme.voltage_v[0],
-                "spme_end_voltage_v": spme.voltage_v[-1],
-                "dfn_start_voltage_v": dfn.voltage_v[0],
-                "dfn_end_voltage_v": dfn.voltage_v[-1],
-                "end_discharge_time_s": time_s[sample_index],
+    sample_index = _last_load_index(current_a)
+    results["last_full_load_time_s"] = time_s[sample_index]
+    results["end_discharge_time_s"] = time_s[sample_index + 1]
+    voltages = {}
+    fields = {}
+    for mode, pred in (("spme", spme_result.prediction), ("dfn", dfn_result.prediction)):
+        if pred is None or pred.time_s != time_s or pred.used != mode:
+            continue
+        if len(pred.voltage_v) == len(time_s):
+            voltages[mode] = pred.voltage_v
+            results[f"{mode}_start_voltage_v"] = pred.voltage_v[0]
+            results[f"{mode}_end_voltage_v"] = pred.voltage_v[-1]
+            trajectories[f"{mode}_voltage_v"] = list(pred.voltage_v)
+        values = pred.concentrations_mol_m3 or {}
+        if all(
+            len(values.get(key, ())) == len(time_s) and all(len(row) == 20 for row in values[key])
+            for key in CONCENTRATION_FIELDS
+        ):
+            fields[mode] = values
+            trajectories[f"{mode}_concentrations_mol_m3"] = {
+                name: [list(row) for row in rows] for name, rows in values.items()
             }
-        )
-        trajectories.update(
-            {
-                "spme_voltage_v": list(spme.voltage_v),
-                "dfn_voltage_v": list(dfn.voltage_v),
-                "residual_mv": residuals,
-                "spme_concentrations_mol_m3": {
-                    name: [list(row) for row in rows]
-                    for name, rows in spme.concentrations_mol_m3.items()
-                },
-                "dfn_concentrations_mol_m3": {
-                    name: [list(row) for row in rows]
-                    for name, rows in dfn.concentrations_mol_m3.items()
-                },
-            }
-        )
-    else:
-        results["summary"] = (
-            "The SPMe or DFN trajectory was unavailable. Voltage and concentration figures "
-            "were not produced."
-        )
 
+    figures = {}
+    notes = []
+    if len(voltages) == 2:
+        residuals = voltage_residuals_mv(voltages["spme"], voltages["dfn"])
+        scores = VoltageComparison.from_residuals(residuals)
+        trajectories["residual_mv"] = residuals
+        results.update(scores.model_dump(mode="json"))
+        figures["voltage-overlay"] = render_voltage_overlay(
+            time_s, voltages["spme"], voltages["dfn"]
+        )
+        figures["voltage-residual"] = render_voltage_residual(time_s, residuals)
+        figures["residual-histogram"] = render_residual_histogram(residuals)
+        notes.append("Computed SPMe − DFN residuals for all 81 voltage samples.")
+    else:
+        notes.append("Skipped voltage comparison because paired voltage samples were unavailable.")
+
+    if len(fields) == 2:
+        figures["concentration-end-discharge"] = render_concentration_end_discharge(
+            fields["spme"], fields["dfn"], sample_index
+        )
+        figures["concentration-region-means"] = render_concentration_region_means(
+            time_s, fields["spme"], fields["dfn"]
+        )
+        notes.append("Plotted the five concentration fields.")
+    else:
+        reason = "The paired concentration fields were missing or incomplete."
+        exclusion["concentration-end-discharge"] = exclusion["concentration-region-means"] = reason
+        notes.append(reason)
+
+    for figure_id, svg in figures.items():
+        (output_dir / FIGURE_FILES[figure_id]).write_text(svg, encoding="utf-8")
+        produced[figure_id] = True
+    results["summary"] = " ".join(notes)
     report = PredictionRunReport(
         run_id=sha256(
             json.dumps(
@@ -936,33 +926,31 @@ def build_prediction_report(
                 order=1,
                 name="Load recipe",
                 detail=(
-                    "Used the packaged Chen2020 current from examples/prediction.json: "
-                    "rest, 60 samples at −1 A, then rest, at 40% initial SOC and 25 °C."
+                    "Used the packaged Chen2020 current at 40% initial SOC and 25 °C. "
+                    "Current ramps to −1 A at 15 s, holds through 900 s and returns "
+                    "to zero at 915 s."
                 ),
             ),
             ReportStep(
                 order=2,
-                name="Predict with SPMe",
+                name="Request SPMe prediction",
                 detail=(
-                    "Called predict_cell with mode=spme, include_fields=true, and nominal "
-                    "Chen2020 parameters. Physics is the serving default."
+                    "Called predict_cell with mode=spme, include_fields=true and nominal "
+                    f"Chen2020 parameters. The solver returned {spme_result.status}."
                 ),
             ),
             ReportStep(
                 order=3,
-                name="Solve DFN reference",
+                name="Request DFN reference",
                 detail=(
-                    "Called predict_cell with mode=dfn on the same recipe so voltage and "
-                    "concentration figures have a higher-fidelity model reference."
+                    "Called predict_cell with mode=dfn on the same recipe. "
+                    f"The solver returned {dfn_result.status}."
                 ),
             ),
             ReportStep(
                 order=4,
-                name="Score and plot",
-                detail=(
-                    "Computed SPMe − DFN voltage residuals in mV and wrote the journal "
-                    "figure set from the returned trajectories."
-                ),
+                name="Assemble available results",
+                detail=f"Wrote {sum(produced.values())} of {len(produced)} figures including the current protocol.",
             ),
         ),
         inputs={
@@ -1000,7 +988,14 @@ def build_prediction_report(
         exclusions=(
             "Measured cell voltage was not available for this first report path.",
             "Learned corrected, coupled, and solid modes were not requested.",
-            "No samples were dropped from the 81-point prediction grid.",
+            *(
+                f"{name} was unavailable."
+                for name, available in (
+                    ("Paired voltage", len(voltages) == 2),
+                    ("Paired concentration", len(fields) == 2),
+                )
+                if not available
+            ),
         ),
         provenance={
             "spme": _provenance_dump(spme_result.provenance),
@@ -1010,10 +1005,11 @@ def build_prediction_report(
         },
         trajectories=trajectories,
     )
+    markdown = render_report_markdown(report)
     (output_dir / "report.json").write_text(
         report.model_dump_json(indent=2) + "\n", encoding="utf-8"
     )
-    (output_dir / "report.md").write_text(render_report_markdown(report), encoding="utf-8")
+    (output_dir / "report.md").write_text(markdown, encoding="utf-8")
     return report
 
 

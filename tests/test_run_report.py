@@ -2,14 +2,17 @@
 
 import json
 import unittest
+from contextlib import chdir
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from battery.tools.run_report import (
     FIGURE_FILES,
     REQUIRED_REPORT_FIELDS,
     MissingFigureError,
     PredictionRunReport,
+    detect_code_revision,
     load_report,
     render_protocol_current,
     require_produced_figures,
@@ -122,3 +125,56 @@ class RunReportContractTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 verify_report_directory(root)
         self.assertTrue(report.figures[0].produced)
+
+    def test_reject_unregistered_figure_paths(self) -> None:
+        payload = _minimal_report(produced=True).model_dump(mode="json")
+        for name, filename in (
+            ("unexpected", FIGURE_FILES["voltage-overlay"]),
+            ("voltage-overlay", FIGURE_FILES["protocol-current"]),
+            ("voltage-overlay", "../figure.svg"),
+            ("voltage-overlay", "/tmp/figure.svg"),
+        ):
+            payload["figures"][0].update(figure_id=name, filename=filename)
+            with (
+                self.subTest(filename=filename),
+                self.assertRaisesRegex(ValueError, "matching filename"),
+            ):
+                PredictionRunReport.model_validate(payload)
+
+    def test_reject_symlinks_in_report_package(self) -> None:
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            files = ("report.md", "report.json", FIGURE_FILES["protocol-current"])
+            for filename in files:
+                directory = root / filename
+                directory.mkdir()
+                for source in SNAPSHOT.iterdir():
+                    if source.is_file():
+                        target = directory / source.name
+                        if source.name == filename:
+                            target.symlink_to(source)
+                        else:
+                            target.write_bytes(source.read_bytes())
+                with (
+                    self.subTest(filename=filename),
+                    self.assertRaisesRegex(ValueError, "symbolic link"),
+                ):
+                    verify_report_directory(directory)
+            linked = root / "linked"
+            linked.symlink_to(SNAPSHOT, target_is_directory=True)
+            with self.assertRaisesRegex(ValueError, "symbolic link"):
+                verify_report_directory(linked)
+
+    def test_revision_belongs_to_imported_package(self) -> None:
+        self.assertEqual(detect_code_revision("supplied"), "supplied")
+        original = detect_code_revision()
+        with TemporaryDirectory() as temp, chdir(temp):
+            self.assertEqual(detect_code_revision(), original)
+            # An installed wheel may live inside an unrelated project's checkout.
+            installed = str(Path(temp) / "battery" / "tools" / "run_report.py")
+            with (
+                patch("battery.tools.run_report.__file__", installed),
+                patch("importlib.metadata.version", return_value="test-wheel"),
+                patch("battery.tools.run_report.subprocess.run", side_effect=AssertionError),
+            ):
+                self.assertEqual(detect_code_revision(), "test-wheel")
