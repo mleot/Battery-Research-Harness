@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="310">
+<style>text{font:14px sans-serif;fill:#101319}</style>
+<rect width="100%" height="100%" fill="white"/>
+<line x1="73.00" y1="255.00" x2="522.00" y2="255.00" stroke="#dce2e9" stroke-width="1"/>
+<text x="69.00" y="260.00" text-anchor="end">0</text>
+<line x1="73.00" y1="211.40" x2="522.00" y2="211.40" stroke="#dce2e9" stroke-width="1"/>
+<text x="69.00" y="216.40" text-anchor="end">4</text>
+<line x1="73.00" y1="167.80" x2="522.00" y2="167.80" stroke="#dce2e9" stroke-width="1"/>
+<text x="69.00" y="172.80" text-anchor="end">8</text>
+<line x1="73.00" y1="124.20" x2="522.00" y2="124.20" stroke="#dce2e9" stroke-width="1"/>
+<text x="69.00" y="129.20" text-anchor="end">12</text>
+<line x1="73.00" y1="80.60" x2="522.00" y2="80.60" stroke="#dce2e9" stroke-width="1"/>
+<text x="69.00" y="85.60" text-anchor="end">16</text>
+<line x1="73.00" y1="37.00" x2="522.00" y2="37.00" stroke="#dce2e9" stroke-width="1"/>
+<text x="69.00" y="42.00" text-anchor="end">20</text>
+<line x1="78.00" y1="255.00" x2="78.00" y2="260.00" stroke="#131720" stroke-width="1.5"/>
+<text x="78.00" y="276.00" text-anchor="middle">0</text>
+<line x1="141.43" y1="255.00" x2="141.43" y2="260.00" stroke="#131720" stroke-width="1.5"/>
+<text x="141.43" y="276.00" text-anchor="middle">50</text>
+<line x1="204.86" y1="255.00" x2="204.86" y2="260.00" stroke="#131720" stroke-width="1.5"/>
+<text x="204.86" y="276.00" text-anchor="middle">100</text>
+<line x1="268.29" y1="255.00" x2="268.29" y2="260.00" stroke="#131720" stroke-width="1.5"/>
+<text x="268.29" y="276.00" text-anchor="middle">150</text>
+<line x1="331.71" y1="255.00" x2="331.71" y2="260.00" stroke="#131720" stroke-width="1.5"/>
+<text x="331.71" y="276.00" text-anchor="middle">200</text>
+<line x1="395.14" y1="255.00" x2="395.14" y2="260.00" stroke="#131720" stroke-width="1.5"/>
+<text x="395.14" y="276.00" text-anchor="middle">250</text>
+<line x1="458.57" y1="255.00" x2="458.57" y2="260.00" stroke="#131720" stroke-width="1.5"/>
+<text x="458.57" y="276.00" text-anchor="middle">300</text>
+<line x1="522.00" y1="255.00" x2="522.00" y2="260.00" stroke="#131720" stroke-width="1.5"/>
+<text x="522.00" y="276.00" text-anchor="middle">350</text>
+<rect x="78" y="37" width="444" height="218" fill="none" stroke="black"/>
+<text transform="translate(19,146) rotate(-90)" text-anchor="middle">Training RMSE [mV]</text>
+<text x="300.00" y="301.00" text-anchor="middle">Optimizer update</text>
+<line x1="78.00" y1="18.00" x2="98.00" y2="18.00" stroke="#007850" stroke-width="2.5"/>
+<text x="103.00" y="23.00" text-anchor="start">TDNN-192</text>
+<polyline points="78.00,63.76 141.43,228.69 204.86,234.88 268.29,237.84 331.71,239.05 395.14,237.15 458.57,237.62 522.00,239.59" stroke="#007850" stroke-width="1.6" fill="none"/>
+</svg>
