@@ -47,7 +47,8 @@ python -m benchmarks.application_mixtures prepare build/mix-large-data --high-ca
 python -m benchmarks.application_mixtures fit build/mix-large-data build/mix-large --high-capacity
 ```
 
-This expensive preset was not executed. Each fit uses 1,000 labeled and
+The [larger CPU comparison](evidence/application-large-1225/README.md)
+used this preset with `--steps 1200`. The full schedule remains unrun. Each fit uses 1,000 labeled and
 10,000 virtual profiles, width 200, temporal scale 100, 5,000 collocation
 pairs, 500,000 updates and field weight 1,000. All nine fits use the same
 settings. To probe cost, pass `--steps 20` to the fit command. Use
