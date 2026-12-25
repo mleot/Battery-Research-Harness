@@ -1,0 +1,1004 @@
+[
+  {
+    "schedule": {
+      "version": 1,
+      "splits": {
+        "train": "c794707089752d1e6a6c98245d1040e6fc851f888a8624c4b744b811a1d1c2f8",
+        "validation": "c049f51e958700d95acc52e0c54b7659a1c94564535d381237b64c0f39579002",
+        "test": "824bd432dab70eb3db8b6710d9858d9698a13fbc654de81958a4662a164f4de1"
+      },
+      "sources": {
+        "balancing": "4e1f88ef1af4c9eb5d48d78006be5e5e8321874d7b840b8c1fecd41ebb610137",
+        "operator_zoo": "2585f2776157acf8f34711febd6d894776b7e587ced41d5eb7fb2e939a2a94b3",
+        "hybrid_study": "5eb8aa084cfb225742fffd235cddc8e4dc5880f97d3a5e92d7612f4106a40bb2",
+        "spme_training": "6e4cacf3d0ae87592834eeb3aa8f50390525a672b0b9760c3cc045caf263c441"
+      },
+      "trials": [
+        {
+          "architecture": "deeponet",
+          "method": "fixed",
+          "mode": "hybrid",
+          "seed": 113,
+          "steps": 200,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        },
+        {
+          "architecture": "nonlinear",
+          "method": "fixed",
+          "mode": "hybrid",
+          "seed": 113,
+          "steps": 200,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        },
+        {
+          "architecture": "fno",
+          "method": "fixed",
+          "mode": "hybrid",
+          "seed": 113,
+          "steps": 200,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        },
+        {
+          "architecture": "recurrent",
+          "method": "fixed",
+          "mode": "hybrid",
+          "seed": 113,
+          "steps": 200,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        },
+        {
+          "architecture": "neural_ode",
+          "method": "fixed",
+          "mode": "hybrid",
+          "seed": 113,
+          "steps": 200,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        },
+        {
+          "architecture": "linear",
+          "method": "fixed",
+          "mode": "hybrid",
+          "seed": 113,
+          "steps": 200,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        },
+        {
+          "architecture": "reduced",
+          "method": "fixed",
+          "mode": "hybrid",
+          "seed": 113,
+          "steps": 200,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        },
+        {
+          "architecture": "coupled_ode",
+          "method": "fixed",
+          "mode": "hybrid",
+          "seed": 113,
+          "steps": 200,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        }
+      ],
+      "bundle": "fc8e3a70d128826d319b2a9be6bbb6846f725ee8b26d29fa021c5ec2e5f60fda"
+    },
+    "weights_sha256": "c5019f90d18d1ebd45ec746514c4f6705716948bd727d30571d10750aad76acd",
+    "results": [
+      {
+        "architecture": "deeponet",
+        "elapsed_s": 0.20449625002220273,
+        "parameters": 4608,
+        "labels_seen": 8,
+        "virtual_seen": 127,
+        "metrics": {
+          "voltage_rmse_mv": 0.09782188168316688,
+          "salt_rmse_mol_m3": 1.38793234821976,
+          "peak_mv": 1.0264491915115137,
+          "max_inventory_error_mol_m3": 9.916343302052155e-07,
+          "initial_error_mol_m3": 0.0
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": 0.2729406834547187,
+          "salt_rmse_mol_m3": 6.099423260523792,
+          "peak_mv": 1.1906123839011684,
+          "max_inventory_error_mol_m3": 1.6211267883647906e-06,
+          "initial_error_mol_m3": 0.0
+        }
+      },
+      {
+        "architecture": "nonlinear",
+        "elapsed_s": 0.23429383302573115,
+        "parameters": 6912,
+        "labels_seen": 8,
+        "virtual_seen": 127,
+        "metrics": {
+          "voltage_rmse_mv": 0.09829498196739217,
+          "salt_rmse_mol_m3": 1.2715710939499245,
+          "peak_mv": 1.110054533413063,
+          "max_inventory_error_mol_m3": 1.4922574287368207e-06,
+          "initial_error_mol_m3": 0.0
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": 0.28220642318740946,
+          "salt_rmse_mol_m3": 6.270640125409277,
+          "peak_mv": 1.2662393306452913,
+          "max_inventory_error_mol_m3": 2.1498198776725985e-06,
+          "initial_error_mol_m3": 0.0
+        }
+      },
+      {
+        "architecture": "fno",
+        "elapsed_s": 2.8051688330015168,
+        "parameters": 30288,
+        "labels_seen": 8,
+        "virtual_seen": 127,
+        "metrics": {
+          "voltage_rmse_mv": 0.08079340874474931,
+          "salt_rmse_mol_m3": 1.169204028919548,
+          "peak_mv": 0.7879488160931203,
+          "max_inventory_error_mol_m3": 1.719977049674526e-06,
+          "initial_error_mol_m3": 0.0
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": 0.2499703462086176,
+          "salt_rmse_mol_m3": 5.992191201313988,
+          "peak_mv": 1.190138279789199,
+          "max_inventory_error_mol_m3": 1.753827527650742e-06,
+          "initial_error_mol_m3": 0.0
+        }
+      },
+      {
+        "architecture": "recurrent",
+        "elapsed_s": 2.4437029589898884,
+        "parameters": 14976,
+        "labels_seen": 8,
+        "virtual_seen": 127,
+        "metrics": {
+          "voltage_rmse_mv": 0.08885297178701382,
+          "salt_rmse_mol_m3": 0.9425444034400741,
+          "peak_mv": 1.0320061993907004,
+          "max_inventory_error_mol_m3": 1.3945524734992887e-06,
+          "initial_error_mol_m3": 0.0
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": 0.2858871334163517,
+          "salt_rmse_mol_m3": 5.380073466748231,
+          "peak_mv": 1.394887951035706,
+          "max_inventory_error_mol_m3": 2.103842433598402e-06,
+          "initial_error_mol_m3": 0.0
+        }
+      },
+      {
+        "architecture": "neural_ode",
+        "elapsed_s": 2.8300284579745494,
+        "parameters": 6960,
+        "labels_seen": 8,
+        "virtual_seen": 127,
+        "metrics": {
+          "voltage_rmse_mv": 0.08517415460890941,
+          "salt_rmse_mol_m3": 1.1861982593808162,
+          "peak_mv": 1.028396408066623,
+          "max_inventory_error_mol_m3": 1.4329246678101981e-06,
+          "initial_error_mol_m3": 0.0
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": 0.2644955565805787,
+          "salt_rmse_mol_m3": 5.562932159640206,
+          "peak_mv": 1.2005955887604003,
+          "max_inventory_error_mol_m3": 2.251625774718491e-06,
+          "initial_error_mol_m3": 0.0
+        }
+      },
+      {
+        "architecture": "linear",
+        "elapsed_s": 0.17438912502257153,
+        "parameters": 4608,
+        "labels_seen": 8,
+        "virtual_seen": 127,
+        "metrics": {
+          "voltage_rmse_mv": 0.055883697531259484,
+          "salt_rmse_mol_m3": 0.8857107647349197,
+          "peak_mv": 0.3393546424788063,
+          "max_inventory_error_mol_m3": 1.4962389105477314e-06,
+          "initial_error_mol_m3": 0.0
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": 0.10940684218455078,
+          "salt_rmse_mol_m3": 2.260827459560096,
+          "peak_mv": 0.572019161727777,
+          "max_inventory_error_mol_m3": 2.759165118604301e-06,
+          "initial_error_mol_m3": 0.0
+        }
+      },
+      {
+        "architecture": "reduced",
+        "elapsed_s": 0.2035123329842463,
+        "parameters": 2112,
+        "labels_seen": 8,
+        "virtual_seen": 127,
+        "metrics": {
+          "voltage_rmse_mv": 0.07239227234408115,
+          "salt_rmse_mol_m3": 1.0582777294503611,
+          "peak_mv": 0.9057602172193313,
+          "max_inventory_error_mol_m3": 1.3616134886262898e-06,
+          "initial_error_mol_m3": 0.0
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": 0.22771055471736695,
+          "salt_rmse_mol_m3": 5.240661398803991,
+          "peak_mv": 1.041810873958493,
+          "max_inventory_error_mol_m3": 1.9365704595486477e-06,
+          "initial_error_mol_m3": 0.0
+        }
+      },
+      {
+        "architecture": "coupled_ode",
+        "elapsed_s": 2.7681909169768915,
+        "parameters": 7488,
+        "labels_seen": 8,
+        "virtual_seen": 127,
+        "metrics": {
+          "voltage_rmse_mv": 0.0939024446874723,
+          "salt_rmse_mol_m3": 2.023743205677824,
+          "peak_mv": 1.0456297593957053,
+          "max_inventory_error_mol_m3": 1.3135381671247615e-06,
+          "initial_error_mol_m3": 0.0
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": 0.3228395554014827,
+          "salt_rmse_mol_m3": 8.926517287595496,
+          "peak_mv": 1.6167211003326187,
+          "max_inventory_error_mol_m3": 1.1432734758898278e-06,
+          "initial_error_mol_m3": 0.0
+        }
+      }
+    ]
+  },
+  {
+    "schedule": {
+      "version": 1,
+      "splits": {
+        "train": "c794707089752d1e6a6c98245d1040e6fc851f888a8624c4b744b811a1d1c2f8",
+        "validation": "c049f51e958700d95acc52e0c54b7659a1c94564535d381237b64c0f39579002",
+        "test": "824bd432dab70eb3db8b6710d9858d9698a13fbc654de81958a4662a164f4de1"
+      },
+      "sources": {
+        "balancing": "4e1f88ef1af4c9eb5d48d78006be5e5e8321874d7b840b8c1fecd41ebb610137",
+        "operator_zoo": "2585f2776157acf8f34711febd6d894776b7e587ced41d5eb7fb2e939a2a94b3",
+        "hybrid_study": "5eb8aa084cfb225742fffd235cddc8e4dc5880f97d3a5e92d7612f4106a40bb2",
+        "spme_training": "6e4cacf3d0ae87592834eeb3aa8f50390525a672b0b9760c3cc045caf263c441"
+      },
+      "trials": [
+        {
+          "architecture": "deeponet",
+          "method": "fixed",
+          "mode": "hybrid",
+          "seed": 127,
+          "steps": 200,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        },
+        {
+          "architecture": "nonlinear",
+          "method": "fixed",
+          "mode": "hybrid",
+          "seed": 127,
+          "steps": 200,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        },
+        {
+          "architecture": "fno",
+          "method": "fixed",
+          "mode": "hybrid",
+          "seed": 127,
+          "steps": 200,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        },
+        {
+          "architecture": "recurrent",
+          "method": "fixed",
+          "mode": "hybrid",
+          "seed": 127,
+          "steps": 200,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        },
+        {
+          "architecture": "neural_ode",
+          "method": "fixed",
+          "mode": "hybrid",
+          "seed": 127,
+          "steps": 200,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        },
+        {
+          "architecture": "linear",
+          "method": "fixed",
+          "mode": "hybrid",
+          "seed": 127,
+          "steps": 200,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        },
+        {
+          "architecture": "reduced",
+          "method": "fixed",
+          "mode": "hybrid",
+          "seed": 127,
+          "steps": 200,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        },
+        {
+          "architecture": "coupled_ode",
+          "method": "fixed",
+          "mode": "hybrid",
+          "seed": 127,
+          "steps": 200,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        }
+      ],
+      "bundle": "635df6770e609cb372ffb8fe36cc4f6fc46091a52f9b9ad05724410779babda9"
+    },
+    "weights_sha256": "4375f85a95ea916aa4975c787fffef5a66d55ee7e2d7c3af6dcf5065460bba82",
+    "results": [
+      {
+        "architecture": "deeponet",
+        "elapsed_s": 0.20421141700353473,
+        "parameters": 4608,
+        "labels_seen": 8,
+        "virtual_seen": 127,
+        "metrics": {
+          "voltage_rmse_mv": 0.08625158405531166,
+          "salt_rmse_mol_m3": 1.2554376357226296,
+          "peak_mv": 0.9762785983222777,
+          "max_inventory_error_mol_m3": 1.3310863522519867e-06,
+          "initial_error_mol_m3": 0.0
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": 0.25540439018297373,
+          "salt_rmse_mol_m3": 5.7291839181391815,
+          "peak_mv": 1.155965597480435,
+          "max_inventory_error_mol_m3": 1.8628982800805716e-06,
+          "initial_error_mol_m3": 0.0
+        }
+      },
+      {
+        "architecture": "nonlinear",
+        "elapsed_s": 0.23685891699278727,
+        "parameters": 6912,
+        "labels_seen": 8,
+        "virtual_seen": 127,
+        "metrics": {
+          "voltage_rmse_mv": 0.07115116489621166,
+          "salt_rmse_mol_m3": 1.0360983499406724,
+          "peak_mv": 0.8272035734382399,
+          "max_inventory_error_mol_m3": 1.5169754341570751e-06,
+          "initial_error_mol_m3": 0.0
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": 0.2359043681155088,
+          "salt_rmse_mol_m3": 5.328038972968624,
+          "peak_mv": 1.13980005389136,
+          "max_inventory_error_mol_m3": 2.2626780449286343e-06,
+          "initial_error_mol_m3": 0.0
+        }
+      },
+      {
+        "architecture": "fno",
+        "elapsed_s": 2.838118707993999,
+        "parameters": 30288,
+        "labels_seen": 8,
+        "virtual_seen": 127,
+        "metrics": {
+          "voltage_rmse_mv": 0.06735292350971686,
+          "salt_rmse_mol_m3": 1.196164060161758,
+          "peak_mv": 0.551147262622731,
+          "max_inventory_error_mol_m3": 1.8701076243132775e-06,
+          "initial_error_mol_m3": 0.0
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": 0.25628180147150165,
+          "salt_rmse_mol_m3": 6.08134730284727,
+          "peak_mv": 1.4134552860691763,
+          "max_inventory_error_mol_m3": 1.988653242079863e-06,
+          "initial_error_mol_m3": 0.0
+        }
+      },
+      {
+        "architecture": "recurrent",
+        "elapsed_s": 2.5515971669810824,
+        "parameters": 14976,
+        "labels_seen": 8,
+        "virtual_seen": 127,
+        "metrics": {
+          "voltage_rmse_mv": 0.09726355277838017,
+          "salt_rmse_mol_m3": 0.9476981564508202,
+          "peak_mv": 1.17939659805133,
+          "max_inventory_error_mol_m3": 1.6692276449958854e-06,
+          "initial_error_mol_m3": 0.0
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": 0.29014957828244636,
+          "salt_rmse_mol_m3": 5.113018998945924,
+          "peak_mv": 1.3420346482453382,
+          "max_inventory_error_mol_m3": 2.6218445192682793e-06,
+          "initial_error_mol_m3": 0.0
+        }
+      },
+      {
+        "architecture": "neural_ode",
+        "elapsed_s": 2.9178342500235885,
+        "parameters": 6960,
+        "labels_seen": 8,
+        "virtual_seen": 127,
+        "metrics": {
+          "voltage_rmse_mv": 0.07271669693325207,
+          "salt_rmse_mol_m3": 1.0379665622803715,
+          "peak_mv": 0.8354757590902651,
+          "max_inventory_error_mol_m3": 1.5093943872557247e-06,
+          "initial_error_mol_m3": 0.0
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": 0.24976325691901655,
+          "salt_rmse_mol_m3": 5.120904904514082,
+          "peak_mv": 1.2406759484662189,
+          "max_inventory_error_mol_m3": 1.7317747236234027e-06,
+          "initial_error_mol_m3": 0.0
+        }
+      },
+      {
+        "architecture": "linear",
+        "elapsed_s": 0.16992700000992045,
+        "parameters": 4608,
+        "labels_seen": 8,
+        "virtual_seen": 127,
+        "metrics": {
+          "voltage_rmse_mv": 0.05768935212084045,
+          "salt_rmse_mol_m3": 0.904818797600364,
+          "peak_mv": 0.3741769595189126,
+          "max_inventory_error_mol_m3": 1.6836265714914589e-06,
+          "initial_error_mol_m3": 0.0
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": 0.1129447619819574,
+          "salt_rmse_mol_m3": 2.1869800857816886,
+          "peak_mv": 0.6429053299310539,
+          "max_inventory_error_mol_m3": 2.7104682942535874e-06,
+          "initial_error_mol_m3": 0.0
+        }
+      },
+      {
+        "architecture": "reduced",
+        "elapsed_s": 0.2001789579517208,
+        "parameters": 2112,
+        "labels_seen": 8,
+        "virtual_seen": 127,
+        "metrics": {
+          "voltage_rmse_mv": 0.04197947366574226,
+          "salt_rmse_mol_m3": 0.9814157272155468,
+          "peak_mv": 0.47253474461372846,
+          "max_inventory_error_mol_m3": 1.2348360112213186e-06,
+          "initial_error_mol_m3": 0.0
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": 0.1672630772596542,
+          "salt_rmse_mol_m3": 4.861454649695131,
+          "peak_mv": 0.9147429759690517,
+          "max_inventory_error_mol_m3": 2.1712820430508373e-06,
+          "initial_error_mol_m3": 0.0
+        }
+      },
+      {
+        "architecture": "coupled_ode",
+        "elapsed_s": 2.6998410840169527,
+        "parameters": 7488,
+        "labels_seen": 8,
+        "virtual_seen": 127,
+        "metrics": {
+          "voltage_rmse_mv": 0.10157572094361278,
+          "salt_rmse_mol_m3": 1.9229265256471386,
+          "peak_mv": 1.151230851463847,
+          "max_inventory_error_mol_m3": 1.5753758297876175e-06,
+          "initial_error_mol_m3": 0.0
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": 0.3486028376287109,
+          "salt_rmse_mol_m3": 8.920776023425006,
+          "peak_mv": 1.7564322526091303,
+          "max_inventory_error_mol_m3": 2.0782473519886935e-06,
+          "initial_error_mol_m3": 0.0
+        }
+      }
+    ]
+  },
+  {
+    "schedule": {
+      "version": 1,
+      "splits": {
+        "train": "c794707089752d1e6a6c98245d1040e6fc851f888a8624c4b744b811a1d1c2f8",
+        "validation": "c049f51e958700d95acc52e0c54b7659a1c94564535d381237b64c0f39579002",
+        "test": "824bd432dab70eb3db8b6710d9858d9698a13fbc654de81958a4662a164f4de1"
+      },
+      "sources": {
+        "balancing": "4e1f88ef1af4c9eb5d48d78006be5e5e8321874d7b840b8c1fecd41ebb610137",
+        "operator_zoo": "2585f2776157acf8f34711febd6d894776b7e587ced41d5eb7fb2e939a2a94b3",
+        "hybrid_study": "5eb8aa084cfb225742fffd235cddc8e4dc5880f97d3a5e92d7612f4106a40bb2",
+        "spme_training": "6e4cacf3d0ae87592834eeb3aa8f50390525a672b0b9760c3cc045caf263c441"
+      },
+      "trials": [
+        {
+          "architecture": "deeponet",
+          "method": "fixed",
+          "mode": "hybrid",
+          "seed": 139,
+          "steps": 200,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        },
+        {
+          "architecture": "nonlinear",
+          "method": "fixed",
+          "mode": "hybrid",
+          "seed": 139,
+          "steps": 200,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        },
+        {
+          "architecture": "fno",
+          "method": "fixed",
+          "mode": "hybrid",
+          "seed": 139,
+          "steps": 200,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        },
+        {
+          "architecture": "recurrent",
+          "method": "fixed",
+          "mode": "hybrid",
+          "seed": 139,
+          "steps": 200,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        },
+        {
+          "architecture": "neural_ode",
+          "method": "fixed",
+          "mode": "hybrid",
+          "seed": 139,
+          "steps": 200,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        },
+        {
+          "architecture": "linear",
+          "method": "fixed",
+          "mode": "hybrid",
+          "seed": 139,
+          "steps": 200,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        },
+        {
+          "architecture": "reduced",
+          "method": "fixed",
+          "mode": "hybrid",
+          "seed": 139,
+          "steps": 200,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        },
+        {
+          "architecture": "coupled_ode",
+          "method": "fixed",
+          "mode": "hybrid",
+          "seed": 139,
+          "steps": 200,
+          "width": 48,
+          "labels": 8,
+          "virtual": 128,
+          "batch_size": 4,
+          "record_every": 10,
+          "learning_rate": 0.004,
+          "pde": 10.0,
+          "salt": 1.0,
+          "voltage": 1.0,
+          "flux": 0.0,
+          "voltage_slope": 0.0
+        }
+      ],
+      "bundle": "9237498cba094d99e5f109a6c27967e7aee0db45a6cacfb3e310c0f4973b8f9b"
+    },
+    "weights_sha256": "3ab7de21df428887919769d466703214a95706045970b40046b1fff00e0369a8",
+    "results": [
+      {
+        "architecture": "deeponet",
+        "elapsed_s": 0.20725554099772125,
+        "parameters": 4608,
+        "labels_seen": 8,
+        "virtual_seen": 128,
+        "metrics": {
+          "voltage_rmse_mv": 0.07191800291689072,
+          "salt_rmse_mol_m3": 1.242922128743707,
+          "peak_mv": 0.769319103137267,
+          "max_inventory_error_mol_m3": 1.204044974834062e-06,
+          "initial_error_mol_m3": 0.0
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": 0.2273620927481184,
+          "salt_rmse_mol_m3": 5.92524934776473,
+          "peak_mv": 1.0965474270423492,
+          "max_inventory_error_mol_m3": 1.5099925754213928e-06,
+          "initial_error_mol_m3": 0.0
+        }
+      },
+      {
+        "architecture": "nonlinear",
+        "elapsed_s": 0.23698137496830896,
+        "parameters": 6912,
+        "labels_seen": 8,
+        "virtual_seen": 128,
+        "metrics": {
+          "voltage_rmse_mv": 0.07975462985250732,
+          "salt_rmse_mol_m3": 1.0037714816825427,
+          "peak_mv": 0.9146987624251146,
+          "max_inventory_error_mol_m3": 9.817988644300613e-07,
+          "initial_error_mol_m3": 0.0
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": 0.25844823965195207,
+          "salt_rmse_mol_m3": 5.625414330618009,
+          "peak_mv": 1.2544122571012117,
+          "max_inventory_error_mol_m3": 1.5870869063405735e-06,
+          "initial_error_mol_m3": 0.0
+        }
+      },
+      {
+        "architecture": "fno",
+        "elapsed_s": 2.8799754170468077,
+        "parameters": 30288,
+        "labels_seen": 8,
+        "virtual_seen": 128,
+        "metrics": {
+          "voltage_rmse_mv": 0.06380323409385501,
+          "salt_rmse_mol_m3": 0.9472463615712935,
+          "peak_mv": 0.6576346660964738,
+          "max_inventory_error_mol_m3": 1.4803180903300017e-06,
+          "initial_error_mol_m3": 0.0
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": 0.2246694378800156,
+          "salt_rmse_mol_m3": 5.310092983915966,
+          "peak_mv": 1.137081994409428,
+          "max_inventory_error_mol_m3": 1.9764876402206255e-06,
+          "initial_error_mol_m3": 0.0
+        }
+      },
+      {
+        "architecture": "recurrent",
+        "elapsed_s": 2.4544997919583693,
+        "parameters": 14976,
+        "labels_seen": 8,
+        "virtual_seen": 128,
+        "metrics": {
+          "voltage_rmse_mv": 0.0629906646432921,
+          "salt_rmse_mol_m3": 0.7907779182148603,
+          "peak_mv": 0.7212460984842295,
+          "max_inventory_error_mol_m3": 1.358793522143742e-06,
+          "initial_error_mol_m3": 0.0
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": 0.24287424428557117,
+          "salt_rmse_mol_m3": 5.1721817707693525,
+          "peak_mv": 1.2827262509707005,
+          "max_inventory_error_mol_m3": 1.8245036592645647e-06,
+          "initial_error_mol_m3": 0.0
+        }
+      },
+      {
+        "architecture": "neural_ode",
+        "elapsed_s": 2.897688750002999,
+        "parameters": 6960,
+        "labels_seen": 8,
+        "virtual_seen": 128,
+        "metrics": {
+          "voltage_rmse_mv": 0.05796867753117845,
+          "salt_rmse_mol_m3": 1.104194901126454,
+          "peak_mv": 0.642766304277842,
+          "max_inventory_error_mol_m3": 1.5784016316189309e-06,
+          "initial_error_mol_m3": 0.0
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": 0.2068619542152604,
+          "salt_rmse_mol_m3": 5.436575900466157,
+          "peak_mv": 1.055723730897462,
+          "max_inventory_error_mol_m3": 1.5797019248253719e-06,
+          "initial_error_mol_m3": 0.0
+        }
+      },
+      {
+        "architecture": "linear",
+        "elapsed_s": 0.17349274997832254,
+        "parameters": 4608,
+        "labels_seen": 8,
+        "virtual_seen": 128,
+        "metrics": {
+          "voltage_rmse_mv": 0.06265637781165653,
+          "salt_rmse_mol_m3": 0.9862412491805517,
+          "peak_mv": 0.3976632719364659,
+          "max_inventory_error_mol_m3": 1.7756092152154679e-06,
+          "initial_error_mol_m3": 0.0
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": 0.12018994952320654,
+          "salt_rmse_mol_m3": 2.319445997076449,
+          "peak_mv": 0.6922900515164976,
+          "max_inventory_error_mol_m3": 3.4204017396177733e-06,
+          "initial_error_mol_m3": 0.0
+        }
+      },
+      {
+        "architecture": "reduced",
+        "elapsed_s": 0.20281416602665558,
+        "parameters": 2112,
+        "labels_seen": 8,
+        "virtual_seen": 128,
+        "metrics": {
+          "voltage_rmse_mv": 0.055748706289520854,
+          "salt_rmse_mol_m3": 1.1220999714523365,
+          "peak_mv": 0.6271054447637425,
+          "max_inventory_error_mol_m3": 1.6858008322628848e-06,
+          "initial_error_mol_m3": 0.0
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": 0.20133111151381922,
+          "salt_rmse_mol_m3": 5.477248069339716,
+          "peak_mv": 1.0492958799184215,
+          "max_inventory_error_mol_m3": 1.6637604627334213e-06,
+          "initial_error_mol_m3": 0.0
+        }
+      },
+      {
+        "architecture": "coupled_ode",
+        "elapsed_s": 2.6883157080155797,
+        "parameters": 7488,
+        "labels_seen": 8,
+        "virtual_seen": 128,
+        "metrics": {
+          "voltage_rmse_mv": 0.07103230731455208,
+          "salt_rmse_mol_m3": 1.773893800140536,
+          "peak_mv": 0.7966581312093268,
+          "max_inventory_error_mol_m3": 1.1922776099737575e-06,
+          "initial_error_mol_m3": 0.0
+        },
+        "test_metrics": {
+          "voltage_rmse_mv": 0.28718063790621934,
+          "salt_rmse_mol_m3": 8.557506845598711,
+          "peak_mv": 1.553583931625191,
+          "max_inventory_error_mol_m3": 1.5932870578438951e-06,
+          "initial_error_mol_m3": 0.0
+        }
+      }
+    ]
+  }
+]

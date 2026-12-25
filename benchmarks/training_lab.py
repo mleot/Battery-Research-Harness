@@ -10,6 +10,7 @@ import numpy as np
 import torch
 
 from battery.ml.hybrid_study import ARCHITECTURES, METHODS, Trial
+from battery.ml.operator_zoo import ORIGINAL
 from benchmarks.condition_train import run_colab
 from benchmarks.lab_fit import sources, worker
 from benchmarks.state_fit import digest
@@ -33,13 +34,15 @@ def schedule(base: Trial, preset: str) -> list[Trial]:
             replace(base, labels=n, width=w, seed=s, method=m)
             for n, w, s, m in product((8, 64), (48, 96), seeds, ("fixed", "gradnorm"))
         ]
+    if preset == "families":
+        return [replace(base, architecture=a) for a in ARCHITECTURES]
     if preset == "cross":
         return [replace(base, architecture=a, method=m) for a, m in product(ARCHITECTURES, METHODS)]
     if preset != "pilot":
         raise ValueError("unknown schedule")
     controls = [replace(base, mode=m) for m in ("physics", "data")]
     methods = [replace(base, method=m) for m in METHODS]
-    models = [replace(base, architecture=a) for a in ARCHITECTURES if a != base.architecture]
+    models = [replace(base, architecture=a) for a in ORIGINAL if a != base.architecture]
     return controls + methods + models
 
 
@@ -100,7 +103,9 @@ def main() -> None:
     parser.add_argument("data", type=Path)
     parser.add_argument("out", type=Path)
     parser.add_argument(
-        "--preset", choices=["pilot", "replicated", "scale", "cross", "single"], default="pilot"
+        "--preset",
+        choices=["pilot", "replicated", "scale", "cross", "families", "single"],
+        default="pilot",
     )
     parser.add_argument("--architecture", choices=ARCHITECTURES, default="deeponet")
     parser.add_argument("--method", choices=METHODS, default="fixed")

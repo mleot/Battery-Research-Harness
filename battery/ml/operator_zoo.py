@@ -16,7 +16,8 @@ else:
     # Colab receives this module and the residual implementation side by side.
     from spme_training import remainder, residual
 
-ARCHITECTURES = ("deeponet", "nonlinear", "fno", "recurrent", "neural_ode")
+ORIGINAL = ("deeponet", "nonlinear", "fno", "recurrent", "neural_ode")
+ARCHITECTURES = ORIGINAL + ("linear", "reduced", "coupled_ode")
 EXTRA_OBJECTIVES = ("flux", "voltage_slope")
 DT_S = 5.0
 
@@ -35,6 +36,57 @@ class _Branch(nn.Module):
         if self.hidden is not None:
             h = self.hidden(h).tanh()
         return h @ self.trunk
+
+
+class _Reduced(nn.Module):
+    """Nonlinear amplitudes of at most eight nonconstant reflected spatial modes."""
+
+    def __init__(self, width: int) -> None:
+        super().__init__()
+        rank = min(width, 8)
+        phases = (torch.arange(60)[:, None] + 0.5) * torch.arange(1, rank + 1) * (math.pi / 60)
+        self.register_buffer("modes", phases.cos().T)
+        self.encode = nn.Linear(36, width, bias=False)
+        self.amplitude = nn.Linear(width, rank, bias=False)
+        nn.init.zeros_(self.amplitude.weight)
+
+    def forward(self, x: Tensor) -> Tensor:
+        return self.amplitude(self.encode(x).tanh()) @ self.modes
+
+
+class _Coupled(nn.Module):
+    """A learned source inside the physical salt-error dynamics, with state feedback."""
+
+    def __init__(self, width: int, step: Tensor) -> None:
+        super().__init__()
+        if (
+            step.shape != (60, 60)
+            or not step.isfinite().all()
+            or step.min() < -1e-6
+            or not torch.allclose(step.sum(1), torch.ones_like(step[:, 0]), atol=1e-5)
+        ):
+            raise ValueError("expected a 60-node diffusion propagator with unit row sums")
+        self.register_buffer("step", step.detach().to(dtype=torch.float32).clone())
+        self.forcing = nn.Linear(36, width, bias=False)
+        self.feedback = nn.Linear(60, width, bias=False)
+        self.source = nn.Linear(width, 60, bias=False)
+        nn.init.zeros_(self.source.weight)
+
+    def forward(self, x: Tensor, mass: Tensor) -> Tensor:
+        # Lie splitting. Propagate the previous correction with exp(A dt), then
+        # integrate a bounded neural source for one step and project the inventory.
+        if not torch.allclose(mass @ self.step, mass, atol=1e-6, rtol=1e-5):
+            raise ValueError("diffusion propagator does not conserve this pore inventory")
+        state = x.new_zeros((len(x), 60))
+        states = [state]
+        drive = self.forcing(x)
+        for knot in drive[:, 1:].unbind(1):
+            diffused = state @ self.step.T
+            rate = self.source((knot + self.feedback(diffused)).tanh()).tanh()
+            state = diffused + (DT_S / 10.0) * rate
+            state = state - (state @ mass).unsqueeze(-1)
+            states.append(state)
+        return torch.stack(states, dim=1)
 
 
 class _SpatialFourier(nn.Module):
@@ -115,12 +167,16 @@ class _Conservative(nn.Module):
         if x.ndim != 3 or not x.shape[1] or x.shape[-1] != 36 or mass.shape != (60,):
             raise ValueError("expected [batch, time, 36] histories and 60 pore-volume weights")
         # Start at equilibrium and remove the pore-volume mean at every time.
+        if isinstance(self.operator, _Coupled):
+            return 0.04 * self.operator(x, mass / mass.sum())
         raw = 0.04 * self.operator(x)
         delta = raw - (raw @ (mass / mass.sum())).unsqueeze(-1)
         return nn.functional.pad(delta[:, 1:], (0, 0, 1, 0))
 
 
-def build_model(architecture: str, width: int, seed: int) -> nn.Module:
+def build_model(
+    architecture: str, width: int, seed: int, *, step: Tensor | None = None
+) -> nn.Module:
     """Construct on CPU without changing the caller's random number stream."""
     if architecture not in ARCHITECTURES:
         raise ValueError(f"unsupported architecture: {architecture}")
@@ -128,7 +184,18 @@ def build_model(architecture: str, width: int, seed: int) -> nn.Module:
         raise ValueError("width must be a positive integer")
     with torch.random.fork_rng(devices=[]):
         torch.random.default_generator.manual_seed(seed)
-        if architecture == "fno":
+        if architecture == "linear":
+            operator = nn.Sequential(
+                nn.Linear(36, width, bias=False), nn.Linear(width, 60, bias=False)
+            )
+            nn.init.zeros_(operator[1].weight)
+        elif architecture == "reduced":
+            operator = _Reduced(width)
+        elif architecture == "coupled_ode":
+            if step is None:
+                raise ValueError("coupled_ode requires the physical 5 s diffusion step")
+            operator = _Coupled(width, step)
+        elif architecture == "fno":
             operator = _SpatialFourier(width)
         elif architecture in ("neural_ode", "recurrent"):
             operator = _LatentDynamics(width, ode=architecture == "neural_ode")

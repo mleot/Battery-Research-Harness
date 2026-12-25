@@ -27,9 +27,9 @@ class OperatorTests(unittest.TestCase):
         for name in ARCHITECTURES:
             with self.subTest(name=name):
                 rng = torch.get_rng_state()
-                model = build_model(name, 8, 3)
+                model = build_model(name, 8, 3, step=torch.eye(60))
                 self.assertTrue(torch.equal(rng, torch.get_rng_state()))
-                twin = build_model(name, 8, 3)
+                twin = build_model(name, 8, 3, step=torch.eye(60))
                 torch.testing.assert_close(model.state_dict(), twin.state_dict())
                 optimizer = torch.optim.Adam(model.parameters(), lr=0.003)
                 # Test after updates, since the zero readout alone would pass causality.
@@ -47,6 +47,22 @@ class OperatorTests(unittest.TestCase):
                     self.assertFalse(model(x * 0, mass).any())
                     torch.testing.assert_close(y[:, :35], model(x[:, :35], mass), atol=1e-7, rtol=0)
                     self.assertTrue(all(p.grad.norm() > 0 for p in model.parameters()))
+
+    def test_coupled_step_orientation_and_zero_source(self) -> None:
+        # A cyclic permutation distinguishes S from its transpose and conserves uniform mass.
+        step = torch.eye(60).roll(1, dims=0)
+        model = build_model("coupled_ode", 4, 3, step=step)
+        x = torch.zeros(1, 3, 36)
+        x[:, 1] = 1
+        mass = torch.ones(60) / 60
+        with torch.no_grad():
+            model.operator.feedback.weight.zero_()
+            model.operator.source.weight[0, 0] = 1
+            result = model(x, mass)
+        self.assertGreater(float(result[0, 1].abs().sum()), 0)
+        torch.testing.assert_close(result[:, 2], result[:, 1] @ step.T)
+        with self.assertRaises(ValueError):
+            model(x, torch.arange(60, dtype=torch.float32))
 
     def test_branch_matches_existing_linear_grid_trunk(self) -> None:
         model = build_model("deeponet", 48, 113)

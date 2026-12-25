@@ -91,7 +91,8 @@ def fit(arrays: dict[str, np.ndarray], spec: Trial, device: str) -> tuple[nn.Mod
         if spec.flux and not physical:
             keys.append("left")
     batch = {key: torch.as_tensor(arrays[key], dtype=torch.float32, device=device) for key in keys}
-    model = build_model(spec.architecture, spec.width, spec.seed).to(device)
+    step = torch.as_tensor(arrays["step"]) if spec.architecture == "coupled_ode" else None
+    model = build_model(spec.architecture, spec.width, spec.seed, step=step).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=spec.learning_rate)
     weights = spec.weights()
     extras = tuple(k for k in EXTRA_OBJECTIVES if k in weights)
@@ -131,7 +132,12 @@ def fit(arrays: dict[str, np.ndarray], spec: Trial, device: str) -> tuple[nn.Mod
 
 def restore(spec: Trial, arrays: dict[str, np.ndarray]) -> nn.Module:
     """Rebuild a CPU model from tensor arrays without loading pickled Python objects."""
-    model = build_model(spec.architecture, spec.width, spec.seed)
+    step = None
+    if spec.architecture == "coupled_ode":
+        if "operator.step" not in arrays:
+            raise ValueError("missing physical diffusion step")
+        step = torch.from_numpy(arrays["operator.step"])
+    model = build_model(spec.architecture, spec.width, spec.seed, step=step)
     if any(not np.isfinite(a).all() for a in arrays.values()):
         raise ValueError("nonfinite model state")
     model.load_state_dict({k: torch.from_numpy(v) for k, v in arrays.items()}, strict=True)
