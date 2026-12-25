@@ -214,6 +214,9 @@ and [Files draft](https://github.com/modelcontextprotocol/experimental-ext-file-
 
 ## Modeling and ML roadmap
 
+Use the [experiment index](docs/experiment-index.md) to identify the inputs,
+learning targets, validation data and known failure cases for each study.
+
 The [training lab](docs/training-lab.md) compares adaptive physics and data objectives.
 Open an offline inspector to trace current through a learned electrolyte correction to
 terminal voltage, inspect gradient conflicts and compare validation scores across seeds.
