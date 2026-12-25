@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="300" viewBox="0 0 520 300" role="img" aria-label="Figure 3. Capacity-check capacity_trend">
+<style>
+  text { font-family: "DejaVu Sans", "Liberation Sans", sans-serif; fill: #000000; }
+  .axis { font-size: 14px; }
+  .tick { font-size: 12px; fill: #000000; }
+  .legend { font-size: 13px; }
+</style>
+<rect width="520" height="300" fill="#ffffff"/>
+<rect x="78.0" y="36.0" width="422.0" height="194.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<line x1="86.03" y1="230.0" x2="86.03" y2="234.0" stroke="#000000"/>
+<text class="tick" x="86.03" y="246.0" text-anchor="middle">0</text>
+<line x1="175.23" y1="230.0" x2="175.23" y2="234.0" stroke="#000000"/>
+<text class="tick" x="175.23" y="246.0" text-anchor="middle">1000</text>
+<line x1="264.43" y1="230.0" x2="264.43" y2="234.0" stroke="#000000"/>
+<text class="tick" x="264.43" y="246.0" text-anchor="middle">2000</text>
+<line x1="353.63" y1="230.0" x2="353.63" y2="234.0" stroke="#000000"/>
+<text class="tick" x="353.63" y="246.0" text-anchor="middle">3000</text>
+<line x1="442.82" y1="230.0" x2="442.82" y2="234.0" stroke="#000000"/>
+<text class="tick" x="442.82" y="246.0" text-anchor="middle">4000</text>
+<line x1="74.0" y1="218.72" x2="78.0" y2="218.72" stroke="#000000"/>
+<text class="tick" x="72.0" y="222.72" text-anchor="end">0.95</text>
+<line x1="74.0" y1="170.94" x2="78.0" y2="170.94" stroke="#000000"/>
+<text class="tick" x="72.0" y="174.94" text-anchor="end">0.975</text>
+<line x1="74.0" y1="123.17" x2="78.0" y2="123.17" stroke="#000000"/>
+<text class="tick" x="72.0" y="127.17" text-anchor="end">1</text>
+<line x1="74.0" y1="75.39" x2="78.0" y2="75.39" stroke="#000000"/>
+<text class="tick" x="72.0" y="79.39" text-anchor="end">1.025</text>
+<text class="axis" x="289.00" y="266.0" text-anchor="middle">Cycle index</text>
+<text class="axis" transform="translate(26.00 133.00) rotate(-90)" text-anchor="middle">Discharge capacity [Ah]</text>
+<polyline fill="none" stroke="#D00000" stroke-width="1.5" points="86.12,58.03 86.20,53.44 86.29,52.17 130.89,68.41 130.98,68.85 131.07,68.36 131.34,67.01 131.43,60.33 131.52,57.88 176.12,84.92 176.21,85.13 176.30,84.73 176.47,89.61 176.56,82.68 176.65,80.32 221.25,102.12 221.34,102.79 221.43,102.25 221.61,105.96 221.70,98.90 221.79,96.19 262.64,125.06 262.73,118.15 262.82,115.27 281.11,147.53 281.20,140.46 281.28,137.61 307.51,143.19 307.60,143.63 307.69,142.94 307.87,149.78 307.95,142.89 308.04,140.62 356.30,163.10 356.39,163.64 356.48,163.47 356.66,165.97 356.75,158.99 356.84,156.44 401.44,178.80 401.53,179.48 401.61,179.28 401.79,179.56 401.88,172.40 401.97,169.77 446.57,196.35 446.66,196.98 446.75,196.50 446.93,200.53 447.02,193.66 447.11,190.98 491.71,216.32 491.80,216.62 491.88,216.31"/>
+<polyline fill="none" stroke="#0072B2" stroke-width="1.5" stroke-dasharray="6 3" points="86.12,49.38 491.88,216.08"/>
+<line x1="92" y1="18" x2="116" y2="18" stroke="#D00000" stroke-width="1.5"/>
+<text class="legend" x="122" y="22">Measured</text>
+<line x1="210" y1="18" x2="234" y2="18" stroke="#0072B2" stroke-width="1.5" stroke-dasharray="6 3"/>
+<text class="legend" x="240" y="22">capacity_trend</text>
+</svg>
