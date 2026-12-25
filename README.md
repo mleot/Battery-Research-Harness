@@ -218,6 +218,11 @@ The [training lab](docs/training-lab.md) compares adaptive physics and data obje
 Open an offline inspector to trace current through a learned electrolyte correction to
 terminal voltage, inspect gradient conflicts and compare validation scores across seeds.
 
+The [prediction run report](docs/prediction-run-report.md) records one synthetic Chen2020
+SPMe prediction, a DFN reference solve, provenance, and a journal figure set. Generate it
+with `python -m battery.tools.run_report examples/generated/spme-prediction-report`.
+Narrate that package with [`skills/prediction-run-report/SKILL.md`](skills/prediction-run-report/SKILL.md).
+
 The [December 14 pilot](docs/briefings/2026-12-14.md) now runs end to end. See the
 [modeling guide and results](docs/modeling.md) for the PyBaMM catalog, current replay,
 SPM/SPMe/DFN solves, sensitivity checks, bounded fitting, CPU DeepONet training, artifact

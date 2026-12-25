@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420" role="img" aria-label="Applied current protocol">
+<style>
+  text { font-family: Helvetica, Arial, sans-serif; fill: #1f2937; }
+  .title { font-size: 16px; font-weight: 600; }
+  .axis { font-size: 12px; }
+  .tick { font-size: 11px; fill: #4b5563; }
+  .legend { font-size: 12px; }
+</style>
+<rect width="760" height="420" fill="#ffffff"/>
+<text class="title" x="80" y="32">Applied current protocol</text>
+<rect x="80.0" y="50.0" width="640.0" height="280.0" fill="#f8fafc" stroke="#cbd5e1"/>
+<line x1="80.00" y1="330.0" x2="80.00" y2="335.0" stroke="#64748b"/>
+<text class="tick" x="80.00" y="348.0" text-anchor="middle">0</text>
+<line x1="240.00" y1="330.0" x2="240.00" y2="335.0" stroke="#64748b"/>
+<text class="tick" x="240.00" y="348.0" text-anchor="middle">300</text>
+<line x1="400.00" y1="330.0" x2="400.00" y2="335.0" stroke="#64748b"/>
+<text class="tick" x="400.00" y="348.0" text-anchor="middle">600</text>
+<line x1="560.00" y1="330.0" x2="560.00" y2="335.0" stroke="#64748b"/>
+<text class="tick" x="560.00" y="348.0" text-anchor="middle">900</text>
+<line x1="720.00" y1="330.0" x2="720.00" y2="335.0" stroke="#64748b"/>
+<text class="tick" x="720.00" y="348.0" text-anchor="middle">1200</text>
+<line x1="75.0" y1="330.00" x2="80.0" y2="330.00" stroke="#64748b"/>
+<text class="tick" x="72.0" y="334.00" text-anchor="end">-1.08</text>
+<line x1="75.0" y1="260.00" x2="80.0" y2="260.00" stroke="#64748b"/>
+<text class="tick" x="72.0" y="264.00" text-anchor="end">-0.79</text>
+<line x1="75.0" y1="190.00" x2="80.0" y2="190.00" stroke="#64748b"/>
+<text class="tick" x="72.0" y="194.00" text-anchor="end">-0.50</text>
+<line x1="75.0" y1="120.00" x2="80.0" y2="120.00" stroke="#64748b"/>
+<text class="tick" x="72.0" y="124.00" text-anchor="end">-0.21</text>
+<line x1="75.0" y1="50.00" x2="80.0" y2="50.00" stroke="#64748b"/>
+<text class="tick" x="72.0" y="54.00" text-anchor="end">0.08</text>
+<text class="axis" x="400.00" y="368.0" text-anchor="middle">Time (s)</text>
+<text class="axis" transform="translate(22.00 190.00) rotate(-90)" text-anchor="middle">Current (A, charging-positive)</text>
+<polyline fill="none" stroke="#009E73" stroke-width="2" points="80.00,69.31 88.00,310.69 96.00,310.69 104.00,310.69 112.00,310.69 120.00,310.69 128.00,310.69 136.00,310.69 144.00,310.69 152.00,310.69 160.00,310.69 168.00,310.69 176.00,310.69 184.00,310.69 192.00,310.69 200.00,310.69 208.00,310.69 216.00,310.69 224.00,310.69 232.00,310.69 240.00,310.69 248.00,310.69 256.00,310.69 264.00,310.69 272.00,310.69 280.00,310.69 288.00,310.69 296.00,310.69 304.00,310.69 312.00,310.69 320.00,310.69 328.00,310.69 336.00,310.69 344.00,310.69 352.00,310.69 360.00,310.69 368.00,310.69 376.00,310.69 384.00,310.69 392.00,310.69 400.00,310.69 408.00,310.69 416.00,310.69 424.00,310.69 432.00,310.69 440.00,310.69 448.00,310.69 456.00,310.69 464.00,310.69 472.00,310.69 480.00,310.69 488.00,310.69 496.00,310.69 504.00,310.69 512.00,310.69 520.00,310.69 528.00,310.69 536.00,310.69 544.00,310.69 552.00,310.69 560.00,310.69 568.00,69.31 576.00,69.31 584.00,69.31 592.00,69.31 600.00,69.31 608.00,69.31 616.00,69.31 624.00,69.31 632.00,69.31 640.00,69.31 648.00,69.31 656.00,69.31 664.00,69.31 672.00,69.31 680.00,69.31 688.00,69.31 696.00,69.31 704.00,69.31 712.00,69.31 720.00,69.31"/>
+</svg>

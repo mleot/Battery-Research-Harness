@@ -8,6 +8,7 @@ from pydantic import Field, model_validator
 from battery.domain.base import DomainModel
 from battery.domain.protocol import ProtocolProgram
 from battery.ml.adaptive import GRID, PredictionSpec
+from battery.science.voltage import VoltageScore, voltage_residuals_mv
 from battery.simulation.models import SimulationSpec
 from battery.simulation.solver import Simulator
 
@@ -30,19 +31,6 @@ class VoltageSamples(DomainModel):
         return self
 
 
-class VoltageScore(DomainModel):
-    count: int = Field(ge=2)
-    rmse_mv: float = Field(ge=0)
-    bias_mv: float
-    max_absolute_mv: float = Field(ge=0)
-
-    @model_validator(mode="after")
-    def check_metrics(self) -> Self:
-        if abs(self.bias_mv) > self.rmse_mv + 1e-9 or self.rmse_mv > self.max_absolute_mv + 1e-9:
-            raise ValueError("inconsistent bias, RMSE and peak error")
-        return self
-
-
 def score_voltage(
     samples: VoltageSamples, time_s: tuple[float, ...], voltage_v: tuple[float, ...]
 ) -> VoltageScore:
@@ -55,13 +43,8 @@ def score_voltage(
         or samples.time_s[-1] > time_s[-1]
     ):
         raise ValueError("samples must be covered by the finite prediction grid")
-    errors = 1000 * (np.interp(samples.time_s, time_s, voltage_v) - samples.voltage_v)
-    return VoltageScore(
-        count=len(errors),
-        rmse_mv=np.sqrt(np.mean(errors**2)),
-        bias_mv=np.mean(errors),
-        max_absolute_mv=np.max(abs(errors)),
-    )
+    aligned = np.interp(samples.time_s, time_s, voltage_v)
+    return VoltageScore.from_residuals(voltage_residuals_mv(aligned, samples.voltage_v))
 
 
 def discharge_windows(
