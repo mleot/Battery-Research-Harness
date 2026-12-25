@@ -289,7 +289,7 @@ Applicability: Positive residual means the prediction sits above the measurement
 {
   "evidence": "docs/evidence/drive-cycles.json",
   "method_sha256": "f2bcafa6322ebbd267fcfb215eb1f53c9b520c71f71735ae358cc76de35f58eb",
-  "code_revision": "bf4cd95cb0034be659ccd08cfaa9a9fd389ce5e9",
+  "code_revision": "fc7472751461df23e396ba9ba4e205556079d482",
   "dataset_doi": "10.14279/depositonce-21133"
 }
 ```
