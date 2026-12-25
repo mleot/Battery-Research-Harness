@@ -53,7 +53,7 @@ class ParticleColabTests(unittest.TestCase):
         design = {k: digest(self.data / f"{k}.npz") for k in ("train", "test")}
         design.update(
             version="1.0",
-            pybamm="26.12.0.0",
+            pybamm="26.12.1.0",
             cell03=None,
             labels_per_scale=10000,
             virtual_per_scale=10000,
