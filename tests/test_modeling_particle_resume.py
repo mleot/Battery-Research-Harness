@@ -106,7 +106,7 @@ class ParticleResumeTests(unittest.TestCase):
         self.assertEqual(progress["checkpoint_sha256"], digest(checkpoint))
         # An interrupted render leaves the last completed update, with no partial final report.
         with (
-            patch("benchmarks.particle_worker.render", side_effect=RuntimeError("render")),
+            patch("benchmarks.particle_report.render", side_effect=RuntimeError("render")),
             self.assertRaisesRegex(RuntimeError, "render"),
         ):
             launch(*args, max_steps=6, resume=True)

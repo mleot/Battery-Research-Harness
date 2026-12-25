@@ -14,14 +14,12 @@ import torch
 
 from battery.ml import (
     balancing,
-    particle,
     particle_adaptive,
     particle_checkpoint,
     particle_training,
 )
 from battery.ml.particle_adaptive import Trial, fit, score
 from battery.ml.particle_checkpoint import Chunk, Snapshot
-from benchmarks.particle_report import evaluate, render
 from benchmarks.state_fit import digest
 
 # The largest queue job stores about 4 MB of float32 weights and Adam moments.
@@ -56,7 +54,7 @@ def _save(path: Path, identity: dict, snapshot: Snapshot) -> None:
             temporary.unlink(missing_ok=True)
 
 
-def _load(path: Path, identity: dict) -> Snapshot:
+def read_checkpoint(path: Path) -> tuple[dict, Snapshot]:
     with path.open("rb") as handle:
         expected = handle.read(32)
         payload = handle.read(LIMIT + 1)
@@ -73,27 +71,39 @@ def _load(path: Path, identity: dict) -> Snapshot:
             raise ValueError("invalid checkpoint archive")
     with np.load(io.BytesIO(payload), allow_pickle=False) as saved:
         metadata = json.loads(saved["manifest"].tobytes())
-        if metadata["identity"] != identity:
-            raise ValueError("checkpoint belongs to different job, data, code or runtime")
+        identity = metadata["identity"]
         arrays = {k: saved[k] for k in saved.files if k != "manifest"}
-    spec = identity["job"]["spec"]
     steps, elapsed, history = metadata["completed"], metadata["elapsed_s"], metadata["history"]
-    if (
-        type(steps) is not int
-        or not 0 < steps <= spec["steps"]
-        or not (0 <= elapsed < float("inf"))
-    ):
+    if type(steps) is not int or steps < 1 or not (0 <= elapsed < float("inf")):
+        raise ValueError("invalid checkpoint progress")
+    return identity, Snapshot(steps, elapsed, history, arrays)
+
+
+def validate_progress(snapshot: Snapshot, spec: dict) -> None:
+    steps = snapshot.completed
+    if steps > spec["steps"]:
         raise ValueError("invalid checkpoint progress")
     recorded = list(range(0, steps, spec["record_every"]))
     if steps == spec["steps"] and recorded[-1] != steps - 1:
         recorded.append(steps - 1)
-    if [row["step"] for row in history] != recorded:
+    if [row["step"] for row in snapshot.history] != recorded:
         raise ValueError("invalid checkpoint history")
-    return Snapshot(steps, elapsed, history, arrays)
+
+
+def _load(path: Path, identity: dict) -> Snapshot:
+    actual, snapshot = read_checkpoint(path)
+    if actual != identity:
+        raise ValueError("checkpoint belongs to different job, data, code or runtime")
+    validate_progress(snapshot, identity["job"]["spec"])
+    return snapshot
 
 
 def _identity(job: dict, design: dict, device: str) -> dict:
-    modules = (balancing, particle, particle_adaptive, particle_checkpoint, particle_training)
+    modules = (balancing, particle_adaptive, particle_checkpoint, particle_training)
+    source = {m.__name__: digest(Path(m.__file__)) for m in modules}
+    source["battery.ml.particle"] = digest(
+        Path(particle_adaptive.__file__).with_name("particle.py")
+    )
     return dict(
         version="1.0",
         metric="mean surface NMAPE (%) against synthetic SPM",
@@ -102,7 +112,7 @@ def _identity(job: dict, design: dict, device: str) -> dict:
         length=job["length"],
         runner=digest(Path(__file__)),
         queue_sha256=digest(Path(__file__).with_name("particle_queue.py")),
-        source={m.__name__: digest(Path(m.__file__)) for m in modules},
+        source=source,
         device=torch.cuda.get_device_name() if device == "cuda" else device,
         runtime=dict(
             python=platform.python_version(),
@@ -147,7 +157,6 @@ def work(
             if hashlib.file_digest(handle, "sha256").hexdigest() != design[split]:
                 raise ValueError(f"changed {split} data")
     with np.load(data / "train.npz", allow_pickle=False) as train:
-        initial = float(train["initial"])
         constants = tuple(map(float, train["constants"]))
         virtual = (
             train[f"virtual{scale}"]
@@ -161,8 +170,16 @@ def work(
         )
     arrays, details = fit(spec, virtual, x, y, constants, device, chunk=chunk)
     completed = details.pop("completed_steps")
-    elapsed = details["elapsed_s"]
-    remaining = spec.steps - completed
+    result = progress(checkpoint, completed, spec.steps, details["elapsed_s"], units_per_hour)
+    if not result["remaining_steps"]:
+        publish(data, destination, identity, arrays, details, result)
+    return result
+
+
+def progress(
+    checkpoint: Path, completed: int, steps: int, elapsed: float, units_per_hour: float | None
+) -> dict:
+    remaining = steps - completed
     seconds = elapsed * remaining / completed
     result = dict(
         completed_steps=completed,
@@ -177,8 +194,19 @@ def work(
             estimated_units=elapsed * units_per_hour / 3600,
             estimated_remaining_units=seconds * units_per_hour / 3600,
         )
-    if remaining:
-        return result
+    return result
+
+
+def publish(
+    data: Path, destination: Path, identity: dict, arrays: dict, details: dict, result: dict
+) -> None:
+    from benchmarks.particle_report import evaluate, render
+
+    job = identity["job"]
+    spec = Trial(**job["spec"])
+    scale = (1.0, 0.1).index(job["length"])
+    with np.load(data / "train.npz", allow_pickle=False) as train:
+        initial = float(train["initial"])
     with np.load(data / "test.npz", allow_pickle=False) as test:
         scores = score(arrays, initial, test, scale)
     # A crash during scoring, replay or publication can resume the final checkpoint.
@@ -199,4 +227,3 @@ def work(
         (stage / "report.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
         (stage / "index.html").write_text(render(evaluate(stage, data)), encoding="utf-8")
         stage.rename(destination)
-    return result

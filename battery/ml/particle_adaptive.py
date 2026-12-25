@@ -8,7 +8,6 @@ import torch
 from torch import Tensor
 
 from battery.ml.balancing import METHODS, Balancer
-from battery.ml.particle import application_currents, operator_field, surface_nmapes
 from battery.ml.particle_checkpoint import Chunk, capture, restore
 from battery.ml.particle_training import Operators, Training, collocation, residuals
 
@@ -187,6 +186,8 @@ def score(
     arrays: dict[str, np.ndarray], initial: float, test: dict[str, np.ndarray], scale: int
 ) -> dict:
     """Mean raw surface NMAPE on independent Gaussian and application profiles."""
+    from battery.ml.particle import application_currents, operator_field, surface_nmapes
+
     groups = {}
     validation = f"id{scale}"
     for name in (validation, *application_currents()):

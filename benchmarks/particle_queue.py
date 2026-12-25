@@ -3,6 +3,8 @@
 import argparse
 import json
 import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import asdict, replace
 from pathlib import Path
 
@@ -48,17 +50,8 @@ def plan(data: Path, out: Path) -> None:
     (out / "queue.json").write_text(json.dumps(dict(design=design, jobs=jobs()), indent=2) + "\n")
 
 
-def launch(
-    data: Path,
-    out: Path,
-    index: int,
-    device: str,
-    *,
-    max_steps: int | None = None,
-    resume: bool = False,
-    every: int = 500,
-    units_per_hour: float | None = None,
-) -> None:
+@contextmanager
+def scheduled(data: Path, out: Path, index: int) -> Iterator[tuple[dict, dict, Path, Path]]:
     # POSIX workers share one writer. Closing the descriptor releases the lock even on a crash.
     with (out / "queue.json").open() as schedule:
         if os.name == "posix":
@@ -76,12 +69,27 @@ def launch(
         job = queue["jobs"][index]
         destination = out / f"job-{index:02d}"
         checkpoint = out / f"job-{index:02d}.checkpoint"
-        if max_steps is None and (resume or units_per_hour is not None or every != 500):
-            raise ValueError("use --max-steps with checkpoint options")
         if checkpoint.is_symlink():
             raise ValueError("unexpected checkpoint link")
         if destination.exists() or destination.is_symlink():
             raise FileExistsError(destination)
+        yield job, queue["design"], destination, checkpoint
+
+
+def launch(
+    data: Path,
+    out: Path,
+    index: int,
+    device: str,
+    *,
+    max_steps: int | None = None,
+    resume: bool = False,
+    every: int = 500,
+    units_per_hour: float | None = None,
+) -> None:
+    with scheduled(data, out, index) as (job, design, destination, checkpoint):
+        if max_steps is None and (resume or units_per_hour is not None or every != 500):
+            raise ValueError("use --max-steps with checkpoint options")
         if max_steps is not None:
             from benchmarks.particle_worker import work
 
@@ -90,7 +98,7 @@ def launch(
                 destination,
                 checkpoint,
                 job,
-                queue["design"],
+                design,
                 device,
                 resume=resume,
                 max_steps=max_steps,
