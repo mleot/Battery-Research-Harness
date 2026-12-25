@@ -156,7 +156,8 @@ Omit `--all` to import just the rate and HPPC starter files.
 
 ## On-demand MCP dataset sourcing
 
-[Enable the pinned BDA Faraday dataset](docs/remote-dataset-sourcing.md) alongside a local catalog,
+[Enable BDA Faraday](docs/remote-dataset-sourcing.md) or
+[Battery Archive](docs/remote-dataset-sourcing.md#battery-archive) alongside a local catalog,
 prepare its exact revision, or fetch it on the first exact cycle-capacity request. A verified
 cache supports subsequent offline analysis.
 

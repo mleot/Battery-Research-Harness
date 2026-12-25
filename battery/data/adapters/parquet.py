@@ -14,7 +14,7 @@ from battery.data.validation import (
 )
 from battery.domain.base import DomainModel
 from battery.domain.cell import Cell, CellDesign
-from battery.domain.dataset import DatasetOrigin, DatasetRef
+from battery.domain.dataset import DatasetOrigin, DatasetRef, archive_cell_id
 from battery.domain.protocol import Protocol, ProtocolFamily, TestRun
 from battery.domain.provenance import ArtifactRef
 from battery.domain.segment import DataSegment
@@ -121,7 +121,10 @@ class LocalParquetRepository:
             if test_run_id is not None and dataset.source.test_run_id != test_run_id:
                 continue
             dataset_cell_id, protocol = self._dataset_context(dataset)
-            if cell_id is not None and dataset_cell_id != cell_id:
+            if (
+                cell_id is not None
+                and (dataset_cell_id or archive_cell_id(dataset.source.upstream)) != cell_id
+            ):
                 continue
             if design_id is not None:
                 if dataset_cell_id is None:

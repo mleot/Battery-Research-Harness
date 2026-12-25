@@ -7,6 +7,7 @@ from typing import Protocol as Interface
 
 from pydantic import JsonValue
 
+from battery.data.adapters.battery_archive import ArchiveExport, BatteryArchiveSource
 from battery.data.adapters.bda import BdaFaradaySource
 from battery.data.adapters.parquet import LocalArtifactStore, LocalParquetRepository
 from battery.data.repository import ArtifactStore, BatteryRepository, RemoteDatasetSource
@@ -170,7 +171,14 @@ def main() -> None:
         default=None,
         help="Optional directory for persisting detailed analysis artifacts",
     )
-    parser.add_argument(
+    sources = parser.add_mutually_exclusive_group()
+    sources.add_argument(
+        "--battery-archive-cache",
+        type=Path,
+        help="Enable the Sandia sample or a pinned local export",
+    )
+    parser.add_argument("--battery-archive-export", type=Path, help="Local export JSON manifest")
+    sources.add_argument(
         "--bda-cache", type=Path, help="Enable the pinned Faraday BDA dataset in this cache"
     )
     parser.add_argument(
@@ -187,6 +195,15 @@ def main() -> None:
     repo = LocalParquetRepository(args.catalog)
     store = LocalArtifactStore(args.artifacts) if args.artifacts is not None else None
     remote = BdaFaradaySource(args.bda_cache) if args.bda_cache is not None else None
+    if args.battery_archive_export and not args.battery_archive_cache:
+        parser.error("--battery-archive-export requires --battery-archive-cache")
+    if args.battery_archive_cache:
+        export = (
+            ArchiveExport.model_validate_json(args.battery_archive_export.read_bytes())
+            if args.battery_archive_export
+            else None
+        )
+        remote = BatteryArchiveSource(args.battery_archive_cache, export=export)
     server = create_mcp_server(
         repo=repo,
         artifact_store=store,
