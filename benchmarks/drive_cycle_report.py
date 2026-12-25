@@ -11,6 +11,7 @@ import argparse
 import json
 from collections.abc import Sequence
 from hashlib import sha256
+from math import isfinite
 from pathlib import Path
 from tempfile import TemporaryFile
 from typing import Literal, Self
@@ -19,15 +20,25 @@ from zipfile import ZipFile
 from pydantic import Field, JsonValue, model_validator
 
 from battery.domain.base import DomainModel, NonBlankText
-from battery.ml.drive_cycles import DriveCalibration, predict_holdout
+from battery.ml import drive_cycles
+from battery.ml.drive_cycles import HORIZON_S, INITIAL_STEP_S, DriveCalibration, predict_holdout
 from battery.ml.replay import score_voltage
 from battery.science.voltage import voltage_residuals_mv
+from battery.simulation.calibration import FULL
 from battery.tools.run_report import detect_code_revision
+from benchmarks import drive_cycles as adapter
 from benchmarks.drive_cycles import DOI, PARTS, PROFILES, URL, read, verified_range
 from benchmarks.measured_inspector import EVIDENCE, verify_gate
 
 REPORT_SCHEMA = "tu-berlin-drive-report.v1"
-SNAPSHOT = Path("docs/evidence/tu-berlin-drives")
+DEFAULT_OUTPUT = Path("examples/generated/tu-berlin-figures")
+DATASET = "Lithium-Ion Battery Drive Cycle Dataset"
+LICENSE_URL = "https://creativecommons.org/licenses/by/4.0/"
+CREDIT = (
+    f"Jiaqi Yao, {DATASET}, Technische Universität Berlin (2024), "
+    f"https://doi.org/{DOI}, CC BY 4.0 ({LICENSE_URL}). "
+    "Selected 300 s windows, shifted time origins and derived model comparisons."
+)
 SCORE_TOLERANCE_MV = 1e-5
 MEASURED_COLOR = "#000000"
 SPME_COLOR = "#D55E00"
@@ -179,6 +190,7 @@ def _svg_open(width: int, height: int, label: str) -> list[str]:
     return [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
         f'viewBox="0 0 {width} {height}" role="img" aria-label="{_xml(label)}">',
+        f"<desc>{_xml(CREDIT)}</desc>",
         "<style>",
         "  text { font-family: Helvetica, Arial, sans-serif; fill: #111827; }",
         "  .axis { font-size: 16px; }",
@@ -253,7 +265,7 @@ def _line_series(
     ]
     dash_attr = f' stroke-dasharray="{dash}"' if dash else ""
     parts.append(
-        f'<polyline fill="none" stroke="{color}" stroke-width="{width}"{dash_attr} '
+        f'<polyline fill="none" stroke="{_xml(color)}" stroke-width="{width}"{dash_attr} '
         f'points="{_polyline(points)}"/>'
     )
 
@@ -279,7 +291,7 @@ def _legend(
         dash_attr = f' stroke-dasharray="{dash}"' if dash else ""
         parts.append(
             f'<line x1="{cursor_x:.1f}" y1="{y:.1f}" x2="{cursor_x + 22:.1f}" '
-            f'y2="{y:.1f}" stroke="{color}" stroke-width="2.4"{dash_attr}/>'
+            f'y2="{y:.1f}" stroke="{_xml(color)}" stroke-width="2.4"{dash_attr}/>'
         )
         parts.append(
             f'<text class="legend" x="{cursor_x + 28:.1f}" y="{y + 4:.1f}">{_xml(label)}</text>'
@@ -334,7 +346,7 @@ def render_voltage(
         y_label="Voltage [V]",
         y_digits=3,
     )
-    rank = {"Nominal SPMe": 0, "Measured": 1, "Dynamic": 2}
+    rank = {"Measured": 0, "Nominal SPMe": 1, "Dynamic": 2}
     for color, label, ys in sorted(series, key=lambda item: rank.get(item[1], 1)):
         _line_series(
             parts,
@@ -436,7 +448,9 @@ def _result_label(row: dict[str, JsonValue]) -> str:
         return "Pass"
     if row["above_training_peak"]:
         return "Above peak"
-    return "Worse than SPMe"
+    if row["dynamic"]["rmse_mv"] > row["spme"]["rmse_mv"]:
+        return "Worse than SPMe"
+    return "Missed 10% improvement"
 
 
 def _round_score(value: float) -> float:
@@ -511,6 +525,10 @@ def render_report_markdown(report: DriveReport) -> str:
         "This report overlays measured LG M50LT voltage on the eight held-out TU Berlin",
         "drives against nominal Chen2020 SPMe and the frozen NMC063 dynamic correction.",
         "",
+        f"Measurements from Jiaqi Yao, [{DATASET}](https://doi.org/{DOI}), "
+        f"Technische Universität Berlin (2024), [CC BY 4.0]({LICENSE_URL}). "
+        "We selected 300 s segments, shifted their time origins and added model comparisons.",
+        "",
         "## What ran",
         "",
     ]
@@ -518,6 +536,8 @@ def render_report_markdown(report: DriveReport) -> str:
         lines.append(f"{step.order}. **{step.name}.** {step.detail}")
     lines.extend(["", "## Inputs", ""])
     for key, value in report.inputs.items():
+        if key == "attribution":
+            continue
         if isinstance(value, (dict, list)):
             lines.append(f"- {key}:")
             lines.append("")
@@ -542,14 +562,18 @@ def render_report_markdown(report: DriveReport) -> str:
     held_out = report.results["held_out"]
     if not isinstance(held_out, list):
         raise TypeError("held_out results must be a list")
-    lines.append("Held-out RMSE in mV on the 3,300 native knots:")
+    lines.append(
+        "Each drive has 3,300 native samples. A pass requires at least 10% lower RMSE "
+        "than both nominal SPMe and the static fit, with peak current within the training range."
+    )
     lines.append("")
     for row in held_out:
         if not isinstance(row, dict):
             raise TypeError("held-out row must be an object")
         lines.append(
             f"- {row['cell']} {_display_name(str(row['profile']))}: "
-            f"SPMe {row['spme_rmse_mv']} mV, dynamic {row['dynamic_rmse_mv']} mV, "
+            f"RMSE for SPMe {row['spme_rmse_mv']} mV, static {row['static_rmse_mv']} mV, "
+            f"dynamic {row['dynamic_rmse_mv']} mV, "
             f"dynamic bias {row['dynamic_bias_mv']} mV, peak {row['dynamic_peak_mv']} mV, "
             f"{row['result']}."
         )
@@ -593,6 +617,23 @@ def build_drive_report(
     records = study["held_out"]
     if [(row["cell"], row["profile"]) for row in records] != list(HELD_OUT):
         raise ValueError("changed holdout selection")
+    if study["passes_all_profiles"] is not all(row["passes"] for row in records):
+        raise ValueError("stale aggregate decision")
+    if (
+        curve.cell != "NMC063"
+        or curve.profiles != PROFILES["NMC063"]
+        or study["initial_soc"] != FULL
+        or study["initial_step_s"] != INITIAL_STEP_S
+        or study["horizon_s"] != HORIZON_S
+        or study["ambient_c"] != 25
+        or study["parameter_set"] != "Chen2020"
+        or study["dataset"]["doi"] != DOI
+        or study["method_sha256"]
+        != sha256(
+            Path(drive_cycles.__file__).read_bytes() + Path(adapter.__file__).read_bytes()
+        ).hexdigest()
+    ):
+        raise ValueError("stale drive method or inputs")
     figures_svg: dict[str, str] = {}
     trajectories: dict[str, JsonValue] = {}
     result_rows: list[dict[str, JsonValue]] = []
@@ -613,11 +654,13 @@ def build_drive_report(
                 recorded = record[key]
                 if (
                     any(
-                        abs(recorded[field] - value) > SCORE_TOLERANCE_MV
+                        not isfinite(recorded[field])
+                        or abs(recorded[field] - value) > SCORE_TOLERANCE_MV
                         for field, value in score.model_dump().items()
                         if field != "count"
                     )
                     or recorded["count"] != score.count
+                    or score.count != 3300
                 ):
                     raise ValueError("holdout replay disagrees with frozen evidence")
             verify_gate(
@@ -721,6 +764,7 @@ def build_drive_report(
             "doi": DOI,
             "url": URL,
             "license": "CC BY 4.0",
+            "attribution": CREDIT,
             "training_cell": "NMC063",
             "held_out_cells": ["NMC068", "NMC069"],
             "source_sha256": {
@@ -753,8 +797,8 @@ def build_drive_report(
         ),
         exclusions=(
             "Training drives on NMC063 are not plotted.",
-            "Offset-only and static fits are scored in the source evidence and omitted from the overlays.",
-            "No raw measurement files are distributed with this snapshot.",
+            "Offset-only and static fits are omitted from the overlays.",
+            "The JSON includes measured time, current and voltage excerpts. Full CSVs are omitted.",
             "The generated mobile reader is not committed.",
         ),
         provenance={
@@ -769,7 +813,8 @@ def build_drive_report(
 
 
 def write_report(directory: Path, report: DriveReport, figures: dict[str, str]) -> None:
-    directory.mkdir(parents=True, exist_ok=True)
+    # Never replace a committed snapshot or follow a pre-existing output symlink.
+    directory.mkdir(parents=True, exist_ok=False)
     for figure in report.figures:
         if figure.produced:
             (directory / figure.filename).write_text(figures[figure.filename], encoding="utf-8")
@@ -783,10 +828,14 @@ def write_report(directory: Path, report: DriveReport, figures: dict[str, str]) 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cache", type=Path)
-    parser.add_argument("output", type=Path, nargs="?", default=SNAPSHOT)
+    parser.add_argument(
+        "output", type=Path, nargs="?", default=DEFAULT_OUTPUT, help="new output directory"
+    )
     parser.add_argument("--download", action="store_true")
     parser.add_argument("--code-revision")
     args = parser.parse_args(argv)
+    if args.output.exists() or args.output.is_symlink():
+        parser.error("choose an unused output directory")
     report, figures = build_drive_report(
         args.cache, download=args.download, code_revision=args.code_revision
     )

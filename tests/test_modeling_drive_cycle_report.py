@@ -1,6 +1,7 @@
 """Drive-cycle report generation refuses missing measured files and keeps overlays visible."""
 
 import importlib.util
+import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -8,13 +9,16 @@ from tempfile import TemporaryDirectory
 SIM = importlib.util.find_spec("pybamm") is not None
 if SIM:
     from benchmarks.drive_cycle_report import (
+        EVIDENCE,
         FIGURE_FILES,
         MissingFigureError,
         build_drive_report,
+        load_report,
         render_current,
         render_residual,
         render_voltage,
         require_produced_figures,
+        write_report,
     )
 
 
@@ -25,6 +29,34 @@ class DriveReportTests(unittest.TestCase):
             cache = Path(directory) / "missing"
             with self.assertRaises(FileNotFoundError):
                 build_drive_report(cache, download=False)
+
+    def test_refuse_stale_gate_and_method_before_opening_cache(self) -> None:
+        with TemporaryDirectory() as directory:
+            missing = Path(directory) / "missing"
+            evidence = Path(directory) / "record.json"
+            for key, value in [
+                ("passes_all_profiles", True),
+                ("initial_soc", 0.5),
+                ("method_sha256", "f" * 64),
+            ]:
+                with self.subTest(key=key):
+                    study = json.loads(EVIDENCE.read_text())
+                    study[key] = value
+                    evidence.write_text(json.dumps(study))
+                    with self.assertRaisesRegex(ValueError, "stale"):
+                        build_drive_report(missing, evidence=evidence)
+
+    def test_existing_report_directory_is_untouched(self) -> None:
+        report = load_report(EVIDENCE.parent / "tu-berlin-drives/report.json")
+        with TemporaryDirectory() as directory:
+            output = Path(directory)
+            target = output / "original"
+            target.write_text("keep")
+            figure = report.figures[0].filename
+            (output / figure).symlink_to(target)
+            with self.assertRaises(FileExistsError):
+                write_report(output, report, {figure: "overwrite"})
+            self.assertEqual(target.read_text(), "keep")
 
     def test_voltage_overlay_keeps_modeled_traces_visible(self) -> None:
         time_s = (0.0, 1.0, 2.0)
@@ -40,6 +72,12 @@ class DriveReportTests(unittest.TestCase):
         self.assertIn("Voltage [V]", svg)
         self.assertIn('stroke-dasharray="8 4"', svg)
         self.assertIn('stroke-dasharray="2 3"', svg)
+        strokes = [
+            line.split('stroke="')[1][:7]
+            for line in svg.splitlines()
+            if line.startswith("<polyline")
+        ]
+        self.assertEqual(strokes, ["#000000", "#D55E00", "#0072B2"])
         current = render_current(time_s, (0.0, -1.0, -2.0))
         self.assertIn("Current [A]", current)
         residual = render_residual(
