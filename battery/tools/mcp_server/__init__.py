@@ -12,8 +12,9 @@ from battery.data.adapters.bda import BdaFaradaySource
 from battery.data.adapters.parquet import LocalArtifactStore, LocalParquetRepository
 from battery.data.repository import ArtifactStore, BatteryRepository, RemoteDatasetSource
 from battery.tools.registry import RegisteredTool, ToolRegistry
+from battery.tools.review import analysis_review
 from battery.tools.runtime import build_default_registry
-from battery.tools.schemas import ToolResult
+from battery.tools.schemas import CapacityResult, DCRResult, ToolResult
 
 
 def list_mcp_tools(registry: ToolRegistry) -> tuple[dict[str, JsonValue], ...]:
@@ -87,6 +88,8 @@ _SERVER_INSTRUCTIONS = (
     "(3) Invoke analyze_dcr or analyze_cycle_capacity with discovered IDs and explicit method "
     "settings; analyze_cycle_capacity can also prepare a matching remote dataset when given an "
     "exact dataset key. "
+    "Show the short review first, including exclusions and diagnostics. Use structuredContent "
+    "for exact values, full rows and provenance. "
     "Conventions: stored cycling current is charging-positive (A), time in seconds (s), "
     "voltage in volts (V), temperature in Celsius (C), and resistance in ohms."
 )
@@ -125,6 +128,15 @@ def create_mcp_server(
             "Install it with: python -m pip install -e '.[mcp]'"
         ) from error
 
+    class ReviewMetadata(FuncMetadata):
+        def convert_result(self, result: ToolResult) -> object:
+            response = super().convert_result(result)
+            if isinstance(result, DCRResult | CapacityResult):
+                from mcp.types import TextContent
+
+                response.content.insert(0, TextContent(type="text", text=analysis_review(result)))
+            return response
+
     mcp_tools = []
     for capability in registry.list_capabilities():
         tool = registry.get(capability.name, capability.version)
@@ -136,7 +148,7 @@ def create_mcp_server(
                 "model_config": tool.request_type.model_config,
             },
         )
-        fn_metadata = FuncMetadata(
+        fn_metadata = ReviewMetadata(
             arg_model=strict_arg_model,
             output_model=tool.result_type,
         )

@@ -391,6 +391,10 @@ class LiveMCPSmokeTests(unittest.TestCase):
                         },
                     )
                     self.assertFalse(cap_call.is_error)
+                    self.assertIn("Discharge (Ah)", cap_call.content[0].text)
+                    self.assertEqual(
+                        json.loads(cap_call.content[1].text), cap_call.structured_content
+                    )
                     capacity = CapacityResult.model_validate(_extract_tool_payload(cap_call))
                     self.assertEqual(capacity.status, "success")
                     self.assertGreater(len(capacity.cycles), 0)

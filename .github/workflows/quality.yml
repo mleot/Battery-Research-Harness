@@ -11,6 +11,8 @@ permissions:
 jobs:
   quality:
     name: Repository quality
+    outputs:
+      stats: ${{ steps.tests.outputs.stats }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -29,12 +31,15 @@ jobs:
       - name: Check architecture and code shapes
         run: python -m scripts.check_architecture
       - name: Run tests
-        run: python -m unittest discover -s tests -v
+        id: tests
+        run: python -m scripts.review_tests
       - name: Import installed package
         run: python -I -c "import battery"
 
   mcp_quality:
     name: MCP integration
+    outputs:
+      stats: ${{ steps.tests.outputs.stats }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -47,13 +52,16 @@ jobs:
       - name: Install package with MCP extra
         run: python -m pip install ".[dev,mcp]"
       - name: Run tests with MCP extra
-        run: python -m unittest discover -s tests -v
+        id: tests
+        run: python -m scripts.review_tests
       - name: Verify installed MCP server and packaged skill
         run: |
           python -I -c "from battery.tools.mcp_server.prototype import Skills; assert Skills().resources()"
 
   modeling:
     name: Physics and neural operators
+    outputs:
+      stats: ${{ steps.tests.outputs.stats }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -71,6 +79,35 @@ jobs:
           python -m pip install "torch>=2.5,<3" --index-url https://download.pytorch.org/whl/cpu
           python -m pip install ".[ml,mcp,api]"
       - name: Exercise real solvers, derivatives, training, workflow and stdio
+        id: tests
         run: |
           python -I -c "import pybamm, torch, mcp"
-          python -m unittest discover -s tests -p 'test_modeling*.py' -v
+          python -m scripts.review_tests 'test_modeling*.py'
+
+  review:
+    name: Change evidence
+    if: always()
+    needs: [quality, mcp_quality, modeling]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.11"
+      - name: Write review to the run summary
+        env:
+          CHECKS: ${{ toJSON(needs) }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          CHANGE_TITLE: ${{ github.event.pull_request.title }}
+        run: python -m scripts.change_review
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: review-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            build/review/review.json
+            build/review/review.md
+          if-no-files-found: error

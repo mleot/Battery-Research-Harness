@@ -98,7 +98,9 @@ class PrototypeTests(unittest.TestCase):
                 ],
             )
             call = {"name": "analyze_dcr", "arguments": {}}
-            immediate = rpc("tools/call", call, caps={})["result"]["structuredContent"]
+            response = rpc("tools/call", call, caps={})["result"]
+            self.assertIn("Median (Ω)", response["content"][0]["text"])
+            immediate = response["structuredContent"]
             task = rpc("tools/call", call)["result"]
             self.assertEqual(task["resultType"], "task")
             key = {"taskId": task["taskId"]}
@@ -109,6 +111,7 @@ class PrototypeTests(unittest.TestCase):
                     break
                 time.sleep(state["pollIntervalMs"] / 1000)
             self.assertEqual(state["status"], "completed")
+            self.assertIn("Median (Ω)", state["result"]["content"][0]["text"])
             self.assertEqual(
                 state["result"]["structuredContent"]["summaries"], immediate["summaries"]
             )
@@ -154,9 +157,9 @@ class PrototypeTests(unittest.TestCase):
                 )["result"]
                 self.assertTrue(result["isError"])
             answer = {"sign": {"action": "accept", "content": {"chargingPositive": True}}}
-            result = rpc("tools/call", {**retry, "inputResponses": answer}, caps=caps)["result"][
-                "structuredContent"
-            ]
+            uploaded = rpc("tools/call", {**retry, "inputResponses": answer}, caps=caps)["result"]
+            self.assertIn("Median (Ω)", uploaded["content"][0]["text"])
+            result = uploaded["structuredContent"]
             self.assertEqual(result["status"], "success")
             baseline = rpc("tools/call", {"name": "analyze_dcr", "arguments": {}}, caps={})[
                 "result"

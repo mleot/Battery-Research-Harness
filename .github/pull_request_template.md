@@ -4,7 +4,7 @@
 
 ## Acceptance criteria and evidence
 
-<!-- Describe the expected behavior and pair each criterion with a test, CI run, or reproducible observation. Mark pending evidence explicitly. -->
+<!-- Describe the expected behavior and pair each criterion with a test, CI run, or reproducible observation. Mark pending evidence explicitly. Link the illustrated packet for a scientific result and identify the main limitation. The Quality summary lists changed records and check outcomes automatically. -->
 
 | Expected behavior | Evidence |
 | --- | --- |
