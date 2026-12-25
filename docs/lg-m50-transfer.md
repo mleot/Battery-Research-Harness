@@ -34,6 +34,9 @@ A committed snapshot is in
 | Start voltage, residual, histogram | First 1200 s against the frozen residual and the prior calibration |
 
 Axis labels use PyBaMM-style units next to the axis. Plots have no title.
+On voltage overlays the calibrated trace is dashed and drawn on top of the
+measured trace, so the two series stay distinguishable when they overlap.
+The frozen residual is dotted on the start-window voltage plots.
 The 5.0 A and 7.5 A discharges are omitted: the residual model does not
 cover those rates, and 7.5 A failed the original calibration transfer claim.
 

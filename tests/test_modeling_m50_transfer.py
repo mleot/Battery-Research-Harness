@@ -35,6 +35,8 @@ class TransferReportPlotTests(unittest.TestCase):
         self.assertIn("Time [h]", svg)
         self.assertIn("Voltage [V]", svg)
         self.assertIn("Measured", svg)
+        self.assertIn("Calibrated SPMe", svg)
+        self.assertIn('stroke-dasharray="8 4"', svg)
         self.assertNotIn('class="title"', svg)
         self.assertIn('width="520"', svg)
 

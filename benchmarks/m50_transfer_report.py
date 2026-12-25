@@ -293,13 +293,16 @@ def _legend(
     x: float,
     y: float,
     horizontal: bool = False,
+    styled: bool = False,
 ) -> None:
     cursor_x = x
     cursor_y = y
     for color, label in items:
+        dash = _series_dash(label) if styled else None
+        dash_attr = f' stroke-dasharray="{dash}"' if dash else ""
         parts.append(
             f'<line x1="{cursor_x:.1f}" y1="{cursor_y:.1f}" x2="{cursor_x + 22:.1f}" '
-            f'y2="{cursor_y:.1f}" stroke="{color}" stroke-width="2.4"/>'
+            f'y2="{cursor_y:.1f}" stroke="{color}" stroke-width="2.4"{dash_attr}/>'
         )
         parts.append(
             f'<text class="legend" x="{cursor_x + 28:.1f}" y="{cursor_y + 4:.1f}">'
@@ -340,12 +343,24 @@ def render_current(time_h: Sequence[float], current_a: Sequence[float]) -> str:
     return "\n".join(parts) + "\n"
 
 
+def _series_dash(label: str) -> str | None:
+    if label == "Calibrated SPMe":
+        return "8 4"
+    if label == "Frozen residual":
+        return "2 3"
+    return None
+
+
 def _draw_order(
     series: Sequence[tuple[str, str, Sequence[float]]],
 ) -> list[tuple[str, str, Sequence[float]]]:
-    measured = [item for item in series if item[1] == "Measured"]
-    models = [item for item in series if item[1] != "Measured"]
-    return [*models, *measured]
+    rank = {
+        "Nominal SPMe": 0,
+        "Measured": 1,
+        "Frozen residual": 2,
+        "Calibrated SPMe": 3,
+    }
+    return sorted(series, key=lambda item: rank.get(item[1], 1))
 
 
 def render_voltage(
@@ -372,7 +387,7 @@ def render_voltage(
         y_digits=3,
     )
     for color, label, ys in _draw_order(series):
-        width_px = 2.6 if label == "Measured" else 2.2
+        width_px = 2.6 if label in {"Calibrated SPMe", "Frozen residual"} else 2.2
         _line_series(
             parts,
             time,
@@ -382,13 +397,14 @@ def render_voltage(
             y_domain=y_domain,
             color=color,
             width=width_px,
+            dash=_series_dash(label),
         )
     items = [(color, label) for color, label, _ in series]
     if len(items) > 3:
-        _legend(parts, items[:2], x=78.0, y=332.0, horizontal=True)
-        _legend(parts, items[2:], x=78.0, y=352.0, horizontal=True)
+        _legend(parts, items[:2], x=78.0, y=332.0, horizontal=True, styled=True)
+        _legend(parts, items[2:], x=78.0, y=352.0, horizontal=True, styled=True)
     else:
-        _legend(parts, items, x=78.0, y=342.0, horizontal=True)
+        _legend(parts, items, x=78.0, y=342.0, horizontal=True, styled=True)
     parts.append("</svg>")
     return "\n".join(parts) + "\n"
 
@@ -515,8 +531,12 @@ def render_overview(
                 f'<line x1="{box[0]}" y1="{zero_y:.2f}" x2="{box[2]}" y2="{zero_y:.2f}" '
                 'stroke="#6b7280" stroke-dasharray="4 4"/>'
             )
-        for color, name, ys in _draw_order(series):
-            width_px = 2.6 if name == "Measured" else 2.0
+        voltage_panel = y_label.startswith("Voltage")
+        draw_series = _draw_order(series) if voltage_panel else list(series)
+        for color, name, ys in draw_series:
+            width_px = (
+                2.4 if voltage_panel and name in {"Calibrated SPMe", "Frozen residual"} else 2.0
+            )
             _line_series(
                 parts,
                 time,
@@ -526,11 +546,19 @@ def render_overview(
                 y_domain=y_domain,
                 color=color,
                 width=width_px,
+                dash=_series_dash(name) if voltage_panel else None,
             )
         for color, name, _ys in series:
             if (color, name) not in legend_items:
                 legend_items.append((color, name))
-    _legend(parts, legend_items, x=70.0, y=590.0, horizontal=True)
+    _legend(
+        parts,
+        legend_items,
+        x=70.0,
+        y=590.0,
+        horizontal=True,
+        styled=y_label.startswith("Voltage"),
+    )
     parts.append("</svg>")
     return "\n".join(parts) + "\n"
 
@@ -765,7 +793,7 @@ def _figure_specs(produced: dict[str, bool], exclusion: dict[str, str]) -> tuple
     add(
         "cal-voltage-overview",
         "Calibration voltage overview",
-        "Measured and calibrated SPMe voltage in V versus time in h on cells 03 and 04 at 0.5 A and 2.5 A.",
+        "Measured and calibrated SPMe voltage in V versus time in h on cells 03 and 04 at 0.5 A and 2.5 A. Calibrated SPMe is the dashed blue trace.",
         "h",
         "V",
         "Full-discharge calibration window from 0.5 to 4.0 Ah withdrawn.",
@@ -781,7 +809,7 @@ def _figure_specs(produced: dict[str, bool], exclusion: dict[str, str]) -> tuple
     add(
         "dyn-voltage-overview",
         "Residual-start voltage overview",
-        "Measured voltage, frozen residual, calibrated SPMe and nominal SPMe in V versus time in s.",
+        "Measured voltage, frozen residual, calibrated SPMe and nominal SPMe in V versus time in s. Calibrated SPMe is dashed and the frozen residual is dotted.",
         "s",
         "V",
         "Discharge-start window through 1200 s after the first loaded sample.",
@@ -807,7 +835,7 @@ def _figure_specs(produced: dict[str, bool], exclusion: dict[str, str]) -> tuple
         add(
             _figure_id("cal-voltage", cell, step),
             f"Cell {cell} {load} calibration voltage",
-            f"Measured, calibrated SPMe and nominal SPMe voltage in V versus time in h for cell {cell} at {load}.",
+            f"Measured, calibrated SPMe and nominal SPMe voltage in V versus time in h for cell {cell} at {load}. Calibrated SPMe is the dashed blue trace.",
             "h",
             "V",
             "Scoring samples lie between 0.5 and 4.0 Ah withdrawn.",
@@ -831,7 +859,7 @@ def _figure_specs(produced: dict[str, bool], exclusion: dict[str, str]) -> tuple
         add(
             _figure_id("dyn-voltage", cell, step),
             f"Cell {cell} {load} start voltage",
-            f"Measured, frozen residual, calibrated SPMe and nominal SPMe voltage in V versus time in s for cell {cell} at {load}.",
+            f"Measured, frozen residual, calibrated SPMe and nominal SPMe voltage in V versus time in s for cell {cell} at {load}. Calibrated SPMe is dashed and the frozen residual is dotted.",
             "s",
             "V",
             "Native samples through 1200 s after the first loaded sample.",

@@ -33,6 +33,8 @@ class TransferSnapshotTests(unittest.TestCase):
             if "voltage" in figure["figure_id"]:
                 self.assertIn("Measured", svg)
                 self.assertIn("Voltage [V]", svg)
+                self.assertIn("Calibrated SPMe", svg)
+                self.assertIn('stroke-dasharray="8 4"', svg)
         recorded_cal = {
             (row["cell"], row["step"]): row["full"]
             for row in CALIBRATION["rows"]

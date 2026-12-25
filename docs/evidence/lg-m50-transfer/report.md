@@ -85,7 +85,7 @@ Discharge-start RMSE in mV through 1200 s:
 
 ![Calibration voltage overview](fig01-cal-voltage-overview.svg)
 
-Measured and calibrated SPMe voltage in V versus time in h on cells 03 and 04 at 0.5 A and 2.5 A.
+Measured and calibrated SPMe voltage in V versus time in h on cells 03 and 04 at 0.5 A and 2.5 A. Calibrated SPMe is the dashed blue trace.
 
 Applicability: Full-discharge calibration window from 0.5 to 4.0 Ah withdrawn.
 
@@ -101,7 +101,7 @@ Applicability: Residuals use the recorded 0.5 to 4.0 Ah scoring samples.
 
 ![Residual-start voltage overview](fig03-dyn-voltage-overview.svg)
 
-Measured voltage, frozen residual, calibrated SPMe and nominal SPMe in V versus time in s.
+Measured voltage, frozen residual, calibrated SPMe and nominal SPMe in V versus time in s. Calibrated SPMe is dashed and the frozen residual is dotted.
 
 Applicability: Discharge-start window through 1200 s after the first loaded sample.
 
@@ -125,7 +125,7 @@ Applicability: Maccor discharge current after sign conversion. Current is chargi
 
 ![Cell 03 0.5 A calibration voltage](fig06-cal-voltage-c03-s07.svg)
 
-Measured, calibrated SPMe and nominal SPMe voltage in V versus time in h for cell 03 at 0.5 A.
+Measured, calibrated SPMe and nominal SPMe voltage in V versus time in h for cell 03 at 0.5 A. Calibrated SPMe is the dashed blue trace.
 
 Applicability: Scoring samples lie between 0.5 and 4.0 Ah withdrawn.
 
@@ -149,7 +149,7 @@ Applicability: Every scored sample between 0.5 and 4.0 Ah is included.
 
 ![Cell 03 0.5 A start voltage](fig09-dyn-voltage-c03-s07.svg)
 
-Measured, frozen residual, calibrated SPMe and nominal SPMe voltage in V versus time in s for cell 03 at 0.5 A.
+Measured, frozen residual, calibrated SPMe and nominal SPMe voltage in V versus time in s for cell 03 at 0.5 A. Calibrated SPMe is dashed and the frozen residual is dotted.
 
 Applicability: Native samples through 1200 s after the first loaded sample.
 
@@ -181,7 +181,7 @@ Applicability: Maccor discharge current after sign conversion. Current is chargi
 
 ![Cell 03 2.5 A calibration voltage](fig13-cal-voltage-c03-s12.svg)
 
-Measured, calibrated SPMe and nominal SPMe voltage in V versus time in h for cell 03 at 2.5 A.
+Measured, calibrated SPMe and nominal SPMe voltage in V versus time in h for cell 03 at 2.5 A. Calibrated SPMe is the dashed blue trace.
 
 Applicability: Scoring samples lie between 0.5 and 4.0 Ah withdrawn.
 
@@ -205,7 +205,7 @@ Applicability: Every scored sample between 0.5 and 4.0 Ah is included.
 
 ![Cell 03 2.5 A start voltage](fig16-dyn-voltage-c03-s12.svg)
 
-Measured, frozen residual, calibrated SPMe and nominal SPMe voltage in V versus time in s for cell 03 at 2.5 A.
+Measured, frozen residual, calibrated SPMe and nominal SPMe voltage in V versus time in s for cell 03 at 2.5 A. Calibrated SPMe is dashed and the frozen residual is dotted.
 
 Applicability: Native samples through 1200 s after the first loaded sample.
 
@@ -237,7 +237,7 @@ Applicability: Maccor discharge current after sign conversion. Current is chargi
 
 ![Cell 04 0.5 A calibration voltage](fig20-cal-voltage-c04-s07.svg)
 
-Measured, calibrated SPMe and nominal SPMe voltage in V versus time in h for cell 04 at 0.5 A.
+Measured, calibrated SPMe and nominal SPMe voltage in V versus time in h for cell 04 at 0.5 A. Calibrated SPMe is the dashed blue trace.
 
 Applicability: Scoring samples lie between 0.5 and 4.0 Ah withdrawn.
 
@@ -261,7 +261,7 @@ Applicability: Every scored sample between 0.5 and 4.0 Ah is included.
 
 ![Cell 04 0.5 A start voltage](fig23-dyn-voltage-c04-s07.svg)
 
-Measured, frozen residual, calibrated SPMe and nominal SPMe voltage in V versus time in s for cell 04 at 0.5 A.
+Measured, frozen residual, calibrated SPMe and nominal SPMe voltage in V versus time in s for cell 04 at 0.5 A. Calibrated SPMe is dashed and the frozen residual is dotted.
 
 Applicability: Native samples through 1200 s after the first loaded sample.
 
@@ -293,7 +293,7 @@ Applicability: Maccor discharge current after sign conversion. Current is chargi
 
 ![Cell 04 2.5 A calibration voltage](fig27-cal-voltage-c04-s12.svg)
 
-Measured, calibrated SPMe and nominal SPMe voltage in V versus time in h for cell 04 at 2.5 A.
+Measured, calibrated SPMe and nominal SPMe voltage in V versus time in h for cell 04 at 2.5 A. Calibrated SPMe is the dashed blue trace.
 
 Applicability: Scoring samples lie between 0.5 and 4.0 Ah withdrawn.
 
@@ -317,7 +317,7 @@ Applicability: Every scored sample between 0.5 and 4.0 Ah is included.
 
 ![Cell 04 2.5 A start voltage](fig30-dyn-voltage-c04-s12.svg)
 
-Measured, frozen residual, calibrated SPMe and nominal SPMe voltage in V versus time in s for cell 04 at 2.5 A.
+Measured, frozen residual, calibrated SPMe and nominal SPMe voltage in V versus time in s for cell 04 at 2.5 A. Calibrated SPMe is dashed and the frozen residual is dotted.
 
 Applicability: Native samples through 1200 s after the first loaded sample.
 
@@ -356,7 +356,7 @@ Applicability: Every native start sample is included.
 ```json
 {
   "calibration_curve_cell": "LGM50_cell02",
-  "code_revision": "572c6f53097d992440e52174f541fc00238f9ae2",
+  "code_revision": "b9b1381e0a05ca984761449205290be4ce47d628",
   "doi": "10.5281/zenodo.4032561",
   "source_sha256": {
     "02": "650e7f9ac5217b4db158047e50b6b464100b13f4859002421114edebca629b35",

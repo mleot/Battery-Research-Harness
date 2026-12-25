@@ -1,6 +1,6 @@
 {
   "schema_version": "lg-m50-transfer-report.v1",
-  "run_id": "b2cd4186d2d9ad53",
+  "run_id": "707f9b1f4090de54",
   "title": "LG M50 transfer voltage on cells 03 and 04",
   "what_ran": [
     {
@@ -52,7 +52,7 @@
     "current_convention": "charging_positive",
     "residual_definition": "1000 * (V_prediction - V_measured)"
   },
-  "code_revision": "572c6f53097d992440e52174f541fc00238f9ae2",
+  "code_revision": "b9b1381e0a05ca984761449205290be4ce47d628",
   "diagnostics": [
     "Rested voltage slightly exceeded the fitted endpoint. Initial SOC was capped at full charge."
   ],
@@ -249,7 +249,7 @@
       "figure_id": "cal-voltage-overview",
       "filename": "fig01-cal-voltage-overview.svg",
       "title": "Calibration voltage overview",
-      "caption": "Measured and calibrated SPMe voltage in V versus time in h on cells 03 and 04 at 0.5 A and 2.5 A.",
+      "caption": "Measured and calibrated SPMe voltage in V versus time in h on cells 03 and 04 at 0.5 A and 2.5 A. Calibrated SPMe is the dashed blue trace.",
       "x_unit": "h",
       "y_unit": "V",
       "applicability": "Full-discharge calibration window from 0.5 to 4.0 Ah withdrawn.",
@@ -271,7 +271,7 @@
       "figure_id": "dyn-voltage-overview",
       "filename": "fig03-dyn-voltage-overview.svg",
       "title": "Residual-start voltage overview",
-      "caption": "Measured voltage, frozen residual, calibrated SPMe and nominal SPMe in V versus time in s.",
+      "caption": "Measured voltage, frozen residual, calibrated SPMe and nominal SPMe in V versus time in s. Calibrated SPMe is dashed and the frozen residual is dotted.",
       "x_unit": "s",
       "y_unit": "V",
       "applicability": "Discharge-start window through 1200 s after the first loaded sample.",
@@ -304,7 +304,7 @@
       "figure_id": "cal-voltage-c03-s07",
       "filename": "fig06-cal-voltage-c03-s07.svg",
       "title": "Cell 03 0.5 A calibration voltage",
-      "caption": "Measured, calibrated SPMe and nominal SPMe voltage in V versus time in h for cell 03 at 0.5 A.",
+      "caption": "Measured, calibrated SPMe and nominal SPMe voltage in V versus time in h for cell 03 at 0.5 A. Calibrated SPMe is the dashed blue trace.",
       "x_unit": "h",
       "y_unit": "V",
       "applicability": "Scoring samples lie between 0.5 and 4.0 Ah withdrawn.",
@@ -337,7 +337,7 @@
       "figure_id": "dyn-voltage-c03-s07",
       "filename": "fig09-dyn-voltage-c03-s07.svg",
       "title": "Cell 03 0.5 A start voltage",
-      "caption": "Measured, frozen residual, calibrated SPMe and nominal SPMe voltage in V versus time in s for cell 03 at 0.5 A.",
+      "caption": "Measured, frozen residual, calibrated SPMe and nominal SPMe voltage in V versus time in s for cell 03 at 0.5 A. Calibrated SPMe is dashed and the frozen residual is dotted.",
       "x_unit": "s",
       "y_unit": "V",
       "applicability": "Native samples through 1200 s after the first loaded sample.",
@@ -381,7 +381,7 @@
       "figure_id": "cal-voltage-c03-s12",
       "filename": "fig13-cal-voltage-c03-s12.svg",
       "title": "Cell 03 2.5 A calibration voltage",
-      "caption": "Measured, calibrated SPMe and nominal SPMe voltage in V versus time in h for cell 03 at 2.5 A.",
+      "caption": "Measured, calibrated SPMe and nominal SPMe voltage in V versus time in h for cell 03 at 2.5 A. Calibrated SPMe is the dashed blue trace.",
       "x_unit": "h",
       "y_unit": "V",
       "applicability": "Scoring samples lie between 0.5 and 4.0 Ah withdrawn.",
@@ -414,7 +414,7 @@
       "figure_id": "dyn-voltage-c03-s12",
       "filename": "fig16-dyn-voltage-c03-s12.svg",
       "title": "Cell 03 2.5 A start voltage",
-      "caption": "Measured, frozen residual, calibrated SPMe and nominal SPMe voltage in V versus time in s for cell 03 at 2.5 A.",
+      "caption": "Measured, frozen residual, calibrated SPMe and nominal SPMe voltage in V versus time in s for cell 03 at 2.5 A. Calibrated SPMe is dashed and the frozen residual is dotted.",
       "x_unit": "s",
       "y_unit": "V",
       "applicability": "Native samples through 1200 s after the first loaded sample.",
@@ -458,7 +458,7 @@
       "figure_id": "cal-voltage-c04-s07",
       "filename": "fig20-cal-voltage-c04-s07.svg",
       "title": "Cell 04 0.5 A calibration voltage",
-      "caption": "Measured, calibrated SPMe and nominal SPMe voltage in V versus time in h for cell 04 at 0.5 A.",
+      "caption": "Measured, calibrated SPMe and nominal SPMe voltage in V versus time in h for cell 04 at 0.5 A. Calibrated SPMe is the dashed blue trace.",
       "x_unit": "h",
       "y_unit": "V",
       "applicability": "Scoring samples lie between 0.5 and 4.0 Ah withdrawn.",
@@ -491,7 +491,7 @@
       "figure_id": "dyn-voltage-c04-s07",
       "filename": "fig23-dyn-voltage-c04-s07.svg",
       "title": "Cell 04 0.5 A start voltage",
-      "caption": "Measured, frozen residual, calibrated SPMe and nominal SPMe voltage in V versus time in s for cell 04 at 0.5 A.",
+      "caption": "Measured, frozen residual, calibrated SPMe and nominal SPMe voltage in V versus time in s for cell 04 at 0.5 A. Calibrated SPMe is dashed and the frozen residual is dotted.",
       "x_unit": "s",
       "y_unit": "V",
       "applicability": "Native samples through 1200 s after the first loaded sample.",
@@ -535,7 +535,7 @@
       "figure_id": "cal-voltage-c04-s12",
       "filename": "fig27-cal-voltage-c04-s12.svg",
       "title": "Cell 04 2.5 A calibration voltage",
-      "caption": "Measured, calibrated SPMe and nominal SPMe voltage in V versus time in h for cell 04 at 2.5 A.",
+      "caption": "Measured, calibrated SPMe and nominal SPMe voltage in V versus time in h for cell 04 at 2.5 A. Calibrated SPMe is the dashed blue trace.",
       "x_unit": "h",
       "y_unit": "V",
       "applicability": "Scoring samples lie between 0.5 and 4.0 Ah withdrawn.",
@@ -568,7 +568,7 @@
       "figure_id": "dyn-voltage-c04-s12",
       "filename": "fig30-dyn-voltage-c04-s12.svg",
       "title": "Cell 04 2.5 A start voltage",
-      "caption": "Measured, frozen residual, calibrated SPMe and nominal SPMe voltage in V versus time in s for cell 04 at 2.5 A.",
+      "caption": "Measured, frozen residual, calibrated SPMe and nominal SPMe voltage in V versus time in s for cell 04 at 2.5 A. Calibrated SPMe is dashed and the frozen residual is dotted.",
       "x_unit": "s",
       "y_unit": "V",
       "applicability": "Native samples through 1200 s after the first loaded sample.",
@@ -618,7 +618,7 @@
       "04": "e1cbb60e79911824d5559f12db8e8ecdd4781d077a45f5b1ecbcf103aa271d9e"
     },
     "calibration_curve_cell": "LGM50_cell02",
-    "code_revision": "572c6f53097d992440e52174f541fc00238f9ae2"
+    "code_revision": "b9b1381e0a05ca984761449205290be4ce47d628"
   },
   "trajectories": {
     "c03-s07": {
