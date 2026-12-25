@@ -1,0 +1,1033 @@
+"""Assemble a journal-style report for one Chen2020 SPMe prediction run.
+
+Plots and artifact writes stay in this caller. Scientific solvers return trajectories only.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import subprocess
+from collections.abc import Sequence
+from hashlib import sha256
+from pathlib import Path
+from typing import Literal, Self
+
+from pydantic import Field, JsonValue, model_validator
+
+from battery.domain.base import DomainModel, NonBlankText
+from battery.domain.diagnostics import AnalysisWarning
+from battery.domain.provenance import AnalysisProvenance
+
+REPORT_SCHEMA = "prediction-run-report.v1"
+FIGURE_FILES = {
+    "protocol-current": "fig01-protocol-current.svg",
+    "voltage-overlay": "fig02-voltage-overlay.svg",
+    "voltage-residual": "fig03-voltage-residual.svg",
+    "residual-histogram": "fig04-residual-histogram.svg",
+    "concentration-end-discharge": "fig05-concentration-end-discharge.svg",
+    "concentration-region-means": "fig06-concentration-region-means.svg",
+}
+CONCENTRATION_FIELDS = (
+    "Negative particle surface concentration [mol.m-3]",
+    "Positive particle surface concentration [mol.m-3]",
+    "Negative electrolyte concentration [mol.m-3]",
+    "Separator electrolyte concentration [mol.m-3]",
+    "Positive electrolyte concentration [mol.m-3]",
+)
+SHORT_FIELDS = (
+    "Negative particle surface",
+    "Positive particle surface",
+    "Negative electrolyte",
+    "Separator electrolyte",
+    "Positive electrolyte",
+)
+REQUIRED_REPORT_FIELDS = (
+    "schema_version",
+    "run_id",
+    "title",
+    "what_ran",
+    "inputs",
+    "method_settings",
+    "recipe_identity",
+    "code_revision",
+    "diagnostics",
+    "fallbacks",
+    "results",
+    "figures",
+    "applicability",
+    "exclusions",
+    "provenance",
+)
+SPME_COLOR = "#0072B2"
+DFN_COLOR = "#D55E00"
+CURRENT_COLOR = "#009E73"
+
+
+class MissingFigureError(ValueError):
+    """A narrative or check claimed a figure that this report did not produce."""
+
+
+class ReportStep(DomainModel):
+    """One executed step in the prediction report path."""
+
+    order: int = Field(ge=1, strict=True)
+    name: NonBlankText
+    detail: NonBlankText
+
+
+class RecipeIdentity(DomainModel):
+    """Identity of the explicit current recipe used for the prediction."""
+
+    kind: Literal["explicit_current_recipe"] = "explicit_current_recipe"
+    protocol_id: NonBlankText
+    revision: int = Field(ge=1, strict=True)
+    source: NonBlankText
+    sample_count: int = Field(ge=2, strict=True)
+    duration_s: float = Field(gt=0)
+    current_convention: Literal["charging_positive"] = "charging_positive"
+    catalog_dataset: None = None
+    synthetic: Literal[True] = True
+    chemistry: Literal["Chen2020"] = "Chen2020"
+
+
+class FigureSpec(DomainModel):
+    """One journal figure slot, produced or explicitly excluded."""
+
+    figure_id: NonBlankText
+    filename: NonBlankText
+    title: NonBlankText
+    caption: NonBlankText
+    x_unit: NonBlankText
+    y_unit: NonBlankText
+    applicability: NonBlankText
+    produced: bool
+    exclusion_reason: NonBlankText | None = None
+
+    @model_validator(mode="after")
+    def _produced_or_excluded(self) -> Self:
+        if self.produced and self.exclusion_reason is not None:
+            raise ValueError("a produced figure cannot carry an exclusion reason")
+        if not self.produced and self.exclusion_reason is None:
+            raise ValueError("an unproduced figure needs an exclusion reason")
+        return self
+
+
+class VoltageComparison(DomainModel):
+    """SPMe versus DFN voltage scores on the shared prediction grid."""
+
+    count: int = Field(ge=2, strict=True)
+    rmse_mv: float = Field(ge=0)
+    bias_mv: float
+    max_absolute_mv: float = Field(ge=0)
+    residual_definition: Literal["1000 * (V_spme - V_dfn)"] = "1000 * (V_spme - V_dfn)"
+
+    @model_validator(mode="after")
+    def _consistent_metrics(self) -> Self:
+        if abs(self.bias_mv) > self.rmse_mv + 1e-9 or self.rmse_mv > self.max_absolute_mv + 1e-9:
+            raise ValueError("inconsistent bias, RMSE and peak error")
+        return self
+
+
+class PredictionRunReport(DomainModel):
+    """Human- and agent-readable record of one modeling prediction run."""
+
+    schema_version: Literal["prediction-run-report.v1"] = REPORT_SCHEMA
+    run_id: NonBlankText
+    title: NonBlankText
+    what_ran: tuple[ReportStep, ...]
+    inputs: dict[str, JsonValue]
+    method_settings: dict[str, JsonValue]
+    recipe_identity: RecipeIdentity
+    code_revision: NonBlankText
+    diagnostics: tuple[AnalysisWarning, ...] = ()
+    fallbacks: tuple[NonBlankText, ...] = ()
+    results: dict[str, JsonValue]
+    figures: tuple[FigureSpec, ...]
+    applicability: tuple[NonBlankText, ...]
+    exclusions: tuple[NonBlankText, ...]
+    provenance: dict[str, JsonValue]
+    trajectories: dict[str, JsonValue]
+
+    @model_validator(mode="after")
+    def _unique_figures(self) -> Self:
+        ids = [figure.figure_id for figure in self.figures]
+        if len(ids) != len(set(ids)):
+            raise ValueError("figure ids must be unique")
+        return self
+
+
+def detect_code_revision(explicit: str | None = None) -> str:
+    """Prefer an explicit revision, then the git HEAD SHA, then the package version."""
+    if explicit:
+        return explicit
+    try:
+        completed = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+    except OSError:
+        completed = None
+    if completed is not None and completed.returncode == 0:
+        revision = completed.stdout.strip()
+        if revision:
+            return revision
+    from importlib.metadata import version
+
+    return version("battery-research")
+
+
+def packaged_prediction_recipe() -> dict[str, JsonValue]:
+    """Return the documented Chen2020 current recipe used by this report path."""
+    from battery.ml.adaptive import GRID
+    from battery.tools.cell import EXAMPLE
+
+    return {
+        "mode": "spme",
+        "fallback": "spme",
+        "initial_soc": EXAMPLE.initial_soc,
+        "temperature_c": EXAMPLE.temperature_c,
+        "time_s": list(GRID),
+        "current_a": list(EXAMPLE.current_a),
+        "log_ratios": list(EXAMPLE.log_ratios),
+        "include_fields": True,
+        "source_example": "examples/prediction.json currents with physics SPMe",
+    }
+
+
+def voltage_comparison(
+    predicted_v: Sequence[float], reference_v: Sequence[float]
+) -> VoltageComparison:
+    """Score SPMe voltage against the DFN reference on the shared grid."""
+    if len(predicted_v) != len(reference_v) or len(predicted_v) < 2:
+        raise ValueError("expected aligned voltage trajectories")
+    residuals = [1000.0 * (pred - ref) for pred, ref in zip(predicted_v, reference_v, strict=True)]
+    rmse = math.sqrt(sum(value * value for value in residuals) / len(residuals))
+    bias = sum(residuals) / len(residuals)
+    peak = max(abs(value) for value in residuals)
+    return VoltageComparison(count=len(residuals), rmse_mv=rmse, bias_mv=bias, max_absolute_mv=peak)
+
+
+def require_produced_figures(report: PredictionRunReport, claimed: Sequence[str]) -> None:
+    """Refuse a claim for any figure id that this report did not produce."""
+    produced = {figure.figure_id for figure in report.figures if figure.produced}
+    missing = [figure_id for figure_id in claimed if figure_id not in produced]
+    if missing:
+        known = ", ".join(sorted(produced)) or "none"
+        raise MissingFigureError(
+            "report did not produce figure(s): "
+            + ", ".join(missing)
+            + f". Produced figures: {known}."
+        )
+
+
+def load_report(path: Path) -> PredictionRunReport:
+    """Load and validate a prediction run report from JSON."""
+    return PredictionRunReport.model_validate_json(path.read_text(encoding="utf-8"))
+
+
+def verify_report_directory(directory: Path) -> PredictionRunReport:
+    """Check required files, figure artifacts, and the report contract."""
+    report_path = directory / "report.json"
+    markdown_path = directory / "report.md"
+    if not report_path.is_file() or not markdown_path.is_file():
+        raise ValueError("report directory must contain report.json and report.md")
+    report = load_report(report_path)
+    payload = json.loads(report_path.read_text(encoding="utf-8"))
+    missing_fields = [name for name in REQUIRED_REPORT_FIELDS if name not in payload]
+    if missing_fields:
+        raise ValueError("report is missing fields: " + ", ".join(missing_fields))
+    for figure in report.figures:
+        target = directory / figure.filename
+        if figure.produced:
+            if not target.is_file() or target.stat().st_size == 0:
+                raise ValueError(f"produced figure file is missing: {figure.filename}")
+            text = target.read_text(encoding="utf-8")
+            if (
+                "<svg" not in text
+                or figure.x_unit not in figure.caption
+                or figure.y_unit not in figure.caption
+            ):
+                raise ValueError(f"figure {figure.figure_id} is missing an SVG or unit caption")
+        elif target.exists():
+            raise ValueError(f"unproduced figure still has a file: {figure.filename}")
+    return report
+
+
+def _xml(text: str) -> str:
+    return (
+        text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+    )
+
+
+def _scale(value: float, domain: tuple[float, float], pixel: tuple[float, float]) -> float:
+    start, stop = domain
+    left, right = pixel
+    if stop == start:
+        return (left + right) / 2
+    return left + (value - start) / (stop - start) * (right - left)
+
+
+def _domain(values: Sequence[float], pad: float = 0.08) -> tuple[float, float]:
+    low = min(values)
+    high = max(values)
+    if low == high:
+        delta = abs(low) * 0.05 or 1.0
+        return low - delta, high + delta
+    span = high - low
+    return low - pad * span, high + pad * span
+
+
+def _polyline(points: Sequence[tuple[float, float]]) -> str:
+    return " ".join(f"{x:.2f},{y:.2f}" for x, y in points)
+
+
+def _ticks(domain: tuple[float, float], count: int = 5) -> tuple[float, ...]:
+    start, stop = domain
+    if count < 2:
+        return (start, stop)
+    step = (stop - start) / (count - 1)
+    return tuple(start + index * step for index in range(count))
+
+
+def _svg_open(width: int, height: int, label: str) -> list[str]:
+    return [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+        f'viewBox="0 0 {width} {height}" role="img" aria-label="{_xml(label)}">',
+        "<style>",
+        "  text { font-family: Helvetica, Arial, sans-serif; fill: #1f2937; }",
+        "  .title { font-size: 16px; font-weight: 600; }",
+        "  .axis { font-size: 12px; }",
+        "  .tick { font-size: 11px; fill: #4b5563; }",
+        "  .legend { font-size: 12px; }",
+        "</style>",
+        f'<rect width="{width}" height="{height}" fill="#ffffff"/>',
+    ]
+
+
+def _axes(
+    parts: list[str],
+    *,
+    box: tuple[float, float, float, float],
+    x_domain: tuple[float, float],
+    y_domain: tuple[float, float],
+    x_label: str,
+    y_label: str,
+    x_digits: int = 0,
+    y_digits: int = 2,
+) -> None:
+    left, top, right, bottom = box
+    parts.append(
+        f'<rect x="{left}" y="{top}" width="{right - left}" height="{bottom - top}" '
+        'fill="#f8fafc" stroke="#cbd5e1"/>'
+    )
+    for tick in _ticks(x_domain):
+        x = _scale(tick, x_domain, (left, right))
+        parts.append(
+            f'<line x1="{x:.2f}" y1="{bottom}" x2="{x:.2f}" y2="{bottom + 5}" stroke="#64748b"/>'
+        )
+        parts.append(
+            f'<text class="tick" x="{x:.2f}" y="{bottom + 18}" text-anchor="middle">'
+            f"{tick:.{x_digits}f}</text>"
+        )
+    for tick in _ticks(y_domain):
+        y = _scale(tick, y_domain, (bottom, top))
+        parts.append(
+            f'<line x1="{left - 5}" y1="{y:.2f}" x2="{left}" y2="{y:.2f}" stroke="#64748b"/>'
+        )
+        parts.append(
+            f'<text class="tick" x="{left - 8}" y="{y + 4:.2f}" text-anchor="end">'
+            f"{tick:.{y_digits}f}</text>"
+        )
+    parts.append(
+        f'<text class="axis" x="{(left + right) / 2:.2f}" y="{bottom + 38}" '
+        f'text-anchor="middle">{_xml(x_label)}</text>'
+    )
+    if y_label:
+        parts.append(
+            f'<text class="axis" transform="translate({left - 58:.2f} {(top + bottom) / 2:.2f}) '
+            f'rotate(-90)" text-anchor="middle">{_xml(y_label)}</text>'
+        )
+
+
+def _line_series(
+    parts: list[str],
+    xs: Sequence[float],
+    ys: Sequence[float],
+    *,
+    box: tuple[float, float, float, float],
+    x_domain: tuple[float, float],
+    y_domain: tuple[float, float],
+    color: str,
+) -> None:
+    left, top, right, bottom = box
+    points = [
+        (_scale(x, x_domain, (left, right)), _scale(y, y_domain, (bottom, top)))
+        for x, y in zip(xs, ys, strict=True)
+    ]
+    parts.append(
+        f'<polyline fill="none" stroke="{color}" stroke-width="2" points="{_polyline(points)}"/>'
+    )
+
+
+def render_protocol_current(time_s: Sequence[float], current_a: Sequence[float]) -> str:
+    width, height = 760, 420
+    box = (80.0, 50.0, 720.0, 330.0)
+    x_domain = (time_s[0], time_s[-1])
+    y_domain = _domain([*current_a, 0.0])
+    parts = _svg_open(width, height, "Applied current protocol")
+    parts.append('<text class="title" x="80" y="32">Applied current protocol</text>')
+    _axes(
+        parts,
+        box=box,
+        x_domain=x_domain,
+        y_domain=y_domain,
+        x_label="Time (s)",
+        y_label="Current (A, charging-positive)",
+        y_digits=2,
+    )
+    _line_series(
+        parts,
+        time_s,
+        current_a,
+        box=box,
+        x_domain=x_domain,
+        y_domain=y_domain,
+        color=CURRENT_COLOR,
+    )
+    parts.append("</svg>")
+    return "\n".join(parts) + "\n"
+
+
+def render_voltage_overlay(
+    time_s: Sequence[float], spme_v: Sequence[float], dfn_v: Sequence[float]
+) -> str:
+    width, height = 760, 420
+    box = (80.0, 50.0, 720.0, 330.0)
+    x_domain = (time_s[0], time_s[-1])
+    y_domain = _domain([*spme_v, *dfn_v])
+    parts = _svg_open(width, height, "SPMe and DFN terminal voltage")
+    parts.append('<text class="title" x="80" y="32">Terminal voltage</text>')
+    _axes(
+        parts,
+        box=box,
+        x_domain=x_domain,
+        y_domain=y_domain,
+        x_label="Time (s)",
+        y_label="Voltage (V)",
+        y_digits=3,
+    )
+    _line_series(
+        parts, time_s, spme_v, box=box, x_domain=x_domain, y_domain=y_domain, color=SPME_COLOR
+    )
+    _line_series(
+        parts, time_s, dfn_v, box=box, x_domain=x_domain, y_domain=y_domain, color=DFN_COLOR
+    )
+    parts.extend(
+        [
+            f'<line x1="500" y1="70" x2="530" y2="70" stroke="{SPME_COLOR}" stroke-width="2"/>',
+            '<text class="legend" x="536" y="74">SPMe prediction</text>',
+            f'<line x1="500" y1="90" x2="530" y2="90" stroke="{DFN_COLOR}" stroke-width="2"/>',
+            '<text class="legend" x="536" y="94">DFN reference</text>',
+            "</svg>",
+        ]
+    )
+    return "\n".join(parts) + "\n"
+
+
+def render_voltage_residual(time_s: Sequence[float], residual_mv: Sequence[float]) -> str:
+    width, height = 760, 420
+    box = (80.0, 50.0, 720.0, 330.0)
+    x_domain = (time_s[0], time_s[-1])
+    y_domain = _domain([*residual_mv, 0.0])
+    parts = _svg_open(width, height, "SPMe minus DFN voltage residual")
+    parts.append('<text class="title" x="80" y="32">Voltage residual, SPMe − DFN</text>')
+    _axes(
+        parts,
+        box=box,
+        x_domain=x_domain,
+        y_domain=y_domain,
+        x_label="Time (s)",
+        y_label="Residual (mV)",
+        y_digits=2,
+    )
+    zero_y = _scale(0.0, y_domain, (box[3], box[1]))
+    parts.append(
+        f'<line x1="{box[0]}" y1="{zero_y:.2f}" x2="{box[2]}" y2="{zero_y:.2f}" '
+        'stroke="#94a3b8" stroke-dasharray="4 4"/>'
+    )
+    _line_series(
+        parts,
+        time_s,
+        residual_mv,
+        box=box,
+        x_domain=x_domain,
+        y_domain=y_domain,
+        color=SPME_COLOR,
+    )
+    parts.append("</svg>")
+    return "\n".join(parts) + "\n"
+
+
+def render_residual_histogram(residual_mv: Sequence[float]) -> str:
+    width, height = 760, 420
+    box = (80.0, 50.0, 720.0, 330.0)
+    bins = 12
+    low, high = min(residual_mv), max(residual_mv)
+    if low == high:
+        low -= 0.05
+        high += 0.05
+    width_mv = (high - low) / bins
+    counts = [0] * bins
+    for value in residual_mv:
+        index = min(bins - 1, int((value - low) / width_mv))
+        counts[index] += 1
+    x_domain = (low, high)
+    y_domain = (0.0, max(counts) * 1.15 or 1.0)
+    parts = _svg_open(width, height, "Voltage residual histogram")
+    parts.append('<text class="title" x="80" y="32">Residual distribution</text>')
+    _axes(
+        parts,
+        box=box,
+        x_domain=x_domain,
+        y_domain=y_domain,
+        x_label="Residual (mV)",
+        y_label="Sample count",
+        x_digits=2,
+        y_digits=0,
+    )
+    left, top, right, bottom = box
+    bar_w = (right - left) / bins * 0.8
+    for index, count in enumerate(counts):
+        x0 = left + index * (right - left) / bins + (right - left) / bins * 0.1
+        y = _scale(count, y_domain, (bottom, top))
+        parts.append(
+            f'<rect x="{x0:.2f}" y="{y:.2f}" width="{bar_w:.2f}" height="{bottom - y:.2f}" '
+            f'fill="{SPME_COLOR}"/>'
+        )
+    parts.append("</svg>")
+    return "\n".join(parts) + "\n"
+
+
+def _region_index() -> tuple[float, ...]:
+    return tuple((index + 0.5) / 20 for index in range(20))
+
+
+def render_concentration_end_discharge(
+    spme_fields: dict[str, Sequence[Sequence[float]]],
+    dfn_fields: dict[str, Sequence[Sequence[float]]],
+    sample_index: int,
+) -> str:
+    width, height = 1040, 640
+    parts = _svg_open(width, height, "Through-thickness concentrations at end of discharge")
+    parts.append(
+        '<text class="title" x="78" y="28">Through-thickness concentration at end of discharge</text>'
+    )
+    xs = _region_index()
+    panels = (
+        (78.0, 55.0, 350.0, 250.0),
+        (400.0, 55.0, 672.0, 250.0),
+        (722.0, 55.0, 994.0, 250.0),
+        (239.0, 335.0, 511.0, 530.0),
+        (561.0, 335.0, 833.0, 530.0),
+    )
+    for field, short, panel in zip(CONCENTRATION_FIELDS, SHORT_FIELDS, panels, strict=True):
+        left, top, right, bottom = panel
+        spme = list(spme_fields[field][sample_index])
+        dfn = list(dfn_fields[field][sample_index])
+        y_domain = _domain([*spme, *dfn])
+        parts.append(f'<text class="legend" x="{left}" y="{top - 8}">{_xml(short)} (mol/m³)</text>')
+        _axes(
+            parts,
+            box=panel,
+            x_domain=(0.0, 1.0),
+            y_domain=y_domain,
+            x_label="Region coordinate",
+            y_label="",
+            x_digits=1,
+            y_digits=0,
+        )
+        _line_series(
+            parts, xs, spme, box=panel, x_domain=(0.0, 1.0), y_domain=y_domain, color=SPME_COLOR
+        )
+        _line_series(
+            parts, xs, dfn, box=panel, x_domain=(0.0, 1.0), y_domain=y_domain, color=DFN_COLOR
+        )
+    parts.extend(
+        [
+            f'<line x1="78" y1="610" x2="108" y2="610" stroke="{SPME_COLOR}" stroke-width="2"/>',
+            '<text class="legend" x="114" y="614">SPMe</text>',
+            f'<line x1="178" y1="610" x2="208" y2="610" stroke="{DFN_COLOR}" stroke-width="2"/>',
+            '<text class="legend" x="214" y="614">DFN</text>',
+            "</svg>",
+        ]
+    )
+    return "\n".join(parts) + "\n"
+
+
+def render_concentration_region_means(
+    time_s: Sequence[float],
+    spme_fields: dict[str, Sequence[Sequence[float]]],
+    dfn_fields: dict[str, Sequence[Sequence[float]]],
+) -> str:
+    width, height = 1040, 640
+    parts = _svg_open(width, height, "Region-mean concentrations versus time")
+    parts.append('<text class="title" x="78" y="28">Region-mean concentration</text>')
+    panels = (
+        (78.0, 55.0, 350.0, 250.0),
+        (400.0, 55.0, 672.0, 250.0),
+        (722.0, 55.0, 994.0, 250.0),
+        (239.0, 335.0, 511.0, 530.0),
+        (561.0, 335.0, 833.0, 530.0),
+    )
+    x_domain = (time_s[0], time_s[-1])
+    for field, short, panel in zip(CONCENTRATION_FIELDS, SHORT_FIELDS, panels, strict=True):
+        left, top, _right, _bottom = panel
+        spme = [sum(row) / len(row) for row in spme_fields[field]]
+        dfn = [sum(row) / len(row) for row in dfn_fields[field]]
+        y_domain = _domain([*spme, *dfn])
+        parts.append(f'<text class="legend" x="{left}" y="{top - 8}">{_xml(short)} (mol/m³)</text>')
+        _axes(
+            parts,
+            box=panel,
+            x_domain=x_domain,
+            y_domain=y_domain,
+            x_label="Time (s)",
+            y_label="",
+            y_digits=0,
+        )
+        _line_series(
+            parts, time_s, spme, box=panel, x_domain=x_domain, y_domain=y_domain, color=SPME_COLOR
+        )
+        _line_series(
+            parts, time_s, dfn, box=panel, x_domain=x_domain, y_domain=y_domain, color=DFN_COLOR
+        )
+    parts.extend(
+        [
+            f'<line x1="78" y1="610" x2="108" y2="610" stroke="{SPME_COLOR}" stroke-width="2"/>',
+            '<text class="legend" x="114" y="614">SPMe</text>',
+            f'<line x1="178" y1="610" x2="208" y2="610" stroke="{DFN_COLOR}" stroke-width="2"/>',
+            '<text class="legend" x="214" y="614">DFN</text>',
+            "</svg>",
+        ]
+    )
+    return "\n".join(parts) + "\n"
+
+
+def _end_discharge_index(current_a: Sequence[float]) -> int:
+    discharging = [index for index, current in enumerate(current_a) if current < 0]
+    if not discharging:
+        raise ValueError("recipe has no discharge sample")
+    return discharging[-1]
+
+
+def figure_catalog(
+    *, produced: dict[str, bool], exclusion: dict[str, str]
+) -> tuple[FigureSpec, ...]:
+    specs = (
+        (
+            "protocol-current",
+            "Applied current protocol",
+            "Figure 1. Charging-positive current in A versus time in s for the Chen2020 "
+            "rest, −1 A discharge and rest recipe. No samples were excluded.",
+            "s",
+            "A",
+            "Synthetic explicit current recipe. Current is charging-positive.",
+        ),
+        (
+            "voltage-overlay",
+            "Terminal voltage overlay",
+            "Figure 2. SPMe prediction and DFN reference terminal voltage in V versus time "
+            "in s on the shared 81-point grid. DFN is a model reference, not a measurement.",
+            "s",
+            "V",
+            "Chen2020 physics at 25 °C and 40% initial SOC. No measured voltage is plotted.",
+        ),
+        (
+            "voltage-residual",
+            "Voltage residual versus time",
+            "Figure 3. Voltage residual in mV, defined as 1000 × (V_SPMe − V_DFN), versus "
+            "time in s. Positive residual means SPMe voltage is higher than DFN.",
+            "s",
+            "mV",
+            "Residuals use the shared prediction grid. DFN is the higher-fidelity reference.",
+        ),
+        (
+            "residual-histogram",
+            "Residual distribution",
+            "Figure 4. Histogram of the 81 voltage residuals in mV. The vertical axis is "
+            "sample count on the prediction grid.",
+            "mV",
+            "count",
+            "All 81 grid samples are included. This is not a measured-error distribution.",
+        ),
+        (
+            "concentration-end-discharge",
+            "End-of-discharge concentration profiles",
+            "Figure 5. Through-thickness concentration in mol/m³ at the last discharge "
+            "sample for five named fields. The region coordinate is the uniform cell-center "
+            "index scaled to a fraction of region thickness.",
+            "fraction",
+            "mol/m³",
+            "SPMe particle-surface fields are through-thickness averages and appear flat. "
+            "DFN resolves an electrode-thickness gradient.",
+        ),
+        (
+            "concentration-region-means",
+            "Region-mean concentration versus time",
+            "Figure 6. Region-mean concentration in mol/m³ versus time in s for the same "
+            "five fields. Means average the 20 reported cell centers.",
+            "s",
+            "mol/m³",
+            "Means hide through-thickness structure that Figure 5 shows at one time.",
+        ),
+    )
+    figures = []
+    for figure_id, title, caption, x_unit, y_unit, applicability in specs:
+        is_produced = produced.get(figure_id, False)
+        figures.append(
+            FigureSpec(
+                figure_id=figure_id,
+                filename=FIGURE_FILES[figure_id],
+                title=title,
+                caption=caption,
+                x_unit=x_unit,
+                y_unit=y_unit,
+                applicability=applicability,
+                produced=is_produced,
+                exclusion_reason=None if is_produced else exclusion[figure_id],
+            )
+        )
+    return tuple(figures)
+
+
+def render_report_markdown(report: PredictionRunReport) -> str:
+    """Render a human-readable report that cites only produced figures."""
+    lines = [
+        f"# {report.title}",
+        "",
+        report.results.get("summary", ""),
+        "",
+        "## What ran",
+        "",
+    ]
+    for step in report.what_ran:
+        lines.append(f"{step.order}. **{step.name}.** {step.detail}")
+    recipe = report.recipe_identity
+    lines.extend(
+        [
+            "",
+            "## Inputs and recipe",
+            "",
+            f"- Recipe: `{recipe.protocol_id}` revision {recipe.revision} from {recipe.source}.",
+            f"- Samples: {recipe.sample_count} over {recipe.duration_s:g} s.",
+            f"- Current convention: {recipe.current_convention}.",
+            "- Catalog dataset: none. The run used an explicit synthetic Chen2020 recipe.",
+            f"- Code revision: `{report.code_revision}`.",
+            "",
+            "## Method settings",
+            "",
+            "```json",
+            json.dumps(report.method_settings, indent=2, sort_keys=True),
+            "```",
+            "",
+            "## Diagnostics and fallbacks",
+            "",
+        ]
+    )
+    if report.diagnostics:
+        for warning in report.diagnostics:
+            lines.append(f"- `{warning.code}` ({warning.severity}): {warning.message}")
+    else:
+        lines.append("- No diagnostics.")
+    if report.fallbacks:
+        for reason in report.fallbacks:
+            lines.append(f"- Fallback: {reason}")
+    else:
+        lines.append("- No fallback. Both physics solves completed on the requested engines.")
+    results = report.results
+    lines.extend(
+        [
+            "",
+            "## Results",
+            "",
+            f"- SPMe used engine: `{results['spme_used']}`.",
+            f"- DFN used engine: `{results['dfn_used']}`.",
+            f"- Voltage RMSE: {results['rmse_mv']:.4f} mV.",
+            f"- Voltage bias: {results['bias_mv']:.4f} mV.",
+            f"- Peak absolute residual: {results['max_absolute_mv']:.4f} mV.",
+            f"- End voltage, SPMe / DFN: {results['spme_end_voltage_v']:.6f} V / "
+            f"{results['dfn_end_voltage_v']:.6f} V.",
+            "",
+            "## Figures",
+            "",
+        ]
+    )
+    for figure in report.figures:
+        if figure.produced:
+            lines.extend(
+                [
+                    f"### {figure.title}",
+                    "",
+                    f"![{figure.title}]({figure.filename})",
+                    "",
+                    figure.caption,
+                    "",
+                    f"Applicability: {figure.applicability}",
+                    "",
+                ]
+            )
+        else:
+            lines.extend(
+                [
+                    f"### {figure.title}",
+                    "",
+                    f"Not produced. {figure.exclusion_reason}",
+                    "",
+                ]
+            )
+    lines.extend(["## Applicability", ""])
+    lines.extend(f"- {note}" for note in report.applicability)
+    lines.extend(["", "## Exclusions", ""])
+    lines.extend(f"- {note}" for note in report.exclusions)
+    lines.extend(["", "## Provenance", "", "```json"])
+    lines.append(json.dumps(report.provenance, indent=2, sort_keys=True))
+    lines.extend(["```", ""])
+    return "\n".join(str(line) for line in lines)
+
+
+def _provenance_dump(provenance: AnalysisProvenance | None) -> dict[str, JsonValue]:
+    if provenance is None:
+        return {}
+    return provenance.model_dump(mode="json")
+
+
+def build_prediction_report(
+    output_dir: Path, *, code_revision: str | None = None
+) -> PredictionRunReport:
+    """Run the packaged SPMe prediction, DFN reference, figures, and report files."""
+    if output_dir.exists() and any(output_dir.iterdir()):
+        raise ValueError(f"output directory is not empty: {output_dir}")
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    from battery.tools.cell import PredictionRequest, predict_cell
+
+    revision = detect_code_revision(code_revision)
+    recipe = packaged_prediction_recipe()
+    request = PredictionRequest(
+        mode="spme",
+        initial_soc=float(recipe["initial_soc"]),
+        temperature_c=float(recipe["temperature_c"]),
+        time_s=tuple(recipe["time_s"]),
+        current_a=tuple(recipe["current_a"]),
+        include_fields=True,
+    )
+    reference_request = request.model_copy(update={"mode": "dfn"})
+    spme_result = predict_cell(request, code_revision=revision)
+    dfn_result = predict_cell(reference_request, code_revision=revision)
+    diagnostics = spme_result.diagnostics + dfn_result.diagnostics
+    fallbacks = ()
+    if spme_result.prediction is not None:
+        fallbacks += spme_result.prediction.fallback_reasons
+    if dfn_result.prediction is not None:
+        fallbacks += dfn_result.prediction.fallback_reasons
+
+    produced = {figure_id: False for figure_id in FIGURE_FILES}
+    exclusion = {
+        figure_id: "The prediction or reference trajectory was unavailable."
+        for figure_id in FIGURE_FILES
+    }
+    time_s = tuple(recipe["time_s"])
+    current_a = tuple(recipe["current_a"])
+    protocol_svg = render_protocol_current(time_s, current_a)
+    (output_dir / FIGURE_FILES["protocol-current"]).write_text(protocol_svg, encoding="utf-8")
+    produced["protocol-current"] = True
+
+    results: dict[str, JsonValue] = {
+        "summary": (
+            "This report records one synthetic Chen2020 SPMe voltage prediction on the "
+            "packaged rest / −1 A / rest recipe, compared with a DFN solve of the same recipe."
+        ),
+        "spme_status": spme_result.status,
+        "dfn_status": dfn_result.status,
+        "spme_used": None if spme_result.prediction is None else spme_result.prediction.used,
+        "dfn_used": None if dfn_result.prediction is None else dfn_result.prediction.used,
+    }
+    trajectories: dict[str, JsonValue] = {
+        "time_s": list(time_s),
+        "current_a": list(current_a),
+    }
+
+    if (
+        spme_result.prediction is not None
+        and dfn_result.prediction is not None
+        and spme_result.prediction.concentrations_mol_m3 is not None
+        and dfn_result.prediction.concentrations_mol_m3 is not None
+    ):
+        spme = spme_result.prediction
+        dfn = dfn_result.prediction
+        scores = voltage_comparison(spme.voltage_v, dfn.voltage_v)
+        residuals = [
+            1000.0 * (pred - ref) for pred, ref in zip(spme.voltage_v, dfn.voltage_v, strict=True)
+        ]
+        sample_index = _end_discharge_index(current_a)
+        figures = {
+            "voltage-overlay": render_voltage_overlay(spme.time_s, spme.voltage_v, dfn.voltage_v),
+            "voltage-residual": render_voltage_residual(spme.time_s, residuals),
+            "residual-histogram": render_residual_histogram(residuals),
+            "concentration-end-discharge": render_concentration_end_discharge(
+                spme.concentrations_mol_m3, dfn.concentrations_mol_m3, sample_index
+            ),
+            "concentration-region-means": render_concentration_region_means(
+                spme.time_s, spme.concentrations_mol_m3, dfn.concentrations_mol_m3
+            ),
+        }
+        for figure_id, svg in figures.items():
+            (output_dir / FIGURE_FILES[figure_id]).write_text(svg, encoding="utf-8")
+            produced[figure_id] = True
+        results.update(
+            {
+                "count": scores.count,
+                "rmse_mv": scores.rmse_mv,
+                "bias_mv": scores.bias_mv,
+                "max_absolute_mv": scores.max_absolute_mv,
+                "spme_start_voltage_v": spme.voltage_v[0],
+                "spme_end_voltage_v": spme.voltage_v[-1],
+                "dfn_start_voltage_v": dfn.voltage_v[0],
+                "dfn_end_voltage_v": dfn.voltage_v[-1],
+                "end_discharge_time_s": time_s[sample_index],
+            }
+        )
+        trajectories.update(
+            {
+                "spme_voltage_v": list(spme.voltage_v),
+                "dfn_voltage_v": list(dfn.voltage_v),
+                "residual_mv": residuals,
+                "spme_concentrations_mol_m3": {
+                    name: [list(row) for row in rows]
+                    for name, rows in spme.concentrations_mol_m3.items()
+                },
+                "dfn_concentrations_mol_m3": {
+                    name: [list(row) for row in rows]
+                    for name, rows in dfn.concentrations_mol_m3.items()
+                },
+            }
+        )
+    else:
+        results["summary"] = (
+            "The SPMe or DFN trajectory was unavailable. Voltage and concentration figures "
+            "were not produced."
+        )
+
+    report = PredictionRunReport(
+        run_id=sha256(
+            json.dumps(
+                {"recipe": recipe, "code_revision": revision},
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode("utf-8")
+        ).hexdigest()[:16],
+        title="Chen2020 SPMe prediction versus DFN reference",
+        what_ran=(
+            ReportStep(
+                order=1,
+                name="Load recipe",
+                detail=(
+                    "Used the packaged Chen2020 current from examples/prediction.json: "
+                    "rest, 60 samples at −1 A, then rest, at 40% initial SOC and 25 °C."
+                ),
+            ),
+            ReportStep(
+                order=2,
+                name="Predict with SPMe",
+                detail=(
+                    "Called predict_cell with mode=spme, include_fields=true, and nominal "
+                    "Chen2020 parameters. Physics is the serving default."
+                ),
+            ),
+            ReportStep(
+                order=3,
+                name="Solve DFN reference",
+                detail=(
+                    "Called predict_cell with mode=dfn on the same recipe so voltage and "
+                    "concentration figures have a higher-fidelity model reference."
+                ),
+            ),
+            ReportStep(
+                order=4,
+                name="Score and plot",
+                detail=(
+                    "Computed SPMe − DFN voltage residuals in mV and wrote the journal "
+                    "figure set from the returned trajectories."
+                ),
+            ),
+        ),
+        inputs={
+            "spme_request": request.model_dump(mode="json"),
+            "dfn_request": reference_request.model_dump(mode="json"),
+        },
+        method_settings={
+            "tool": "predict_cell",
+            "primary_mode": "spme",
+            "reference_mode": "dfn",
+            "include_fields": True,
+            "initial_soc": request.initial_soc,
+            "temperature_c": request.temperature_c,
+            "log_ratios": list(request.log_ratios),
+            "method_version": request.method_version,
+        },
+        recipe_identity=RecipeIdentity(
+            protocol_id="prediction",
+            revision=1,
+            source="examples/prediction.json",
+            sample_count=len(time_s),
+            duration_s=float(time_s[-1]),
+        ),
+        code_revision=revision,
+        diagnostics=diagnostics,
+        fallbacks=fallbacks,
+        results=results,
+        figures=figure_catalog(produced=produced, exclusion=exclusion),
+        applicability=(
+            "The chemistry is nominal Chen2020 SPMe and DFN at 25 °C.",
+            "The current recipe is synthetic and explicit. No catalog dataset was read.",
+            "DFN is a model reference for residuals. It is not a laboratory measurement.",
+            "Particle-surface concentrations from SPMe are through-thickness averages.",
+        ),
+        exclusions=(
+            "Measured cell voltage was not available for this first report path.",
+            "Learned corrected, coupled, and solid modes were not requested.",
+            "No samples were dropped from the 81-point prediction grid.",
+        ),
+        provenance={
+            "spme": _provenance_dump(spme_result.provenance),
+            "dfn": _provenance_dump(dfn_result.provenance),
+            "spme_weights_sha256": spme_result.weights_sha256,
+            "dfn_weights_sha256": dfn_result.weights_sha256,
+        },
+        trajectories=trajectories,
+    )
+    (output_dir / "report.json").write_text(
+        report.model_dump_json(indent=2) + "\n", encoding="utf-8"
+    )
+    (output_dir / "report.md").write_text(render_report_markdown(report), encoding="utf-8")
+    return report
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output_dir", type=Path, help="Empty directory for the report package")
+    parser.add_argument("--code-revision", help="Override the recorded code revision")
+    args = parser.parse_args(argv)
+    report = build_prediction_report(args.output_dir, code_revision=args.code_revision)
+    verify_report_directory(args.output_dir)
+    print(args.output_dir / "report.md")
+    print(f"produced figures: {sum(figure.produced for figure in report.figures)}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

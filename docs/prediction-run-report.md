@@ -1,0 +1,57 @@
+# Prediction run report
+
+This is the first user-facing report path for a modeling prediction. It runs
+one synthetic Chen2020 SPMe trajectory with `predict_cell`, solves the same
+recipe with DFN as a model reference, and writes a journal-style figure set
+with provenance.
+
+The recipe uses the packaged currents from `examples/prediction.json`: rest,
+−1 A discharge, then rest, at 40% initial SOC and 25 °C. The published
+example request uses learned `corrected` mode. This report path uses physics
+`spme`, the serving default, so it runs with the simulation extra alone.
+
+No catalog dataset is read. No measured cell voltage is used. DFN residuals
+are model-to-model differences.
+
+## Generate a report
+
+Install the simulation extra. Choose an empty output directory.
+
+```sh
+python -m pip install -e ".[simulation]"
+export PYBAMM_DISABLE_TELEMETRY=true
+python -m battery.tools.run_report examples/generated/spme-prediction-report
+```
+
+The command writes `report.json`, `report.md`, and six SVG figures. Plots are
+drawn by the report caller from the returned trajectories. Scientific solvers
+do not write figures.
+
+A committed snapshot of one such run is in
+[`docs/evidence/spme-chen2020-prediction/`](evidence/spme-chen2020-prediction/).
+Regenerating the report records the current git revision and new analysis
+identifiers. Voltage scores should match the snapshot when the pinned PyBaMM
+solver is unchanged.
+
+## Figures
+
+| Figure | File | Content |
+| --- | --- | --- |
+| 1 | `fig01-protocol-current.svg` | Charging-positive current (A) versus time (s) |
+| 2 | `fig02-voltage-overlay.svg` | SPMe and DFN terminal voltage (V) versus time (s) |
+| 3 | `fig03-voltage-residual.svg` | `1000 × (V_SPMe − V_DFN)` in mV versus time (s) |
+| 4 | `fig04-residual-histogram.svg` | Residual distribution in mV |
+| 5 | `fig05-concentration-end-discharge.svg` | Five concentration fields (mol/m³) at the last discharge sample |
+| 6 | `fig06-concentration-region-means.svg` | Region-mean concentration (mol/m³) versus time (s) |
+
+Each figure spec in `report.json` carries a caption, axis units, and an
+applicability note. SPMe particle-surface concentrations are through-thickness
+averages, so those profiles are flat. DFN shows the electrode-thickness
+gradient.
+
+## Narrative skill
+
+[`skills/prediction-run-report/SKILL.md`](../skills/prediction-run-report/SKILL.md)
+tells an agent how to write the narrative from the report package. The agent
+quotes numbers from `report.json` and cites only figures marked `produced`.
+A claim for a figure that was not produced is refused.

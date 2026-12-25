@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420" role="img" aria-label="Voltage residual histogram">
+<style>
+  text { font-family: Helvetica, Arial, sans-serif; fill: #1f2937; }
+  .title { font-size: 16px; font-weight: 600; }
+  .axis { font-size: 12px; }
+  .tick { font-size: 11px; fill: #4b5563; }
+  .legend { font-size: 12px; }
+</style>
+<rect width="760" height="420" fill="#ffffff"/>
+<text class="title" x="80" y="32">Residual distribution</text>
+<rect x="80.0" y="50.0" width="640.0" height="280.0" fill="#f8fafc" stroke="#cbd5e1"/>
+<line x1="80.00" y1="330.0" x2="80.00" y2="335.0" stroke="#64748b"/>
+<text class="tick" x="80.00" y="348.0" text-anchor="middle">-0.40</text>
+<line x1="240.00" y1="330.0" x2="240.00" y2="335.0" stroke="#64748b"/>
+<text class="tick" x="240.00" y="348.0" text-anchor="middle">-0.25</text>
+<line x1="400.00" y1="330.0" x2="400.00" y2="335.0" stroke="#64748b"/>
+<text class="tick" x="400.00" y="348.0" text-anchor="middle">-0.11</text>
+<line x1="560.00" y1="330.0" x2="560.00" y2="335.0" stroke="#64748b"/>
+<text class="tick" x="560.00" y="348.0" text-anchor="middle">0.03</text>
+<line x1="720.00" y1="330.0" x2="720.00" y2="335.0" stroke="#64748b"/>
+<text class="tick" x="720.00" y="348.0" text-anchor="middle">0.18</text>
+<line x1="75.0" y1="330.00" x2="80.0" y2="330.00" stroke="#64748b"/>
+<text class="tick" x="72.0" y="334.00" text-anchor="end">0</text>
+<line x1="75.0" y1="260.00" x2="80.0" y2="260.00" stroke="#64748b"/>
+<text class="tick" x="72.0" y="264.00" text-anchor="end">5</text>
+<line x1="75.0" y1="190.00" x2="80.0" y2="190.00" stroke="#64748b"/>
+<text class="tick" x="72.0" y="194.00" text-anchor="end">11</text>
+<line x1="75.0" y1="120.00" x2="80.0" y2="120.00" stroke="#64748b"/>
+<text class="tick" x="72.0" y="124.00" text-anchor="end">16</text>
+<line x1="75.0" y1="50.00" x2="80.0" y2="50.00" stroke="#64748b"/>
+<text class="tick" x="72.0" y="54.00" text-anchor="end">22</text>
+<text class="axis" x="400.00" y="368.0" text-anchor="middle">Residual (mV)</text>
+<text class="axis" transform="translate(22.00 190.00) rotate(-90)" text-anchor="middle">Sample count</text>
+<rect x="85.33" y="86.52" width="42.67" height="243.48" fill="#0072B2"/>
+<rect x="138.67" y="150.59" width="42.67" height="179.41" fill="#0072B2"/>
+<rect x="192.00" y="163.41" width="42.67" height="166.59" fill="#0072B2"/>
+<rect x="245.33" y="176.22" width="42.67" height="153.78" fill="#0072B2"/>
+<rect x="298.67" y="304.37" width="42.67" height="25.63" fill="#0072B2"/>
+<rect x="352.00" y="330.00" width="42.67" height="0.00" fill="#0072B2"/>
+<rect x="405.33" y="330.00" width="42.67" height="0.00" fill="#0072B2"/>
+<rect x="458.67" y="317.19" width="42.67" height="12.81" fill="#0072B2"/>
+<rect x="512.00" y="304.37" width="42.67" height="25.63" fill="#0072B2"/>
+<rect x="565.33" y="317.19" width="42.67" height="12.81" fill="#0072B2"/>
+<rect x="618.67" y="317.19" width="42.67" height="12.81" fill="#0072B2"/>
+<rect x="672.00" y="124.97" width="42.67" height="205.03" fill="#0072B2"/>
+</svg>
