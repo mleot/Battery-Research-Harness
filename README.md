@@ -30,6 +30,8 @@ python -c "import battery"
 
 ## Repository quality
 
+Open **Actions → Quality → Summary** for the [change review](docs/review-framework.md#reading-the-automatic-review) on each PR and push to main. Download the review artifact for Markdown and JSON.
+
 See the [engineering rules](docs/engineering-rules.md) for local checks, CI, and import boundaries.
 
 For pull requests, use the [review framework](docs/review-framework.md) and [PR template](.github/pull_request_template.md) to record intent, evidence, and decisions.

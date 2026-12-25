@@ -18,6 +18,7 @@ from battery.data.adapters.upload import uploaded_catalog
 from battery.domain.base import DomainModel
 from battery.domain.dataset import DatasetOrigin
 from battery.tools.handlers import analyze_dcr
+from battery.tools.review import analysis_review
 from battery.tools.schemas import DCRRequest, DCRResult
 
 LIMIT = 128 * 1024
@@ -97,7 +98,10 @@ def _analyze(payload: bytes, origin: DatasetOrigin, revision: str) -> dict:
         return {
             "resultType": "complete",
             "structuredContent": result.model_dump(mode="json"),
-            "content": [{"type": "text", "text": result.model_dump_json()}],
+            "content": [
+                {"type": "text", "text": analysis_review(result)},
+                {"type": "text", "text": result.model_dump_json()},
+            ],
         }
 
 

@@ -61,3 +61,23 @@ Use `synthetic-pulse` revision 1 at 10 Hz, with pulse onset at 5.0 s and the 10 
 The proposed first implementation requires the configured window and checks baseline stability separately. A valid stability threshold still needs a measurement requirement or representative traces. The four estimates above come directly from the synthetic fixture and the stated calculation. Regression tests against the production DCR function are pending.
 
 This pilot adapts Ankit Jain’s discussion of pre-PR review, intent, standing rules, evidence, and decision ownership. [Fighting Slop at AI Engineer Code Summit](https://ai.engineer/talks/Hs6nyeN5-bw-fighting-slop)
+
+## Reading the automatic review
+
+Open **Actions → Quality → Summary** on a pull request or push to main. The Change evidence job runs after the three checks, including when a check fails. Start with jobs needing attention and the first failing test names. Use the job logs for tracebacks. A skipped job or an absent test count leaves a verification gap. Suites overlap across environments.
+
+The review compares the checked-out PR merge commit with the PR base, or the new main commit with the previous main tip. It links changed research packets, quotes the opening of each short review, and shows its first available inline JPEG when supported by the viewer. If an image fails to load, open the linked packet. A folder with only a run report gets a link and an explicit gap. The review lists added test names as clues about intent. Read the tests and job logs before attributing a pass to an individual criterion.
+
+Download the run's **review** artifact for the Markdown reading copy and versioned JSON. The JSON includes the complete changed path list, job outcomes and counts, up to three example failures per suite, and packet references. A null change list means the comparison was unavailable. For a local reading copy run `python -m scripts.change_review --base HEAD^` from the repository root. This compares committed revisions and writes to `build/review/`. It leaves CI outcomes unknown.
+
+### Decisions and acceptance evidence
+
+The maintainer owns the reporting conventions. The following choices keep the review grounded in the underlying run.
+
+| Decision | Verification |
+| --- | --- |
+| **Decided.** Use a read-only run summary and downloadable artifact. Keep the author's criteria, interpretation and decisions in the PR. | [Quality workflow](../.github/workflows/quality.yml) and [review regression tests](../tests/test_review.py) cover job outcomes, missing comparisons and recorded figures. |
+| **Decided.** Quote existing evidence. A new CI pass alone cannot establish that a benchmark was rerun. | Compare the headline and first preview with the [Sandia packet](evidence/snl-lfp-aging/README.md). Full [packet rules](review-packet.md) still apply. |
+| **Decided.** Put a short Markdown review first in DCR and cycle capacity MCP responses. Preserve the JSON text block and `structuredContent` for exact values. | [Live stdio](../tests/test_mcp_server.py) and [prototype tests](../tests/test_mcp_prototype.py) exercise the transport. Clients parsing only the first text block as JSON should switch to `structuredContent`. |
+
+For MCP handoffs, show the analysis status, sample counts, exclusions and diagnostics alongside values and units. The preview shows up to six rows, three diagnostics and three input identities. Use the structured result for all groups, settings, input hashes and artifacts. Keep measured and simulated origins visible.

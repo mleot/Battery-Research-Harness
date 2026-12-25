@@ -21,6 +21,8 @@ from battery.tools.mcp_server import call_mcp_tool
 from battery.tools.mcp_server.files import MODERN, Files, tool_error
 from battery.tools.mcp_server.jobs import Jobs
 from battery.tools.registry import ToolRegistry
+from battery.tools.review import analysis_review
+from battery.tools.schemas import DCRResult
 
 VERSIONS = frozenset({MODERN})
 SKILL_URI = "skill://battery-dcr/SKILL.md"
@@ -142,7 +144,10 @@ class Tasks(Extension):
             return {
                 "resultType": "complete",
                 "structuredContent": result,
-                "content": [{"type": "text", "text": json.dumps(result)}],
+                "content": [
+                    {"type": "text", "text": analysis_review(DCRResult.model_validate(result))},
+                    {"type": "text", "text": json.dumps(result)},
+                ],
             }
 
         try:
