@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heat and lithium · Battery Research</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eff5f4;color:#132f34;font:1rem/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{margin:24px auto;width:min(94%,1000px)}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
+header{font-size:1.1rem;font-weight:650}
+small{font-size:.8rem;letter-spacing:.055em;text-transform:uppercase;color:#20675e;font-weight:650}
+section,details{padding:clamp(15px,2.3vw,26px);background:white;border-radius:18px;margin:15px 0;border:1px solid #d4e4e1}
+.hero{background:#10393c;color:white}
+.hero small{color:#95ead5}
+h1{font-size:clamp(2rem,4.6vw,3.25rem);letter-spacing:-.05em;line-height:1.07;margin:14px 0}
+h2,summary{font-size:1.16rem;margin:0 0 7px;letter-spacing:-.02em;font-weight:650}
+p{margin:.45rem 0;max-width:74ch}
+label{display:block;font-weight:620;min-width:0}
+select{display:block;min-width:0;width:100%;font:inherit;font-size:1rem;font-weight:500;color:#123d39;padding:10px 6px;margin:4px 0;background:#f4f9f8;border:1px solid #97b6b3;border-radius:9px;cursor:pointer}
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px}
+#description{background:#e3f5ee;color:#154e47;border-radius:8px;padding:9px 12px;font-size:.94rem;margin:12px 0}
+#signal{max-width:480px}
+#values{display:flex;gap:5px 14px;flex-wrap:wrap;align-items:center;margin:10px 0}
+#values span{font-weight:650;font-size:.95rem;font-variant-numeric:tabular-nums}
+canvas{display:block;width:100%;height:clamp(190px,26vw,285px);touch-action:pan-y;cursor:crosshair}
+#drive{height:114px}
+#time{width:100%;accent-color:#007966;min-height:36px;cursor:pointer;margin:0}
+output{font-variant-numeric:tabular-nums}
+.note,footer{font-size:.9rem;color:#416164}
+footer{padding:4px 5px 28px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:9px 0}
+.metrics div{background:#f1f6f5;border-radius:9px;padding:10px 7px;min-width:0}
+.metrics b{display:block;font:600 clamp(.98rem,3vw,1.45rem)/1.45 ui-monospace,monospace}
+.metrics span{font-size:.86rem}
+table{border-collapse:collapse;width:100%;font-size:.94rem;font-variant-numeric:tabular-nums}
+th,td{padding:6px 4px;border-bottom:1px solid #deebe7;text-align:right}
+td:first-child,th:first-child{text-align:left}
+summary{cursor:pointer}
+@media(max-width:570px){main{width:95%;margin:15px auto}.split{grid-template-columns:1fr}.metrics div{padding:8px 5px}th,td{font-size:.87rem;padding:6px 1px}}
+</style>
+<main>
+<header>Battery Research <small>Simulation only</small></header>
+<section class="hero">
+<small>LG M50 model · 90 minutes</small>
+<h1>What changes with stronger cooling?</h1>
+<p id="intro"></p>
+</section>
+<section>
+<div class="split">
+<label>Selected case<select id="selected"></select></label>
+<label>Comparison<select id="reference"></select></label>
+</div>
+<p id="description"></p>
+<label>Explore a signal<select id="signal"></select></label>
+<div id="values" aria-live="polite"></div>
+<canvas role="img" id="chart" aria-label="Selected signal versus elapsed minutes"></canvas>
+<div class="row"><label for="time">Inspect a sample</label><output for="time" id="stamp"></output></div>
+<input type="range" id="time" step="1" min="0">
+<canvas role="img" id="drive" aria-label="Applied current in amperes versus elapsed minutes"></canvas>
+<p class="note">Applied current in A. Negative discharges the cell and positive charges it. Tap either chart or move the slider to inspect both cases at the same time.</p>
+</section>
+<section>
+<h2>Selected case over 90 minutes</h2>
+<div class="metrics">
+<div><span>Peak °C</span><b id="peak"></b></div>
+<div><span>Min V</span><b id="minimum"></b></div>
+<div><span>Max V</span><b id="maximum"></b></div>
+</div>
+<h2>Heat balance</h2>
+<div id="balance" class="metrics">
+<div><span>Made · J</span><b id="made"></b></div>
+<div><span>Exported · J</span><b id="out"></b></div>
+<div><span>Stored · J</span><b id="stored"></b></div>
+</div>
+<p id="residual" class="note"></p>
+</section>
+<section>
+<h2>Lithium at the inspected time</h2>
+<p class="note" id="inventoryTime"></p>
+<table><thead><tr><th>Pool · µmol</th><th>Selected</th><th>Comparison</th></tr></thead><tbody id="pools"></tbody></table>
+<p>Still-plated metal can return to the active inventory. Dead lithium is separate. Inactive lithium is isolated as electrode material loses activity.</p>
+</section>
+<details><summary>Model and limits</summary>
+<p id="method"></p>
+<p>Every run starts at 65% state of charge. Three pulse pairs alternate discharge and charge with rest periods. The same synthetic current drives all cases. Each plateau lasts ten minutes at 5 A.</p>
+<p>The single-temperature model exchanges heat with air held at 25 °C. This is an assumption. There are no air temperature measurements or laboratory voltage data in this study.</p>
+<p>SEI is the solid electrolyte interphase. Coupled aging combines its growth, partially reversible lithium plating and stress-driven loss of active material. All cases include particle swelling and stress-induced diffusion.</p>
+<p>Charts sample each minute and each current knot. Lines connect these samples. Peaks and heat totals come from the full half-second grid, which can capture shorter events.</p>
+</details>
+<footer>This short simulation cannot establish lifetime or recommend an operating temperature. The mechanisms use the OKane2022 research parameter set.</footer>
+</main>
+<script type="application/json" id="study">__STUDY__</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),data=JSON.parse($('study').textContent),cases=data.cases,t=data.time_s;
+const names={isothermal:'Fixed 25 °C · no aging',isothermal_coupled:'Fixed 25 °C · coupled aging',
+ lumped:'Lumped · no aging',lumped_sei:'Lumped · SEI',lumped_sei_plating:'Lumped · SEI + plating',
+ lumped_coupled:'Lumped · coupled aging',lumped_stronger_cooling:'Stronger cooling · coupled'};
+const pools={sei_umol:'SEI',plated_umol:'Still plated',dead_umol:'Dead',inactive_material_umol:'Inactive'};
+const signals={temperature_c:['Cell temperature','°C',2],voltage_v:['Terminal voltage','V',4],
+ generated_w:['Heat generated','W',3],to_ambient_w:['Heat to ambient','W',3],
+ active_lithium_mol:['Active lithium','mmol',4,1000]};
+for(const [field,name] of Object.entries(pools))signals[field]=[name+' lithium','µmol',3];
+signals.negative_lam_pct=['Negative active material loss','%',6];
+signals.positive_lam_pct=['Positive active material loss','%',6];
+const primary='#007368',secondary='#a4431c',ambient='#53647d',time=$('time');
+for(const [key,name] of Object.entries(names)){
+ $('selected').add(new Option(name,key));$('reference').add(new Option(name,key));
+}
+$('selected').value='lumped_coupled';$('reference').value='lumped_stronger_cooling';
+for(const [key,[name,unit]] of Object.entries(signals))$('signal').add(new Option(name+' · '+unit,key));
+time.max=t.length-1;time.value=t.indexOf(5100);
+const basic=cases.lumped_coupled,cool=cases.lumped_stronger_cooling;
+$('intro').textContent='With coupled aging, doubling heat transfer reduced peak cell temperature from '+basic.temperature_peak_c.toFixed(2)+' to '+cool.temperature_peak_c.toFixed(2)+' °C. More metal remained plated at the end, rising from '+basic.plated_umol.at(-1).toFixed(1)+' to '+cool.plated_umol.at(-1).toFixed(1)+' µmol.';
+$('method').textContent='PyBaMM '+data.pybamm+' solves the single particle model with electrolyte (SPMe) using '+data.solver.name+'.';
+function chart(id,lines,k,digits){
+ const canvas=$(id),w=canvas.clientWidth,h=canvas.clientHeight,dpr=window.devicePixelRatio||1;
+ canvas.width=w*dpr;canvas.height=h*dpr;
+ const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);ctx.font='12px system-ui';
+ if(!lines.length){ctx.fillStyle=ambient;ctx.fillText('No heat budget at fixed temperature.',10,h/2);return}
+ const values=lines.flatMap(line=>line[1]),lo=Math.min(...values),hi=Math.max(...values);
+ const delta=Math.max((hi-lo)*.1,.5*10**(-digits)),top=hi+delta,bottom=lo-delta;
+ const x=s=>69+(w-89)*s/t.at(-1),y=v=>8+(h-35)*(top-v)/(top-bottom);
+ function line(a,b,c,d,ink){
+  ctx.beginPath();ctx.strokeStyle=ink;ctx.lineWidth=1;ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke()
+ }
+ ctx.fillStyle='#40585a';ctx.textAlign='right';
+ const n=hi===lo?0:id==='drive'?2:4;
+ for(let j=0;j<=n;j++){
+  const v=lo+(hi-lo)*j/(n||1);line(x(0),y(v),x(t.at(-1)),y(v),'#d6e2df');
+  ctx.fillText(v.toFixed(digits),64,y(v)+4);
+ }
+ ctx.textAlign='center';
+ for(let min=0;min<=90;min+=30)ctx.fillText(min+' min',x(min*60),h-6);
+ line(x(t[k]),6,x(t[k]),h-24,'#738b90');
+ for(const [ink,a,dash] of lines){
+  ctx.beginPath();ctx.lineWidth=2;ctx.strokeStyle=ink;ctx.setLineDash(dash);
+  a.forEach((v,i)=>ctx.lineTo(x(t[i]),y(v)));ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=ink;ctx.beginPath();ctx.arc(x(t[k]),y(a[k]),3.5,0,Math.PI*2);ctx.fill()
+ }
+}
+function thermalLabel(c){
+ return c.heat?'uses heat transfer of '+c.spec.heat_transfer_w_m2_k+' W/m²/K':'holds the cell at 25 °C'
+}
+function paint(){
+ const a=cases[$('selected').value],b=cases[$('reference').value],k=Number(time.value);
+ const field=$('signal').value,[,unit,digits,mult=1]=signals[field];
+ $('description').textContent='Assumed air temperature 25 °C. Selected case '+thermalLabel(a)+'. Comparison '+thermalLabel(b)+'.';
+ const lines=[];$('values').replaceChildren();
+ function add(label,ink,values,dash){
+  const span=document.createElement('span');span.style.color=ink;
+  span.textContent=label+' '+(values?(values[k]*mult).toFixed(digits)+' '+unit:'· no heat model');
+  $('values').append(span);
+  if(values)lines.push([ink,values.map(v=>v*mult),dash]);
+ }
+ if(field==='temperature_c')add('Air',ambient,t.map(()=>a.spec.ambient_c),[2,4]);
+ add('Selected',primary,a[field],[]);add('Comparison',secondary,b[field],[6,4]);
+ chart('chart',lines,k,digits);chart('drive',[['#2266a4',data.current_a,[]]],k,1);
+ const clock=Math.floor(t[k]/60)+' min '+t[k]%60+' s';
+ $('stamp').textContent=clock+' · '+data.current_a[k].toFixed(1)+' A';
+ $('inventoryTime').textContent=clock+' · Change in each pool since the start';
+ $('pools').replaceChildren();
+ for(const [key,label] of Object.entries(pools)){
+  const tr=$('pools').insertRow();tr.insertCell().textContent=label;
+  for(const item of [a,b])tr.insertCell().textContent=item[key][k].toFixed(3)
+ }
+ $('peak').textContent=a.temperature_peak_c.toFixed(2);
+ $('minimum').textContent=a.voltage_min_v.toFixed(3);$('maximum').textContent=a.voltage_max_v.toFixed(3);
+ $('balance').style.display=a.heat?'grid':'none';
+ if(a.heat){
+  $('made').textContent=a.heat.generated_j.toFixed(1);$('out').textContent=a.heat.to_ambient_j.toFixed(1);
+  $('stored').textContent=a.heat.stored_j.toFixed(1);
+  $('residual').textContent='Generated minus exported and stored energy leaves '+a.heat.residual_j.toFixed(3)+' J of integration error.';
+ }else $('residual').textContent='Temperature is held fixed. This control has no heat budget.';
+}
+for(const id of ['chart','drive']){
+ const canvas=$(id);canvas.onpointerdown=e=>{
+  const s=t.at(-1)*(e.clientX-canvas.getBoundingClientRect().left-69)/(canvas.clientWidth-89);
+  time.value=t.reduce((j,v,i)=>Math.abs(s-v)<Math.abs(s-t[j])?i:j,0);paint()
+ };
+}
+for(const id of ['selected','reference','signal'])$(id).onchange=paint;
+time.oninput=paint;window.onresize=paint;paint();
+</script>
+</html>
