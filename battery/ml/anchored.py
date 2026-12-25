@@ -9,6 +9,7 @@ from pydantic import Field, model_validator
 from torch import Tensor, nn
 
 from battery.domain.base import DomainModel
+from battery.ml.balancing import Balancer
 from battery.ml.datasets import Family
 from battery.ml.pilot import protocol
 from battery.simulation.inference import ParameterFitSpec
@@ -120,8 +121,45 @@ class ResidualOperator(nn.Module):
 
 
 def train_operator(
-    data: TrainingSet, spec: OperatorStudy, *, derivatives: bool, device: str
+    data: TrainingSet,
+    spec: OperatorStudy,
+    *,
+    derivatives: bool,
+    device: str,
+    balance_method: str | None = None,
+    by_coordinate: bool = False,
+    history: list[dict] | None = None,
+    record_every: int = 1,
 ) -> ResidualOperator:
+    """Fit the anchored residual. The uninstrumented path keeps its original scalar loss.
+
+    Opt in with a balancing method or an output list. For separate Jacobian columns,
+    divide the original weight evenly so the fixed objective is unchanged.
+    """
+    if (
+        data.currents_a.ndim != 2
+        or not data.currents_a.size
+        or data.q.shape != (len(data.currents_a), len(COORDINATES))
+        or data.residual_mv.shape != data.currents_a.shape
+    ):
+        raise ValueError("expected aligned current, log coordinates and voltage residuals")
+    if type(record_every) is not int or record_every < 1:
+        raise ValueError("expected positive diagnostic sampling interval")
+    if by_coordinate and not derivatives:
+        raise ValueError("coordinate objectives require derivative training")
+    if derivatives and not 0 < spec.slope_weight <= float(np.finfo(np.float32).max):
+        raise ValueError("a positive finite Jacobian weight is required")
+    policy = None
+    if balance_method is not None or history is not None or by_coordinate:
+        names = (COORDINATES if by_coordinate else ("jacobian",)) if derivatives else ()
+        weights = {"voltage": 1.0, **{k: spec.slope_weight / len(names) for k in names}}
+        policy = Balancer(
+            "fixed" if balance_method is None else balance_method,
+            weights,
+            names,
+            spec.epochs,
+            spec.seed,
+        )
     torch.manual_seed(spec.seed)
     model = ResidualOperator(data.currents_a.shape[1]).to(device)
     current, q, v, j = (
@@ -130,14 +168,35 @@ def train_operator(
     optimizer = torch.optim.AdamW(model.parameters(), lr=0.003)
     schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, spec.epochs)
     jacobian = torch.vmap(torch.func.jacfwd(model, argnums=1))
-    for _ in range(spec.epochs):
+    if derivatives and j.shape != (*v.shape, len(COORDINATES)):
+        raise ValueError("expected one Jacobian column per log parameter")
+    if not all(
+        torch.isfinite(t).all() for t in ((current, q, v, j) if derivatives else (current, q, v))
+    ):
+        raise ValueError("non-finite operator inputs or targets")
+    for epoch in range(spec.epochs):
         optimizer.zero_grad(set_to_none=True)
         loss = (model(current, q) - v).square().mean()
         if derivatives:
-            loss = loss + spec.slope_weight * (jacobian(current, q) - j).square().mean()
-        loss.backward()
+            squared = (jacobian(current, q) - j).square()
+        if policy is None:
+            if derivatives:
+                loss = loss + spec.slope_weight * squared.mean()
+            loss.backward()
+        else:
+            terms = {"voltage": loss}
+            if by_coordinate:
+                terms.update({name: squared[..., i].mean() for i, name in enumerate(COORDINATES)})
+            elif derivatives:
+                terms["jacobian"] = squared.mean()
+            record = history is not None and (epoch % record_every == 0 or epoch == spec.epochs - 1)
+            row = policy.backward(terms, model.parameters(), epoch, record=record)
+            if record and history is not None:
+                history.append(
+                    dict(method=policy.method, lr=optimizer.param_groups[0]["lr"], **row)
+                )
         optimizer.step()
         schedule.step()
-    if not torch.isfinite(loss):
-        raise ValueError("non-finite operator training loss")
+    if not torch.isfinite(loss) or not all(torch.isfinite(p).all() for p in model.parameters()):
+        raise ValueError("non-finite operator training loss or parameters")
     return model
