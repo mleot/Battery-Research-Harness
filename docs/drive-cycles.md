@@ -85,3 +85,14 @@ split measurements and central directory. It opens only the named CSV
 members in a temporary sparse archive. Omit `--download` to use the
 verified local cache. A server ignoring the exact requested range or
 a changed digest stops the run.
+
+## Replay the measured traces
+
+After preparing the verified cache above, run
+`python -m benchmarks.measured_inspector CACHE measured.html` with the same
+cache directory. This repeats the eight held-out simulations and checks the
+source hashes, scores, conditions and promotion flags. Open the self-contained
+file to toggle voltage predictions, select a drive and inspect individual
+current and voltage samples. The export includes measured data and credits
+the TU Berlin dataset and its license. Only the correction uses fitted
+coefficients. The measured series is never a forecast input.
