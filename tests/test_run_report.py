@@ -114,8 +114,10 @@ class RunReportContractTests(unittest.TestCase):
         }
         svg = render_concentration_end_discharge(fields, fields, 0)
         self.assertIn("x [µm]", svg)
+        self.assertIn("[mol.m-3]", svg)
         self.assertIn("Anode", svg)
         self.assertIn("Cathode", svg)
+        self.assertIn('width="780"', svg)
         self.assertNotIn("Region coordinate", svg)
         self.assertNotIn('class="title"', svg)
 

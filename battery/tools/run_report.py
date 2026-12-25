@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import subprocess
 from collections.abc import Sequence
 from hashlib import sha256
@@ -79,7 +80,8 @@ REQUIRED_REPORT_FIELDS = (
 SPME_COLOR = "#000000"
 DFN_COLOR = "#D00000"
 CURRENT_COLOR = "#0033A0"
-BOUNDARY_COLOR = "#4B5563"
+BOUNDARY_COLOR = "#808080"
+LINE_WIDTH = "1.5"
 
 
 class MissingFigureError(ValueError):
@@ -331,12 +333,38 @@ def _polyline(points: Sequence[tuple[float, float]]) -> str:
     return " ".join(f"{x:.2f},{y:.2f}" for x, y in points)
 
 
+def _nice_step(span: float, max_ticks: int) -> float:
+    raw = span / max(max_ticks - 1, 1)
+    if raw <= 0:
+        return 1.0
+    magnitude = 10 ** math.floor(math.log10(raw))
+    for factor in (1.0, 2.0, 2.5, 5.0, 10.0):
+        step = factor * magnitude
+        if step >= raw:
+            return step
+    return 10.0 * magnitude
+
+
 def _ticks(domain: tuple[float, float], count: int = 5) -> tuple[float, ...]:
     start, stop = domain
-    if count < 2:
-        return (start, stop)
-    step = (stop - start) / (count - 1)
-    return tuple(start + index * step for index in range(count))
+    if stop < start:
+        start, stop = stop, start
+    if stop == start:
+        return (start,)
+    step = _nice_step(stop - start, count)
+    tick = math.ceil((start - 1e-12) / step) * step
+    values: list[float] = []
+    while tick <= stop + 1e-9:
+        values.append(0.0 if abs(tick) < 1e-12 else tick)
+        tick += step
+    return tuple(values) or (start, stop)
+
+
+def _tick_text(value: float) -> str:
+    if abs(value - round(value)) < 1e-9:
+        return str(round(value))
+    text = f"{value:.4f}".rstrip("0").rstrip(".")
+    return text
 
 
 def _svg_open(width: int, height: int, label: str) -> list[str]:
@@ -344,11 +372,11 @@ def _svg_open(width: int, height: int, label: str) -> list[str]:
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
         f'viewBox="0 0 {width} {height}" role="img" aria-label="{_xml(label)}">',
         "<style>",
-        "  text { font-family: Helvetica, Arial, sans-serif; fill: #111827; }",
+        '  text { font-family: "DejaVu Sans", "Liberation Sans", sans-serif; fill: #000000; }',
         "  .axis { font-size: 14px; }",
-        "  .tick { font-size: 12px; fill: #111827; }",
+        "  .tick { font-size: 12px; fill: #000000; }",
         "  .legend { font-size: 13px; }",
-        "  .region { font-size: 11px; fill: #111827; }",
+        "  .region { font-size: 11px; fill: #000000; }",
         "</style>",
         f'<rect width="{width}" height="{height}" fill="#ffffff"/>',
     ]
@@ -362,40 +390,41 @@ def _axes(
     y_domain: tuple[float, float],
     x_label: str,
     y_label: str,
-    x_digits: int = 0,
-    y_digits: int = 2,
+    x_ticks: int = 6,
+    y_ticks: int = 6,
+    y_label_offset: float = 52.0,
 ) -> None:
     left, top, right, bottom = box
     parts.append(
         f'<rect x="{left}" y="{top}" width="{right - left}" height="{bottom - top}" '
-        'fill="#f8fafc" stroke="#cbd5e1"/>'
+        'fill="#ffffff" stroke="#000000" stroke-width="1"/>'
     )
-    for tick in _ticks(x_domain):
+    for tick in _ticks(x_domain, x_ticks):
         x = _scale(tick, x_domain, (left, right))
         parts.append(
-            f'<line x1="{x:.2f}" y1="{bottom}" x2="{x:.2f}" y2="{bottom + 5}" stroke="#111827"/>'
+            f'<line x1="{x:.2f}" y1="{bottom}" x2="{x:.2f}" y2="{bottom + 4}" stroke="#000000"/>'
         )
         parts.append(
-            f'<text class="tick" x="{x:.2f}" y="{bottom + 18}" text-anchor="middle">'
-            f"{tick:.{x_digits}f}</text>"
+            f'<text class="tick" x="{x:.2f}" y="{bottom + 16}" text-anchor="middle">'
+            f"{_tick_text(tick)}</text>"
         )
-    for tick in _ticks(y_domain):
+    for tick in _ticks(y_domain, y_ticks):
         y = _scale(tick, y_domain, (bottom, top))
         parts.append(
-            f'<line x1="{left - 5}" y1="{y:.2f}" x2="{left}" y2="{y:.2f}" stroke="#111827"/>'
+            f'<line x1="{left - 4}" y1="{y:.2f}" x2="{left}" y2="{y:.2f}" stroke="#000000"/>'
         )
         parts.append(
-            f'<text class="tick" x="{left - 8}" y="{y + 4:.2f}" text-anchor="end">'
-            f"{tick:.{y_digits}f}</text>"
+            f'<text class="tick" x="{left - 6}" y="{y + 4:.2f}" text-anchor="end">'
+            f"{_tick_text(tick)}</text>"
         )
     parts.append(
-        f'<text class="axis" x="{(left + right) / 2:.2f}" y="{bottom + 38}" '
+        f'<text class="axis" x="{(left + right) / 2:.2f}" y="{bottom + 36}" '
         f'text-anchor="middle">{_xml(x_label)}</text>'
     )
     if y_label:
         parts.append(
-            f'<text class="axis" transform="translate({left - 52:.2f} {(top + bottom) / 2:.2f}) '
-            f'rotate(-90)" text-anchor="middle">{_xml(y_label)}</text>'
+            f'<text class="axis" transform="translate({left - y_label_offset:.2f} '
+            f'{(top + bottom) / 2:.2f}) rotate(-90)" text-anchor="middle">{_xml(y_label)}</text>'
         )
 
 
@@ -417,7 +446,7 @@ def _line_series(
     ]
     dash_attr = f' stroke-dasharray="{dash}"' if dash else ""
     parts.append(
-        f'<polyline fill="none" stroke="{color}" stroke-width="2.2"{dash_attr} '
+        f'<polyline fill="none" stroke="{color}" stroke-width="{LINE_WIDTH}"{dash_attr} '
         f'points="{_polyline(points)}"/>'
     )
 
@@ -435,7 +464,6 @@ def render_protocol_current(time_s: Sequence[float], current_a: Sequence[float])
         y_domain=y_domain,
         x_label="Time [s]",
         y_label="Current [A]",
-        y_digits=2,
     )
     _line_series(
         parts,
@@ -465,7 +493,6 @@ def render_voltage_overlay(
         y_domain=y_domain,
         x_label="Time [s]",
         y_label="Voltage [V]",
-        y_digits=3,
     )
     _line_series(
         parts, time_s, spme_v, box=box, x_domain=x_domain, y_domain=y_domain, color=SPME_COLOR
@@ -482,10 +509,11 @@ def render_voltage_overlay(
     )
     parts.extend(
         [
-            f'<line x1="360" y1="44" x2="384" y2="44" stroke="{SPME_COLOR}" stroke-width="2.2"/>',
+            f'<line x1="360" y1="44" x2="384" y2="44" stroke="{SPME_COLOR}" '
+            f'stroke-width="{LINE_WIDTH}"/>',
             '<text class="legend" x="390" y="48">SPMe</text>',
-            f'<line x1="430" y1="44" x2="454" y2="44" stroke="{DFN_COLOR}" stroke-width="2.2" '
-            'stroke-dasharray="6 3"/>',
+            f'<line x1="430" y1="44" x2="454" y2="44" stroke="{DFN_COLOR}" '
+            f'stroke-width="{LINE_WIDTH}" stroke-dasharray="6 3"/>',
             '<text class="legend" x="460" y="48">DFN</text>',
             "</svg>",
         ]
@@ -506,7 +534,6 @@ def render_voltage_residual(time_s: Sequence[float], residual_mv: Sequence[float
         y_domain=y_domain,
         x_label="Time [s]",
         y_label="Residual [mV]",
-        y_digits=2,
     )
     zero_y = _scale(0.0, y_domain, (box[3], box[1]))
     parts.append(
@@ -549,8 +576,6 @@ def render_residual_histogram(residual_mv: Sequence[float]) -> str:
         y_domain=y_domain,
         x_label="Residual [mV]",
         y_label="Sample count",
-        x_digits=2,
-        y_digits=0,
     )
     left, top, right, bottom = box
     bar_w = (right - left) / bins * 0.8
@@ -593,7 +618,7 @@ def _mark_cell_regions(
         x = _scale(boundary, x_domain, (left, right))
         parts.append(
             f'<line x1="{x:.2f}" y1="{top}" x2="{x:.2f}" y2="{bottom}" '
-            f'stroke="{BOUNDARY_COLOR}" stroke-width="1.2" stroke-dasharray="3 2"/>'
+            f'stroke="{BOUNDARY_COLOR}" stroke-width="1"/>'
         )
     labels = (
         (CHEN2020_LN_UM / 2, "Anode"),
@@ -620,28 +645,28 @@ def render_concentration_end_discharge(
     dfn_fields: dict[str, Sequence[Sequence[float]]],
     sample_index: int,
 ) -> str:
-    width, height = 520, 620
+    width, height = 780, 280
     parts = _svg_open(width, height, "Through-cell concentrations at 900 s under −1 A load")
     x_um = _through_cell_x_um()
     x_domain = (0.0, CHEN2020_LN_UM + CHEN2020_LS_UM + CHEN2020_LP_UM)
     panels = (
         (
-            (78.0, 36.0, 500.0, 178.0),
-            "Anode particle [mol/m³]",
+            (68.0, 28.0, 236.0, 214.0),
+            "Anode particle [mol.m-3]",
             x_um["negative"],
             list(spme_fields["Negative particle surface concentration [mol.m-3]"][sample_index]),
             list(dfn_fields["Negative particle surface concentration [mol.m-3]"][sample_index]),
         ),
         (
-            (78.0, 236.0, 500.0, 378.0),
-            "Cathode particle [mol/m³]",
+            (328.0, 28.0, 496.0, 214.0),
+            "Cathode particle [mol.m-3]",
             x_um["positive"],
             list(spme_fields["Positive particle surface concentration [mol.m-3]"][sample_index]),
             list(dfn_fields["Positive particle surface concentration [mol.m-3]"][sample_index]),
         ),
         (
-            (78.0, 436.0, 500.0, 578.0),
-            "Electrolyte [mol/m³]",
+            (588.0, 28.0, 756.0, 214.0),
+            "Electrolyte [mol.m-3]",
             x_um["electrolyte"],
             _concat_electrolyte(
                 {name: spme_fields[name][sample_index] for name in CONCENTRATION_FIELDS[2:]}
@@ -660,8 +685,8 @@ def render_concentration_end_discharge(
             y_domain=y_domain,
             x_label="x [µm]",
             y_label=y_label,
-            x_digits=0,
-            y_digits=0,
+            x_ticks=5,
+            y_label_offset=50.0,
         )
         _mark_cell_regions(parts, box, x_domain)
         _line_series(
@@ -679,11 +704,12 @@ def render_concentration_end_discharge(
         )
     parts.extend(
         [
-            f'<line x1="360" y1="18" x2="384" y2="18" stroke="{SPME_COLOR}" stroke-width="2.2"/>',
-            '<text class="legend" x="390" y="22">SPMe</text>',
-            f'<line x1="430" y1="18" x2="454" y2="18" stroke="{DFN_COLOR}" stroke-width="2.2" '
-            'stroke-dasharray="6 3"/>',
-            '<text class="legend" x="460" y="22">DFN</text>',
+            f'<line x1="68" y1="14" x2="92" y2="14" stroke="{SPME_COLOR}" '
+            f'stroke-width="{LINE_WIDTH}"/>',
+            '<text class="legend" x="98" y="18">SPMe</text>',
+            f'<line x1="140" y1="14" x2="164" y2="14" stroke="{DFN_COLOR}" '
+            f'stroke-width="{LINE_WIDTH}" stroke-dasharray="6 3"/>',
+            '<text class="legend" x="170" y="18">DFN</text>',
             "</svg>",
         ]
     )
@@ -701,17 +727,17 @@ def render_concentration_region_means(
     panels = (
         (
             (78.0, 36.0, 500.0, 178.0),
-            "Anode particle [mol/m³]",
+            "Anode particle [mol.m-3]",
             CONCENTRATION_FIELDS[:1],
         ),
         (
             (78.0, 236.0, 500.0, 378.0),
-            "Cathode particle [mol/m³]",
+            "Cathode particle [mol.m-3]",
             CONCENTRATION_FIELDS[1:2],
         ),
         (
             (78.0, 436.0, 500.0, 578.0),
-            "Electrolyte [mol/m³]",
+            "Electrolyte [mol.m-3]",
             CONCENTRATION_FIELDS[2:],
         ),
     )
@@ -738,7 +764,6 @@ def render_concentration_region_means(
             y_domain=y_domain,
             x_label="Time [s]",
             y_label=y_label,
-            y_digits=0,
         )
         left, top, right, bottom = box
         for field, spme, dfn in series:
@@ -752,14 +777,16 @@ def render_concentration_region_means(
                 ]
                 dash_attr = f' stroke-dasharray="{dash[field]}"' if dash[field] else ""
                 parts.append(
-                    f'<polyline fill="none" stroke="{color}" stroke-width="2.2"'
+                    f'<polyline fill="none" stroke="{color}" stroke-width="{LINE_WIDTH}"'
                     f'{dash_attr} points="{_polyline(points)}"/>'
                 )
     parts.extend(
         [
-            f'<line x1="300" y1="18" x2="324" y2="18" stroke="{SPME_COLOR}" stroke-width="2.2"/>',
+            f'<line x1="300" y1="18" x2="324" y2="18" stroke="{SPME_COLOR}" '
+            f'stroke-width="{LINE_WIDTH}"/>',
             '<text class="legend" x="330" y="22">SPMe</text>',
-            f'<line x1="370" y1="18" x2="394" y2="18" stroke="{DFN_COLOR}" stroke-width="2.2"/>',
+            f'<line x1="370" y1="18" x2="394" y2="18" stroke="{DFN_COLOR}" '
+            f'stroke-width="{LINE_WIDTH}"/>',
             '<text class="legend" x="400" y="22">DFN</text>',
             "</svg>",
         ]

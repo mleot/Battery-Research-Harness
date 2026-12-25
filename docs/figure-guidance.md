@@ -17,6 +17,9 @@ and `pybamm.QuickPlot` use the same conventions:
   micrometres and labels the axis `x [µm]`.
 - One-dimensional spatial plots draw vertical lines at internal boundaries
   between the anode, separator, and cathode.
+- QuickPlot lays three concentration variables in one row, uses white axes
+  with black spines, about three spatial x ticks, and a line width near the
+  matplotlib default.
 
 ## Rules
 
@@ -29,6 +32,11 @@ and `pybamm.QuickPlot` use the same conventions:
 - Concentration figures plot the real through-cell coordinate `x [µm]`.
   They do not use a normalized region coordinate. Vertical lines mark the
   anode, separator, and cathode.
+- Match PyBaMM QuickPlot chrome where it does not break the rules above:
+  DejaVu-style sans text, white axes, black spines, solid gray boundary
+  lines, and concentration units written `[mol.m-3]` next to the axis.
+  End-of-discharge concentration uses a compact one-row layout like
+  QuickPlot. Particle panels still span the full through-cell `x` axis.
 - Keep recorded scores, captions that quote those scores, and the plotted
   data unchanged when restyling a snapshot.
 - Review uses phone-preview images a reviewer can open. SVG files remain the

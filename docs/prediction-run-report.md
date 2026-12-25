@@ -38,8 +38,8 @@ Recorded snapshot scores, using the rounding in `report.md`:
 | 2 | `fig02-voltage-overlay.jpg` | SPMe and DFN terminal voltage [V] versus time [s] |
 | 3 | `fig03-voltage-residual.jpg` | `1000 × (V_SPMe − V_DFN)` in mV versus time [s] |
 | 4 | `fig04-residual-histogram.jpg` | Residual distribution in mV |
-| 5 | `fig05-concentration-end-discharge.jpg` and `fig05a`–`fig05c` panel previews | Concentration [mol/m³] versus through-cell `x [µm]` at 900 s |
-| 6 | `fig06-concentration-region-means.jpg` and `fig06a`–`fig06c` panel previews | Region-mean concentration [mol/m³] versus time [s] |
+| 5 | `fig05-concentration-end-discharge.jpg` and `fig05a`–`fig05c` panel previews | Concentration [mol.m-3] versus through-cell `x [µm]` at 900 s |
+| 6 | `fig06-concentration-region-means.jpg` and `fig06a`–`fig06c` panel previews | Region-mean concentration [mol.m-3] versus time [s] |
 
 Each figure spec in `report.json` carries a caption, axis units, and an
 applicability note. SPMe particle-surface concentrations are through-thickness

@@ -1,104 +1,88 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="520" height="620" viewBox="0 0 520 620" role="img" aria-label="Through-cell concentrations at 900 s under −1 A load">
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="280" viewBox="0 0 780 280" role="img" aria-label="Through-cell concentrations at 900 s under −1 A load">
 <style>
-  text { font-family: Helvetica, Arial, sans-serif; fill: #111827; }
+  text { font-family: "DejaVu Sans", "Liberation Sans", sans-serif; fill: #000000; }
   .axis { font-size: 14px; }
-  .tick { font-size: 12px; fill: #111827; }
+  .tick { font-size: 12px; fill: #000000; }
   .legend { font-size: 13px; }
-  .region { font-size: 11px; fill: #111827; }
+  .region { font-size: 11px; fill: #000000; }
 </style>
-<rect width="520" height="620" fill="#ffffff"/>
-<rect x="78.0" y="36.0" width="422.0" height="142.0" fill="#f8fafc" stroke="#cbd5e1"/>
-<line x1="78.00" y1="178.0" x2="78.00" y2="183.0" stroke="#111827"/>
-<text class="tick" x="78.00" y="196.0" text-anchor="middle">0</text>
-<line x1="183.50" y1="178.0" x2="183.50" y2="183.0" stroke="#111827"/>
-<text class="tick" x="183.50" y="196.0" text-anchor="middle">43</text>
-<line x1="289.00" y1="178.0" x2="289.00" y2="183.0" stroke="#111827"/>
-<text class="tick" x="289.00" y="196.0" text-anchor="middle">86</text>
-<line x1="394.50" y1="178.0" x2="394.50" y2="183.0" stroke="#111827"/>
-<text class="tick" x="394.50" y="196.0" text-anchor="middle">130</text>
-<line x1="500.00" y1="178.0" x2="500.00" y2="183.0" stroke="#111827"/>
-<text class="tick" x="500.00" y="196.0" text-anchor="middle">173</text>
-<line x1="73.0" y1="178.00" x2="78.0" y2="178.00" stroke="#111827"/>
-<text class="tick" x="70.0" y="182.00" text-anchor="end">10816</text>
-<line x1="73.0" y1="142.50" x2="78.0" y2="142.50" stroke="#111827"/>
-<text class="tick" x="70.0" y="146.50" text-anchor="end">10919</text>
-<line x1="73.0" y1="107.00" x2="78.0" y2="107.00" stroke="#111827"/>
-<text class="tick" x="70.0" y="111.00" text-anchor="end">11022</text>
-<line x1="73.0" y1="71.50" x2="78.0" y2="71.50" stroke="#111827"/>
-<text class="tick" x="70.0" y="75.50" text-anchor="end">11124</text>
-<line x1="73.0" y1="36.00" x2="78.0" y2="36.00" stroke="#111827"/>
-<text class="tick" x="70.0" y="40.00" text-anchor="end">11227</text>
-<text class="axis" x="289.00" y="216.0" text-anchor="middle">x [µm]</text>
-<text class="axis" transform="translate(26.00 107.00) rotate(-90)" text-anchor="middle">Anode particle [mol/m³]</text>
-<line x1="286.07" y1="36.0" x2="286.07" y2="178.0" stroke="#4B5563" stroke-width="1.2" stroke-dasharray="3 2"/>
-<line x1="315.38" y1="36.0" x2="315.38" y2="178.0" stroke="#4B5563" stroke-width="1.2" stroke-dasharray="3 2"/>
-<text class="region" x="182.03" y="48.0" text-anchor="middle">Anode</text>
-<text class="region" x="300.72" y="48.0" text-anchor="middle">Sep.</text>
-<text class="region" x="407.69" y="48.0" text-anchor="middle">Cathode</text>
-<polyline fill="none" stroke="#000000" stroke-width="2.2" points="83.20,89.18 93.61,89.18 104.01,89.18 114.41,89.18 124.82,89.18 135.22,89.18 145.62,89.18 156.03,89.18 166.43,89.18 176.83,89.18 187.24,89.18 197.64,89.18 208.04,89.18 218.45,89.18 228.85,89.18 239.25,89.18 249.66,89.18 260.06,89.18 270.46,89.18 280.87,89.18"/>
-<polyline fill="none" stroke="#D00000" stroke-width="2.2" stroke-dasharray="6 3" points="83.20,45.79 93.61,46.46 104.01,47.79 114.41,49.79 124.82,52.45 135.22,55.77 145.62,59.75 156.03,64.38 166.43,69.65 176.83,75.56 187.24,82.11 197.64,89.28 208.04,97.06 218.45,105.46 228.85,114.46 239.25,124.06 249.66,134.24 260.06,144.99 270.46,156.32 280.87,168.21"/>
-<rect x="78.0" y="236.0" width="422.0" height="142.0" fill="#f8fafc" stroke="#cbd5e1"/>
-<line x1="78.00" y1="378.0" x2="78.00" y2="383.0" stroke="#111827"/>
-<text class="tick" x="78.00" y="396.0" text-anchor="middle">0</text>
-<line x1="183.50" y1="378.0" x2="183.50" y2="383.0" stroke="#111827"/>
-<text class="tick" x="183.50" y="396.0" text-anchor="middle">43</text>
-<line x1="289.00" y1="378.0" x2="289.00" y2="383.0" stroke="#111827"/>
-<text class="tick" x="289.00" y="396.0" text-anchor="middle">86</text>
-<line x1="394.50" y1="378.0" x2="394.50" y2="383.0" stroke="#111827"/>
-<text class="tick" x="394.50" y="396.0" text-anchor="middle">130</text>
-<line x1="500.00" y1="378.0" x2="500.00" y2="383.0" stroke="#111827"/>
-<text class="tick" x="500.00" y="396.0" text-anchor="middle">173</text>
-<line x1="73.0" y1="378.00" x2="78.0" y2="378.00" stroke="#111827"/>
-<text class="tick" x="70.0" y="382.00" text-anchor="end">41580</text>
-<line x1="73.0" y1="342.50" x2="78.0" y2="342.50" stroke="#111827"/>
-<text class="tick" x="70.0" y="346.50" text-anchor="end">41650</text>
-<line x1="73.0" y1="307.00" x2="78.0" y2="307.00" stroke="#111827"/>
-<text class="tick" x="70.0" y="311.00" text-anchor="end">41720</text>
-<line x1="73.0" y1="271.50" x2="78.0" y2="271.50" stroke="#111827"/>
-<text class="tick" x="70.0" y="275.50" text-anchor="end">41790</text>
-<line x1="73.0" y1="236.00" x2="78.0" y2="236.00" stroke="#111827"/>
-<text class="tick" x="70.0" y="240.00" text-anchor="end">41859</text>
-<text class="axis" x="289.00" y="416.0" text-anchor="middle">x [µm]</text>
-<text class="axis" transform="translate(26.00 307.00) rotate(-90)" text-anchor="middle">Cathode particle [mol/m³]</text>
-<line x1="286.07" y1="236.0" x2="286.07" y2="378.0" stroke="#4B5563" stroke-width="1.2" stroke-dasharray="3 2"/>
-<line x1="315.38" y1="236.0" x2="315.38" y2="378.0" stroke="#4B5563" stroke-width="1.2" stroke-dasharray="3 2"/>
-<text class="region" x="182.03" y="248.0" text-anchor="middle">Anode</text>
-<text class="region" x="300.72" y="248.0" text-anchor="middle">Sep.</text>
-<text class="region" x="407.69" y="248.0" text-anchor="middle">Cathode</text>
-<polyline fill="none" stroke="#000000" stroke-width="2.2" points="319.99,335.19 329.22,335.19 338.45,335.19 347.68,335.19 356.92,335.19 366.15,335.19 375.38,335.19 384.61,335.19 393.84,335.19 403.07,335.19 412.30,335.19 421.53,335.19 430.77,335.19 440.00,335.19 449.23,335.19 458.46,335.19 467.69,335.19 476.92,335.19 486.15,335.19 495.38,335.19"/>
-<polyline fill="none" stroke="#D00000" stroke-width="2.2" stroke-dasharray="6 3" points="319.99,245.79 329.22,263.15 338.45,279.14 347.68,293.76 356.92,307.04 366.15,318.99 375.38,329.62 384.61,338.94 393.84,346.96 403.07,353.70 412.30,359.14 421.53,363.32 430.77,366.22 440.00,367.85 449.23,368.21 458.46,367.30 467.69,365.13 476.92,361.69 486.15,356.97 495.38,350.99"/>
-<rect x="78.0" y="436.0" width="422.0" height="142.0" fill="#f8fafc" stroke="#cbd5e1"/>
-<line x1="78.00" y1="578.0" x2="78.00" y2="583.0" stroke="#111827"/>
-<text class="tick" x="78.00" y="596.0" text-anchor="middle">0</text>
-<line x1="183.50" y1="578.0" x2="183.50" y2="583.0" stroke="#111827"/>
-<text class="tick" x="183.50" y="596.0" text-anchor="middle">43</text>
-<line x1="289.00" y1="578.0" x2="289.00" y2="583.0" stroke="#111827"/>
-<text class="tick" x="289.00" y="596.0" text-anchor="middle">86</text>
-<line x1="394.50" y1="578.0" x2="394.50" y2="583.0" stroke="#111827"/>
-<text class="tick" x="394.50" y="596.0" text-anchor="middle">130</text>
-<line x1="500.00" y1="578.0" x2="500.00" y2="583.0" stroke="#111827"/>
-<text class="tick" x="500.00" y="596.0" text-anchor="middle">173</text>
-<line x1="73.0" y1="578.00" x2="78.0" y2="578.00" stroke="#111827"/>
-<text class="tick" x="70.0" y="582.00" text-anchor="end">880</text>
-<line x1="73.0" y1="542.50" x2="78.0" y2="542.50" stroke="#111827"/>
-<text class="tick" x="70.0" y="546.50" text-anchor="end">952</text>
-<line x1="73.0" y1="507.00" x2="78.0" y2="507.00" stroke="#111827"/>
-<text class="tick" x="70.0" y="511.00" text-anchor="end">1024</text>
-<line x1="73.0" y1="471.50" x2="78.0" y2="471.50" stroke="#111827"/>
-<text class="tick" x="70.0" y="475.50" text-anchor="end">1096</text>
-<line x1="73.0" y1="436.00" x2="78.0" y2="436.00" stroke="#111827"/>
-<text class="tick" x="70.0" y="440.00" text-anchor="end">1168</text>
-<text class="axis" x="289.00" y="616.0" text-anchor="middle">x [µm]</text>
-<text class="axis" transform="translate(26.00 507.00) rotate(-90)" text-anchor="middle">Electrolyte [mol/m³]</text>
-<line x1="286.07" y1="436.0" x2="286.07" y2="578.0" stroke="#4B5563" stroke-width="1.2" stroke-dasharray="3 2"/>
-<line x1="315.38" y1="436.0" x2="315.38" y2="578.0" stroke="#4B5563" stroke-width="1.2" stroke-dasharray="3 2"/>
-<text class="region" x="182.03" y="448.0" text-anchor="middle">Anode</text>
-<text class="region" x="300.72" y="448.0" text-anchor="middle">Sep.</text>
-<text class="region" x="407.69" y="448.0" text-anchor="middle">Cathode</text>
-<polyline fill="none" stroke="#000000" stroke-width="2.2" points="83.20,445.79 93.61,446.22 104.01,447.08 114.41,448.36 124.82,450.06 135.22,452.17 145.62,454.69 156.03,457.62 166.43,460.93 176.83,464.61 187.24,468.67 197.64,473.08 208.04,477.84 218.45,482.92 228.85,488.32 239.25,494.03 249.66,500.02 260.06,506.28 270.46,512.81 280.87,519.58 286.80,523.31 288.27,523.69 289.73,524.08 291.20,524.46 292.66,524.84 294.13,525.22 295.59,525.60 297.06,525.98 298.52,526.36 299.99,526.74 301.45,527.12 302.92,527.50 304.39,527.88 305.85,528.25 307.32,528.63 308.78,529.01 310.25,529.39 311.71,529.76 313.18,530.14 314.64,530.51 319.99,532.66 329.22,536.36 338.45,539.83 347.68,543.09 356.92,546.12 366.15,548.95 375.38,551.57 384.61,553.99 393.84,556.21 403.07,558.23 412.30,560.06 421.53,561.71 430.77,563.16 440.00,564.43 449.23,565.51 458.46,566.41 467.69,567.13 476.92,567.67 486.15,568.03 495.38,568.21"/>
-<polyline fill="none" stroke="#D00000" stroke-width="2.2" stroke-dasharray="6 3" points="83.20,447.59 93.61,447.99 104.01,448.80 114.41,450.00 124.82,451.61 135.22,453.61 145.62,456.00 156.03,458.77 166.43,461.92 176.83,465.45 187.24,469.34 197.64,473.58 208.04,478.17 218.45,483.10 228.85,488.35 239.25,493.93 249.66,499.81 260.06,505.99 270.46,512.45 280.87,519.19 286.80,522.92 288.27,523.30 289.73,523.69 291.20,524.07 292.66,524.45 294.13,524.83 295.59,525.21 297.06,525.59 298.52,525.97 299.99,526.35 301.45,526.73 302.92,527.11 304.39,527.49 305.85,527.86 307.32,528.24 308.78,528.62 310.25,529.00 311.71,529.37 313.18,529.75 314.64,530.13 319.99,532.27 329.22,535.96 338.45,539.43 347.68,542.67 356.92,545.69 366.15,548.50 375.38,551.10 384.61,553.50 393.84,555.70 403.07,557.70 412.30,559.52 421.53,561.14 430.77,562.58 440.00,563.84 449.23,564.91 458.46,565.80 467.69,566.51 476.92,567.05 486.15,567.40 495.38,567.58"/>
-<line x1="360" y1="18" x2="384" y2="18" stroke="#000000" stroke-width="2.2"/>
-<text class="legend" x="390" y="22">SPMe</text>
-<line x1="430" y1="18" x2="454" y2="18" stroke="#D00000" stroke-width="2.2" stroke-dasharray="6 3"/>
-<text class="legend" x="460" y="22">DFN</text>
+<rect width="780" height="280" fill="#ffffff"/>
+<rect x="68.0" y="28.0" width="168.0" height="186.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<line x1="68.00" y1="214.0" x2="68.00" y2="218.0" stroke="#000000"/>
+<text class="tick" x="68.00" y="230.0" text-anchor="middle">0</text>
+<line x1="116.61" y1="214.0" x2="116.61" y2="218.0" stroke="#000000"/>
+<text class="tick" x="116.61" y="230.0" text-anchor="middle">50</text>
+<line x1="165.22" y1="214.0" x2="165.22" y2="218.0" stroke="#000000"/>
+<text class="tick" x="165.22" y="230.0" text-anchor="middle">100</text>
+<line x1="213.83" y1="214.0" x2="213.83" y2="218.0" stroke="#000000"/>
+<text class="tick" x="213.83" y="230.0" text-anchor="middle">150</text>
+<line x1="64.0" y1="176.06" x2="68.0" y2="176.06" stroke="#000000"/>
+<text class="tick" x="62.0" y="180.06" text-anchor="end">10900</text>
+<line x1="64.0" y1="130.81" x2="68.0" y2="130.81" stroke="#000000"/>
+<text class="tick" x="62.0" y="134.81" text-anchor="end">11000</text>
+<line x1="64.0" y1="85.55" x2="68.0" y2="85.55" stroke="#000000"/>
+<text class="tick" x="62.0" y="89.55" text-anchor="end">11100</text>
+<line x1="64.0" y1="40.30" x2="68.0" y2="40.30" stroke="#000000"/>
+<text class="tick" x="62.0" y="44.30" text-anchor="end">11200</text>
+<text class="axis" x="152.00" y="250.0" text-anchor="middle">x [µm]</text>
+<text class="axis" transform="translate(18.00 121.00) rotate(-90)" text-anchor="middle">Anode particle [mol.m-3]</text>
+<line x1="150.83" y1="28.0" x2="150.83" y2="214.0" stroke="#808080" stroke-width="1"/>
+<line x1="162.50" y1="28.0" x2="162.50" y2="214.0" stroke="#808080" stroke-width="1"/>
+<text class="region" x="109.42" y="40.0" text-anchor="middle">Anode</text>
+<text class="region" x="156.67" y="40.0" text-anchor="middle">Sep.</text>
+<text class="region" x="199.25" y="40.0" text-anchor="middle">Cathode</text>
+<polyline fill="none" stroke="#000000" stroke-width="1.5" points="70.07,97.66 74.21,97.66 78.35,97.66 82.50,97.66 86.64,97.66 90.78,97.66 94.92,97.66 99.06,97.66 103.20,97.66 107.35,97.66 111.49,97.66 115.63,97.66 119.77,97.66 123.91,97.66 128.05,97.66 132.20,97.66 136.34,97.66 140.48,97.66 144.62,97.66 148.76,97.66"/>
+<polyline fill="none" stroke="#D00000" stroke-width="1.5" stroke-dasharray="6 3" points="70.07,40.83 74.21,41.70 78.35,43.44 82.50,46.06 86.64,49.55 90.78,53.90 94.92,59.11 99.06,65.17 103.20,72.08 107.35,79.82 111.49,88.39 115.63,97.78 119.77,107.99 123.91,118.99 128.05,130.78 132.20,143.34 136.34,156.68 140.48,170.76 144.62,185.60 148.76,201.17"/>
+<rect x="328.0" y="28.0" width="168.0" height="186.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<line x1="328.00" y1="214.0" x2="328.00" y2="218.0" stroke="#000000"/>
+<text class="tick" x="328.00" y="230.0" text-anchor="middle">0</text>
+<line x1="376.61" y1="214.0" x2="376.61" y2="218.0" stroke="#000000"/>
+<text class="tick" x="376.61" y="230.0" text-anchor="middle">50</text>
+<line x1="425.22" y1="214.0" x2="425.22" y2="218.0" stroke="#000000"/>
+<text class="tick" x="425.22" y="230.0" text-anchor="middle">100</text>
+<line x1="473.83" y1="214.0" x2="473.83" y2="218.0" stroke="#000000"/>
+<text class="tick" x="473.83" y="230.0" text-anchor="middle">150</text>
+<line x1="324.0" y1="200.95" x2="328.0" y2="200.95" stroke="#000000"/>
+<text class="tick" x="322.0" y="204.95" text-anchor="end">41600</text>
+<line x1="324.0" y1="134.23" x2="328.0" y2="134.23" stroke="#000000"/>
+<text class="tick" x="322.0" y="138.23" text-anchor="end">41700</text>
+<line x1="324.0" y1="67.51" x2="328.0" y2="67.51" stroke="#000000"/>
+<text class="tick" x="322.0" y="71.51" text-anchor="end">41800</text>
+<text class="axis" x="412.00" y="250.0" text-anchor="middle">x [µm]</text>
+<text class="axis" transform="translate(278.00 121.00) rotate(-90)" text-anchor="middle">Cathode particle [mol.m-3]</text>
+<line x1="410.83" y1="28.0" x2="410.83" y2="214.0" stroke="#808080" stroke-width="1"/>
+<line x1="422.50" y1="28.0" x2="422.50" y2="214.0" stroke="#808080" stroke-width="1"/>
+<text class="region" x="369.42" y="40.0" text-anchor="middle">Anode</text>
+<text class="region" x="416.67" y="40.0" text-anchor="middle">Sep.</text>
+<text class="region" x="459.25" y="40.0" text-anchor="middle">Cathode</text>
+<polyline fill="none" stroke="#000000" stroke-width="1.5" points="424.34,157.93 428.01,157.93 431.69,157.93 435.36,157.93 439.04,157.93 442.71,157.93 446.39,157.93 450.06,157.93 453.74,157.93 457.41,157.93 461.09,157.93 464.76,157.93 468.44,157.93 472.11,157.93 475.79,157.93 479.46,157.93 483.14,157.93 486.81,157.93 490.49,157.93 494.16,157.93"/>
+<polyline fill="none" stroke="#D00000" stroke-width="1.5" stroke-dasharray="6 3" points="424.34,40.83 428.01,63.57 431.69,84.51 435.36,103.66 439.04,121.05 442.71,136.70 446.39,150.63 450.06,162.84 453.74,173.34 457.41,182.16 461.09,189.30 464.76,194.77 468.44,198.56 472.11,200.70 475.79,201.17 479.46,199.99 483.14,197.14 486.81,192.63 490.49,186.46 494.16,178.62"/>
+<rect x="588.0" y="28.0" width="168.0" height="186.0" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<line x1="588.00" y1="214.0" x2="588.00" y2="218.0" stroke="#000000"/>
+<text class="tick" x="588.00" y="230.0" text-anchor="middle">0</text>
+<line x1="636.61" y1="214.0" x2="636.61" y2="218.0" stroke="#000000"/>
+<text class="tick" x="636.61" y="230.0" text-anchor="middle">50</text>
+<line x1="685.22" y1="214.0" x2="685.22" y2="218.0" stroke="#000000"/>
+<text class="tick" x="685.22" y="230.0" text-anchor="middle">100</text>
+<line x1="733.83" y1="214.0" x2="733.83" y2="218.0" stroke="#000000"/>
+<text class="tick" x="733.83" y="230.0" text-anchor="middle">150</text>
+<line x1="584.0" y1="200.94" x2="588.0" y2="200.94" stroke="#000000"/>
+<text class="tick" x="582.0" y="204.94" text-anchor="end">900</text>
+<line x1="584.0" y1="136.51" x2="588.0" y2="136.51" stroke="#000000"/>
+<text class="tick" x="582.0" y="140.51" text-anchor="end">1000</text>
+<line x1="584.0" y1="72.08" x2="588.0" y2="72.08" stroke="#000000"/>
+<text class="tick" x="582.0" y="76.08" text-anchor="end">1100</text>
+<text class="axis" x="672.00" y="250.0" text-anchor="middle">x [µm]</text>
+<text class="axis" transform="translate(538.00 121.00) rotate(-90)" text-anchor="middle">Electrolyte [mol.m-3]</text>
+<line x1="670.83" y1="28.0" x2="670.83" y2="214.0" stroke="#808080" stroke-width="1"/>
+<line x1="682.50" y1="28.0" x2="682.50" y2="214.0" stroke="#808080" stroke-width="1"/>
+<text class="region" x="629.42" y="40.0" text-anchor="middle">Anode</text>
+<text class="region" x="676.67" y="40.0" text-anchor="middle">Sep.</text>
+<text class="region" x="719.25" y="40.0" text-anchor="middle">Cathode</text>
+<polyline fill="none" stroke="#000000" stroke-width="1.5" points="590.07,40.83 594.21,41.39 598.35,42.51 602.50,44.19 606.64,46.42 610.78,49.18 614.92,52.49 619.06,56.31 623.20,60.65 627.35,65.48 631.49,70.79 635.63,76.57 639.77,82.80 643.91,89.46 648.05,96.54 652.20,104.01 656.34,111.85 660.48,120.06 664.62,128.61 668.76,137.48 671.12,142.37 671.71,142.87 672.29,143.37 672.88,143.87 673.46,144.37 674.04,144.87 674.62,145.36 675.21,145.86 675.79,146.36 676.38,146.86 676.96,147.35 677.54,147.85 678.12,148.35 678.71,148.84 679.29,149.34 679.88,149.83 680.46,150.32 681.04,150.82 681.62,151.31 682.21,151.80 684.34,154.61 688.01,159.46 691.69,164.01 695.36,168.27 699.04,172.25 702.71,175.95 706.39,179.38 710.06,182.55 713.74,185.46 717.41,188.11 721.09,190.51 724.76,192.66 728.44,194.56 732.11,196.22 735.79,197.64 739.46,198.82 743.14,199.76 746.81,200.47 750.49,200.94 754.16,201.17"/>
+<polyline fill="none" stroke="#D00000" stroke-width="1.5" stroke-dasharray="6 3" points="590.07,43.18 594.21,43.71 598.35,44.76 602.50,46.34 606.64,48.45 610.78,51.07 614.92,54.20 619.06,57.83 623.20,61.96 627.35,66.57 631.49,71.66 635.63,77.22 639.77,83.23 643.91,89.69 648.05,96.57 652.20,103.87 656.34,111.58 660.48,119.67 664.62,128.14 668.76,136.97 671.12,141.85 671.71,142.36 672.29,142.86 672.88,143.36 673.46,143.86 674.04,144.35 674.62,144.85 675.21,145.35 675.79,145.85 676.38,146.35 676.96,146.84 677.54,147.34 678.12,147.83 678.71,148.33 679.29,148.82 679.88,149.32 680.46,149.81 681.04,150.31 681.62,150.80 682.21,151.29 684.34,154.10 688.01,158.94 691.69,163.48 695.36,167.72 699.04,171.67 702.71,175.35 706.39,178.76 710.06,181.90 713.74,184.78 717.41,187.41 721.09,189.79 724.76,191.92 728.44,193.80 732.11,195.45 735.79,196.85 739.46,198.02 743.14,198.96 746.81,199.66 750.49,200.12 754.16,200.36"/>
+<line x1="68" y1="14" x2="92" y2="14" stroke="#000000" stroke-width="1.5"/>
+<text class="legend" x="98" y="18">SPMe</text>
+<line x1="140" y1="14" x2="164" y2="14" stroke="#D00000" stroke-width="1.5" stroke-dasharray="6 3"/>
+<text class="legend" x="170" y="18">DFN</text>
 </svg>
