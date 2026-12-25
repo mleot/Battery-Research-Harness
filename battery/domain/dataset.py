@@ -32,6 +32,25 @@ class DatasetUpstream(DomainModel):
     normalization: NonBlankText
 
 
+class BatteryArchiveUpstream(DomainModel):
+    """Archive identifiers do not imply a known manufacturing batch or design."""
+
+    format: Literal["battery_archive_csv"] = "battery_archive_csv"
+    url: NonBlankText
+    study_url: NonBlankText
+    cell_id: NonBlankText
+    test_summary: NonBlankText
+    content_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    normalization: NonBlankText
+
+
+Upstream = DatasetUpstream | BatteryArchiveUpstream
+
+
+def archive_cell_id(upstream: Upstream | None) -> str | None:
+    return upstream.cell_id if isinstance(upstream, BatteryArchiveUpstream) else None
+
+
 class DatasetSource(DomainModel):
     """Domain provenance links connecting a dataset to its specimen, test run, and protocol."""
 
@@ -39,7 +58,7 @@ class DatasetSource(DomainModel):
     test_run_id: NonBlankText | None = None
     protocol_id: NonBlankText | None = None
     protocol_revision: Revision | None = None
-    upstream: DatasetUpstream | None = None
+    upstream: Upstream | None = None
 
     @model_validator(mode="after")
     def _validate_protocol_pair(self) -> Self:
@@ -57,7 +76,7 @@ class RemoteDatasetRef(DatasetKey):
     protocol_id: NonBlankText
     protocol_revision: Revision
     test_run_id: NonBlankText
-    upstream: DatasetUpstream
+    upstream: Upstream
 
 
 class DatasetStorage(DomainModel):
