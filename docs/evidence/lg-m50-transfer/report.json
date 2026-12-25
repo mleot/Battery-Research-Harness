@@ -1,6 +1,6 @@
 {
   "schema_version": "lg-m50-transfer-report.v1",
-  "run_id": "7765c6e0ed6d7084",
+  "run_id": "b2cd4186d2d9ad53",
   "title": "LG M50 transfer voltage on cells 03 and 04",
   "what_ran": [
     {
@@ -52,7 +52,7 @@
     "current_convention": "charging_positive",
     "residual_definition": "1000 * (V_prediction - V_measured)"
   },
-  "code_revision": "d89a4a336e8d95f880c85e2ef511a1d1514a2e02",
+  "code_revision": "572c6f53097d992440e52174f541fc00238f9ae2",
   "diagnostics": [
     "Rested voltage slightly exceeded the fitted endpoint. Initial SOC was capped at full charge."
   ],
@@ -618,7 +618,7 @@
       "04": "e1cbb60e79911824d5559f12db8e8ecdd4781d077a45f5b1ecbcf103aa271d9e"
     },
     "calibration_curve_cell": "LGM50_cell02",
-    "code_revision": "d89a4a336e8d95f880c85e2ef511a1d1514a2e02"
+    "code_revision": "572c6f53097d992440e52174f541fc00238f9ae2"
   },
   "trajectories": {
     "c03-s07": {

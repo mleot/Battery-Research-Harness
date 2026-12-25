@@ -356,7 +356,7 @@ Applicability: Every native start sample is included.
 ```json
 {
   "calibration_curve_cell": "LGM50_cell02",
-  "code_revision": "d89a4a336e8d95f880c85e2ef511a1d1514a2e02",
+  "code_revision": "572c6f53097d992440e52174f541fc00238f9ae2",
   "doi": "10.5281/zenodo.4032561",
   "source_sha256": {
     "02": "650e7f9ac5217b4db158047e50b6b464100b13f4859002421114edebca629b35",
