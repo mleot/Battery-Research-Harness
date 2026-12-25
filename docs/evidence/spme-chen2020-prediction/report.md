@@ -15,7 +15,7 @@ This report records one synthetic Chen2020 SPMe voltage prediction on the packag
 - Samples: 81 over 1200 s.
 - Current convention: charging_positive.
 - Catalog dataset: none. The run used an explicit synthetic Chen2020 recipe.
-- Code revision: `ca0269f5cc7087f13c15ddf18ab54b101b3eda26`.
+- Code revision: `2102a912a4f6e9f469c3238ffad064deadf5536b`.
 
 ## Method settings
 
@@ -119,10 +119,10 @@ Applicability: Means hide through-thickness structure that Figure 5 shows at one
 ```json
 {
   "dfn": {
-    "analysis_id": "5d9b057ce8c341568d9826e88985786e",
-    "code_revision": "ca0269f5cc7087f13c15ddf18ab54b101b3eda26",
+    "analysis_id": "7d9fea0dc7f64d67bed5600b06b2859b",
+    "code_revision": "2102a912a4f6e9f469c3238ffad064deadf5536b",
     "environment_sha256": "b5d8f002532862fb0aed8a38ae02967e0312a8e18f8685522980e14c15c69cfd",
-    "executed_at": "2026-12-25T01:20:55.125560Z",
+    "executed_at": "2026-12-25T01:22:06.819712Z",
     "input_artifacts": [],
     "input_datasets": [],
     "method_name": "predict_cell",
@@ -320,10 +320,10 @@ Applicability: Means hide through-thickness structure that Figure 5 shows at one
   },
   "dfn_weights_sha256": null,
   "spme": {
-    "analysis_id": "66ff8d734f56447ea81d69fd7ec4789a",
-    "code_revision": "ca0269f5cc7087f13c15ddf18ab54b101b3eda26",
+    "analysis_id": "2e2865e89fc647329304cbf5c682bd11",
+    "code_revision": "2102a912a4f6e9f469c3238ffad064deadf5536b",
     "environment_sha256": "b5d8f002532862fb0aed8a38ae02967e0312a8e18f8685522980e14c15c69cfd",
-    "executed_at": "2026-12-25T01:20:54.729349Z",
+    "executed_at": "2026-12-25T01:22:06.428274Z",
     "input_artifacts": [],
     "input_datasets": [],
     "method_name": "predict_cell",
