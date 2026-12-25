@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Measured voltage · Battery Research</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eff5f4;color:#132f34;font:1rem/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{margin:24px auto;width:min(94%,1040px)}
+header,.row,.legend{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{font-weight:660;font-size:1.1rem}
+small{font-size:.8125rem;color:#20675e;letter-spacing:.055em;font-weight:630;text-transform:uppercase}
+h1{font-size:clamp(2rem,4.6vw,3.25rem);letter-spacing:-.05em;line-height:1.07;margin:14px 0}
+h2{font-size:1.22rem;margin:0 0 8px;letter-spacing:-.02em}
+p{margin:.45rem 0;max-width:68ch}
+.panel,details{padding:clamp(15px,2.2vw,26px);background:white;border-radius:18px;margin:15px 0;border:1px solid #d4e4e1}
+.top{background:#10393c;color:white}
+.top small{color:#95ead5}
+label{font-weight:600}
+select{appearance:none;padding:12px 32px 12px 12px;background:#f4f9f8;border:1px solid #97b6b3;border-radius:9px;color:#123d39;font:inherit;max-width:100%;width:100%}
+.selector{position:relative;min-width:0}
+.selector:after{content:"";position:absolute;right:14px;top:40%;border:solid #143d36;border-width:0 2px 2px 0;transform:rotate(45deg);height:7px;width:7px;pointer-events:none}
+#status{background:#e3f5ee;border-radius:8px;padding:9px 13px;margin:14px 0;color:#154e47;font-size:.95rem}
+#status.caution{background:#fff1d7;color:#774208}
+.legend{justify-content:flex-start;gap:6px 16px;font-size:.9rem}
+.legend label{display:flex;align-items:center;gap:4px;min-height:32px}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--ink)}
+input[type=range]{width:100%;margin:5px 0;accent-color:#007966;min-height:36px}
+canvas{display:block;width:100%;height:clamp(196px,28vw,295px);touch-action:pan-y}
+#amps{height:126px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:15px 0}
+.metrics div{background:#f1f6f5;padding:10px 8px;border-radius:9px}
+.metrics b{font:600 clamp(1rem,3vw,1.55rem)/1.4 ui-monospace,monospace;display:block}
+.metrics span{font-size:.875rem}
+#readings{font:500 .875rem/1.7 ui-monospace,monospace;display:grid;grid-template-columns:repeat(auto-fit,minmax(144px,1fr));gap:2px}
+summary,button,select{cursor:pointer}
+summary{font-size:1.15rem;font-weight:650}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.925rem}
+th,td{border-bottom:1px solid #e4ebea;text-align:right;padding:8px 2px}
+td:first-child,th:first-child{text-align:left}
+button{border:none;color:#006b60;background:transparent;text-decoration:underline;font:inherit;font-weight:600;padding:6px 0}
+tr.chosen{background:#e7f5ee}
+a{color:#00665b}
+footer{font-size:.9rem;padding:5px 6px 28px}
+@media(max-width:520px){main{width:95%;margin-top:15px}.selector{width:100%}.metrics div{padding:8px 5px}table{font-size:.875rem}}
+</style>
+<main>
+<header>Battery Research <small>Measured data</small></header>
+<div class="panel top">
+<small>LG M50LT · 25 °C · 300 seconds</small>
+<h1>Can a learned correction follow a drive?</h1>
+<p id="intro"></p>
+</div>
+<section class="panel">
+<div class="row"><label for="drive">Held-out cell and drive</label><div class="selector"><select id="drive"></select></div></div>
+<div id="status" role="status"></div>
+<h2>Terminal voltage · V</h2>
+<div id="legend" class="legend"></div>
+<canvas id="volts" aria-label="Measured and predicted terminal voltage in volts over time"></canvas>
+<h2>Current · A</h2>
+<canvas id="amps" aria-label="Measured current. Negative current denotes discharge"></canvas>
+<div class="row"><label for="time">Inspect a sample</label><output id="stamp" for="time"></output></div>
+<input type="range" id="time" min="0" step="1">
+<div id="readings"></div>
+</section>
+<section class="panel">
+<h2>Voltage error · mV RMSE</h2>
+<div class="metrics" id="metrics"></div>
+<p>Lower is better. Scores use every recorded voltage sample. Select a drive to inspect where the estimates diverge.</p>
+<table><thead><tr><th>Drive</th><th>SPMe</th><th>Static</th><th>Dynamic</th></tr></thead><tbody id="rows"></tbody></table>
+</section>
+<details open><summary>What did the model learn?</summary>
+<p><b>Training</b> used four drives on cell NMC063. A PyBaMM SPMe simulation starts near full charge and uses the recorded current to predict voltage. The target for the correction is measured voltage minus that prediction.</p>
+<p><b>The static fit</b> uses the instantaneous current, a signed quadratic term and an offset. <b>The dynamic fit</b> adds current histories filtered over 10, 60 and 300 seconds. Both are ridge regressions. This experiment uses no neural network.</p>
+<p><b>Prediction</b> adds the fitted voltage change to SPMe. The correction leaves all internal concentrations unchanged. No voltage from these two test cells enters the prediction.</p>
+<p><b>Scope</b> covers five minutes from discharge onset after a two-hour rest. The profiles exclude regenerative charging. Temperature is fixed in the model. It does not predict heating or aging.</p>
+</details>
+<footer>Measured traces adapted from Jiaqi Yao (2024), <a href="https://doi.org/10.14279/depositonce-21133">Lithium-Ion Battery Drive Cycle Dataset</a>, Technische Universität Berlin, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Cropped to motion starts, with time reset and charging-positive current. Model outputs are simulations.</footer>
+</main>
+<script id="dataset" type="application/json">__SIMULATION__</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id),study=JSON.parse(el("dataset").textContent),cases=study.held_out;
+const series=[["measured","Measured","#112f44"],["physics","SPMe","#cb561c"],["corrected","Dynamic","#008373"],["instantaneous","Static","#8654b7"]],checks={};
+const field=el("drive"), time=el("time");
+let row;
+function text(tag,msg,parent){const n=document.createElement(tag);n.textContent=msg;parent.append(n);return n}
+const wins=cases.filter(r=>r.dynamic.rmse_mv<r.spme.rmse_mv).length,passes=cases.filter(r=>r.passes).length;
+el("intro").textContent="The dynamic correction beat raw SPMe on "+wins+" of "+cases.length+" drives. Only "+passes+" passed both the accuracy and current-range checks. The same correction can make a new drive worse.";
+for(const [j,r] of cases.entries()){
+ const name=r.profile.split("_").slice(1).join("_");
+ field.add(new Option(r.cell+" · "+name,j));
+ const tr=el("rows").insertRow(),b=text("button",name,tr.insertCell());
+ b.onclick=()=>{field.selectedIndex=j;choose();field.scrollIntoView({block:"start"})};
+ for(const mode of ["spme","static","dynamic"])tr.insertCell().textContent=r[mode].rmse_mv.toFixed(2);
+}
+for(const [key,name,color] of series){
+ const l=document.createElement("label"),c=document.createElement("input");
+ c.type="checkbox"; c.checked=key!=="instantaneous";c.onchange=paint;
+ l.style.setProperty("--ink",color);l.append(c,name);el("legend").append(l);checks[key]=c
+}
+function chart(id,lines,k){
+ const canvas=el(id),w=canvas.clientWidth,h=canvas.clientHeight,dpr=window.devicePixelRatio||1;
+ canvas.width=w*dpr;canvas.height=h*dpr;
+ const ctx=canvas.getContext("2d");ctx.scale(dpr,dpr);
+ const data=lines.map(([key])=>row[key]),low=Math.min(...data.map(a=>Math.min(...a))),high=Math.max(...data.map(a=>Math.max(...a)));
+ const pad=Math.max(.001,(high-low)*.09),bottom=low-pad,top=high+pad;
+ const x=t=>48+(w-67)*t/300,y=v=>12+(h-40)*(top-v)/(top-bottom);
+ function line(x1,y1,x2,y2,c){ctx.strokeStyle=c;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+ ctx.font="13px system-ui";ctx.fillStyle="#49646a";ctx.textAlign="right";
+ const n=id==="amps"?2:4;
+ for(let j=0;j<=n;j++){let v=low+(high-low)*j/n;line(48,y(v),w-19,y(v),"#d7e5e4");ctx.fillText(v.toFixed(id==="amps"?1:3),43,y(v)+4)}
+ ctx.textAlign="center";
+ for(let t=0;t<=300;t+=(w<340?100:60))ctx.fillText(t+"s",x(t),h-7);
+ for(const [key,,color] of lines){
+  if(checks[key]&&!checks[key].checked) continue;
+  ctx.strokeStyle=color;ctx.lineWidth=key==="measured"?2:1.5;ctx.beginPath();
+  row[key].forEach((v,i)=>ctx.lineTo(x(row.time_s[i]),y(v)));ctx.stroke()
+ }
+ const t=x(row.time_s[k]);line(t,6,t,h-27,"#527276");
+ for(const [key,,color] of lines){
+  if(checks[key]&&!checks[key].checked)continue;
+  ctx.fillStyle=color;ctx.beginPath();ctx.arc(t,y(row[key][k]),4,0,2*Math.PI);ctx.fill()
+ }
+}
+function paint(){
+ const k=Number(time.value);el("stamp").textContent=row.time_s[k].toFixed(2)+" s · "+row.current_a[k].toFixed(3)+" A";
+ chart("volts",series,k);chart("amps",[["current_a","Current","#2266a4"]],k);
+ el("readings").replaceChildren();
+ for(const [key,name,color] of series)if(checks[key].checked)text("span",name+" "+row[key][k].toFixed(4)+" V",el("readings")).style.color=color
+}
+function choose(){
+ row=cases[field.selectedIndex];time.max=row.time_s.length-1;time.value=Math.round(time.max/2);
+ el("status").className=row.passes?"":"caution";
+ const failed=[["spme","SPMe"],["static","the static fit"]].filter(([key])=>row.dynamic.rmse_mv>0.9*row[key].rmse_mv).map(pair=>pair[1]);
+ const range=row.above_training_peak?"above":"at or below";
+ el("status").textContent=(failed.length?"Missed the 10% improvement target against "+failed.join(" and ")+".":"At least 10% lower error than both controls.")+" Peak current of "+row.peak_a.toFixed(3)+" A is "+range+" the training maximum of "+study.fitted.peak_a.toFixed(3)+" A.";
+ el("metrics").replaceChildren();
+ for(const [key,label] of [["spme","SPMe"],["static","Static"],["dynamic","Dynamic"]]){
+  const d=text("div","",el("metrics"));text("span",label,d);text("b",row[key].rmse_mv.toFixed(2),d)
+ }
+ Array.from(el("rows").rows).forEach((r,j)=>r.classList.toggle("chosen",j===field.selectedIndex));paint()
+}
+for(const id of ["volts","amps"]){
+ const c=el(id);c.onpointerdown=e=>{
+  const t=300*(e.clientX-c.getBoundingClientRect().left-48)/(c.clientWidth-67);
+  time.value=row.time_s.reduce((j,s,i)=>Math.abs(s-t)<Math.abs(row.time_s[j]-t)?i:j,0);paint()
+ }
+}
+field.onchange=choose;time.oninput=paint;window.onresize=paint;choose()
+</script>
+</html>
