@@ -316,6 +316,10 @@ and separate parameter-recovery tests before considering a change of default.
 
 ### Inspect and sequence the long fits
 
+For automatic recovery across temporary T4 sessions, use the separate
+[bounded campaign runner](particle-recovery.md). The scheduler below retains
+its original stop-on-interruption policy.
+
 Run the following commands in a checkout with the ML extra. Replace the two
 paths with your verified 10,000-profile data and the queue created by
 `benchmarks.particle_queue --plan`. Keep the queue on a trusted local filesystem.
