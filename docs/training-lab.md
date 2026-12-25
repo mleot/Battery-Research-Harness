@@ -212,6 +212,55 @@ the split probe above and the original one-shot probe produced identical operato
 files, scores and diagnostic values excluding timing. This checks reproducibility
 of the short probe only.
 
+#### Run a bounded chunk on Colab
+
+The [Colab CLI adapter](../benchmarks/particle_colab.py) uses the same nine jobs
+and the signed-in `colab` command. Start with a **fresh** queue. Check the exact
+bundle locally before considering a paid run.
+
+```sh
+python -m benchmarks.particle_queue "$D/particle-10k" "$D/t4" --plan
+python -m benchmarks.particle_colab "$D/particle-10k" "$D/t4" --job 0 --max-steps 10
+```
+
+Without `--execute` this verifies the schedule, arrays, hashes and any supplied
+checkpoint, prints the transfer size and update budget, and exits locally.
+Adding **`--execute`** requests one named T4 and can consume compute units.
+For example, to split the short probe across two sessions, check `colab usage`
+and the transfer budget before each invocation.
+
+```sh
+python -m benchmarks.particle_colab "$D/particle-10k" "$D/t4" --job 0 \
+  --max-steps 10 --sync-every 5 --max-seconds 900 --execute
+python -m benchmarks.particle_colab "$D/particle-10k" "$D/t4" --job 0 \
+  --max-steps 10 --sync-every 5 --max-seconds 900 --resume --execute
+```
+
+* Each invocation permits at most 100,000 new updates and 3,600 seconds of
+  session commands. The clock starts before allocation and includes uploads.
+  Each sync covers at most 1,000 updates, with a default of 500. Training and
+  transfer errors stop the invocation. The adapter attempts to stop its own
+  named session in a separate 90-second cleanup window. After an interrupted
+  client or failed stop, check `colab sessions` and use the printed
+  `colab stop -s SESSION` command if needed. Timeouts cannot guarantee release
+  or set a billing cap. Check actual usage separately.
+* The VM receives selected trainer sources and one scale's active synthetic
+  training arrays. The 10,000-label hybrid bundle is about 553 MB, sent in 132
+  parts once per session. Data-only uses about 529 MB and physics-only 24 MB.
+  Repeated short sessions incur repeated upload costs. Neither measured traces
+  nor the holdout archive are uploaded.
+* After each sync the host checks the checkpoint digest, job, sources, runtime,
+  optimizer step, shapes, finite values and history continuity before replacing
+  its local copy. If there is a checkpoint, add `--resume` to continue from
+  that update. Otherwise restart the chunk without it. Training needs the same
+  code, dataset and matching deterministic T4 runtime. CPU checkpoints and other
+  revisions cannot be mixed with this run. Final holdout replay and reporting
+  run locally after release. A completed checkpoint can retry failed scoring
+  without allocating a VM.
+* [Tests](../tests/test_modeling_particle_colab.py) use CPU calculations with
+  a simulated CLI. Transfer staging was exercised on the real synthetic archive.
+  Live accelerator behavior and billing require a separately authorized run.
+
 ## Observed results and decisions
 
 The [evidence record](evidence/training-lab.json) contains settings, split and
