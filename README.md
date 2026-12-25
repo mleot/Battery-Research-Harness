@@ -230,6 +230,11 @@ Narrate that package with [`skills/prediction-run-report/SKILL.md`](skills/predi
 The [TU Berlin drive figures](docs/tu-berlin-drives.md) commit current, voltage and
 residual plots for the eight held-out LG M50LT drives.
 
+The [SNL LFP aging report](docs/snl-lfp-aging.md) scores discharge capacity on
+the public Battery Archive sample and records `capacity_trend`. Review the
+committed snapshot in
+[`docs/evidence/snl-lfp-aging/`](docs/evidence/snl-lfp-aging/).
+
 The [December 14 pilot](docs/briefings/2026-12-14.md) now runs end to end. See the
 [modeling guide and results](docs/modeling.md) for the PyBaMM catalog, current replay,
 SPM/SPMe/DFN solves, sensitivity checks, bounded fitting, CPU DeepONet training, artifact

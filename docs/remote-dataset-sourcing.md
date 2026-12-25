@@ -154,3 +154,6 @@ method above in MCP to reproduce the public sample results with the local copy.
 - **Offline fixtures.** [Regression tests](../tests/test_battery_archive.py) exercise
   polarity reversal, milli-units, malformed input, metadata filtering, cache replay and
   corruption. No request-only file was used.
+- **Aging fade.** The [SNL LFP aging report](snl-lfp-aging.md) scores the available
+  cycles on this same pinned sample and records `capacity_trend`. Cycles 1–3 remain
+  the import and integration check above.
