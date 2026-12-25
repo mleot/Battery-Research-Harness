@@ -3,7 +3,8 @@
 A voltage correction learned on cell 02 improved all four rested discharge
 starts on cells 03 and 04. It increased errors on every external FZJ window.
 Use the correction only as an opt-in experiment for LG M50 starts.
-The existing prediction services and physics models are unchanged.
+The [measured endpoint](guarded-predictions.md) now serves the frozen cell
+02 curve. Existing prediction defaults and physics models are unchanged.
 
 ## What the model sees
 

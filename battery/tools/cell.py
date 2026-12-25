@@ -26,8 +26,12 @@ from battery.ml.radii import RadiusResult, RadiusSpec, recover_radii
 from battery.ml.replay import VoltageSamples, VoltageScore, score_voltage
 from battery.simulation.calibration import CalibrationSpec, CellCurve, calibrate
 from battery.tools.ensemble import load_ensemble, load_transport
+from battery.tools.measured import EXAMPLE as MEASURED_EXAMPLE
+from battery.tools.measured import MeasuredRequest
 from battery.tools.model_provenance import model_provenance
 from battery.tools.schemas import AnalysisToolResult, ToolRequest, ToolResult
+from battery.tools.transport_confidence import EXAMPLE as CONFIDENCE_EXAMPLE
+from battery.tools.transport_confidence import ConfidenceRequest
 
 
 class PredictionRequest(PredictionSpec, ToolRequest):
@@ -61,6 +65,8 @@ class ModelCard(ToolResult):
     calibrated_example: PredictionRequest
     synthetic_examples: dict[str, dict[str, JsonValue]]
     transport_envelope: TransportEnvelope = TRANSPORT_ENVELOPE
+    confidence_example: ConfidenceRequest = CONFIDENCE_EXAMPLE
+    measured_example: MeasuredRequest = MEASURED_EXAMPLE
     transport_example: PredictionRequest
     transport_weights_sha256: str | None = None
     calibration: dict[Learned | Transport, Calibration] = Field(default_factory=dict)

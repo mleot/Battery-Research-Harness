@@ -24,8 +24,16 @@ from battery.tools.cell import (
     replay_cell,
     synthetic_examples,
 )
+from battery.tools.measured import EXAMPLE as MEASURED_EXAMPLE
+from battery.tools.measured import MeasuredRequest, MeasuredResult, predict_measured
 from battery.tools.particle import EXAMPLE as PARTICLE_EXAMPLE
 from battery.tools.particle import ParticleRequest, ParticleResult, predict_particle
+from battery.tools.transport_confidence import EXAMPLE as CONFIDENCE_EXAMPLE
+from battery.tools.transport_confidence import (
+    ConfidenceRequest,
+    ConfidenceResult,
+    predict_confident,
+)
 from battery.tools.transport_stream import EXAMPLE as STREAM_EXAMPLE
 from battery.tools.transport_stream import StreamRequest, StreamResult, advance_cell
 
@@ -34,6 +42,48 @@ app = FastAPI(
     version="1.0",
     description="Simulate one charging-positive Chen2020 profile. Start with the model card for a runnable example. Check partial results for fallback or accuracy warnings. An inapplicable run has no prediction.",
 )
+
+
+@app.post(
+    "/v1/predictions/confident",
+    tags=["Cell prediction"],
+    summary="Apply the synthetic 600 s transport guard or fall back to physics",
+)
+def confident(
+    request: Annotated[
+        ConfidenceRequest,
+        Body(
+            openapi_examples={
+                "balanced": {
+                    "summary": "Reversing drive with a validation-selected ensemble",
+                    "value": CONFIDENCE_EXAMPLE.model_dump(mode="json", exclude_unset=True),
+                }
+            }
+        ),
+    ],
+) -> ConfidenceResult:
+    return predict_confident(request)
+
+
+@app.post(
+    "/v1/predictions/measured",
+    tags=["Cell prediction"],
+    summary="Predict voltage at an LG M50 discharge start",
+)
+def measured(
+    request: Annotated[
+        MeasuredRequest,
+        Body(
+            openapi_examples={
+                "dynamic": {
+                    "summary": "Opt into the frozen cell 02 correction after two hours of rest",
+                    "value": MEASURED_EXAMPLE.model_dump(mode="json", exclude_unset=True),
+                }
+            }
+        ),
+    ],
+) -> MeasuredResult:
+    return predict_measured(request)
 
 
 @app.post(

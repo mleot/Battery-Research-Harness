@@ -19,8 +19,12 @@ from battery.tools.cell import (
     predict_cell,
     replay_cell,
 )
+from battery.tools.measured import EXAMPLE as MEASURED_EXAMPLE
+from battery.tools.measured import MeasuredRequest, predict_measured
 from battery.tools.particle import EXAMPLE as PARTICLE_EXAMPLE
 from battery.tools.particle import ParticleRequest, predict_particle
+from battery.tools.transport_confidence import EXAMPLE as CONFIDENCE_EXAMPLE
+from battery.tools.transport_confidence import ConfidenceRequest, predict_confident
 from battery.tools.transport_stream import EXAMPLE as STREAM_EXAMPLE
 from battery.tools.transport_stream import StreamRequest, advance_cell
 
@@ -70,7 +74,29 @@ def main() -> int:
     group.add_argument(
         "--stream", metavar="FILE", help="Advance a research SPMe packet, or - for stdin"
     )
+    group.add_argument(
+        "--confident-example",
+        action="store_true",
+        help="Print a guarded electrolyte transport request",
+    )
+    group.add_argument(
+        "--confident",
+        metavar="FILE",
+        help="Use validation-selected transport with a voltage guard, or - for stdin",
+    )
+    group.add_argument(
+        "--measured-example", action="store_true", help="Print a rested LG M50 discharge request"
+    )
+    group.add_argument(
+        "--measured", metavar="FILE", help="Predict LG M50 discharge voltage, or - for stdin"
+    )
     args = parser.parse_args()
+    if args.confident_example:
+        print(CONFIDENCE_EXAMPLE.model_dump_json(exclude_unset=True))
+        return 0
+    if args.measured_example:
+        print(MEASURED_EXAMPLE.model_dump_json(exclude_unset=True))
+        return 0
     if args.stream_example:
         print(STREAM_EXAMPLE.model_dump_json(exclude_unset=True))
         return 0
@@ -84,7 +110,9 @@ def main() -> int:
         print(calibrated_example().model_dump_json(exclude_unset=True))
         return 0
     source = (
-        args.stream
+        args.confident
+        or args.measured
+        or args.stream
         or args.particle
         or args.request
         or args.replay
@@ -101,7 +129,11 @@ def main() -> int:
         return 0
     try:
         payload = sys.stdin.read() if source == "-" else Path(source).read_bytes()
-        if args.stream:
+        if args.confident:
+            result = predict_confident(ConfidenceRequest.model_validate_json(payload))
+        elif args.measured:
+            result = predict_measured(MeasuredRequest.model_validate_json(payload))
+        elif args.stream:
             result = advance_cell(StreamRequest.model_validate_json(payload))
         elif args.particle:
             result = predict_particle(ParticleRequest.model_validate_json(payload))
