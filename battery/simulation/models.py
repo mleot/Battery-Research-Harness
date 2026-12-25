@@ -38,7 +38,7 @@ class LithiumIonModelOptions(DomainModel):
 class ModelSpec(DomainModel):
     family: Family = "SPMe"
     backend: Literal["pybamm"] = "pybamm"
-    backend_version: Literal["26.12.0.0"] = "26.12.0.0"
+    backend_version: Literal["26.12.1.0"] = "26.12.1.0"
     options: LithiumIonModelOptions = LithiumIonModelOptions()
 
 
