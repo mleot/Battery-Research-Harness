@@ -50,12 +50,15 @@ python -m benchmarks.lab_predict "$D/first" --index 9 --request examples/lab-dri
 The solver advances solid stoichiometry and a linear electrolyte approximation.
 Six salt probes supply squared and cubed deviations with instantaneous, 6 s and
 30 s memories. The 36 causal features drive a correction to 60 salt concentrations.
-All five operators start at equilibrium and subtract the pore-volume mean of the correction.
+All eight operators start at equilibrium and subtract the pore-volume mean of the correction.
 Those constraints are enforced by construction. Initial and inventory errors are
 checked at evaluation. The network never receives reference voltage as an input.
 
 | Architecture argument | Learned map |
 | --- | --- |
+| `linear` | Factorized linear map on nonlinear features |
+| `reduced` | Learned amplitudes for fixed cosine modes |
+| `coupled_ode` | A learned source reads the evolving electrolyte correction |
 | `deeponet` | Tanh branch with learned spatial grid trunk |
 | `nonlinear` | Second nonlinear branch layer with the same grid readout |
 | `fno` | Spatial Fourier layer with 12 cosine modes on a reflected grid and a local path |
@@ -64,7 +67,7 @@ checked at evaluation. The network never receives reference voltage as an input.
 
 The separate particle operator retains its linear current branch and requires the
 complete drive. The existing two-way coupled model stays separate. These experiments
-cover one 600 s window. State carryover between cycles remains future work.
+cover one 600 s window. For longer drives, see [state carryover](transport-stream.md).
 
 For SPMe, `--pde` weights the finite-volume salt residual on unlabeled drives.
 The labeled losses `--salt`, `--voltage`, `--flux` and `--voltage-slope` compare
@@ -106,7 +109,7 @@ The pilot pairs two controls, six hybrid methods on DeepONet and four other
 architectures at fixed weights. Replicated repeats it at seeds 113, 127 and 139.
 Scale crosses two label budgets, widths and methods at three seeds. Use
 `--preset single --architecture recurrent --method annealing` for one experiment
-or `--preset cross` for all 30 hybrid combinations. From Python, supply a list of
+or `--preset cross` for all 48 hybrid combinations. See [the matched study](matched-spme.md) for an interactive three-seed comparison. From Python, supply a list of
 `battery.ml.hybrid_study.Trial` objects to `benchmarks.training_lab.prepare`,
 then `launch` and `benchmarks.lab_report.evaluate`.
 

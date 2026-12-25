@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>How a battery model learns · Matched SPMe experiments</title>
+<style>
+:root {
+  --ink:#14343b; --dim:#4c666d; --rule:#d6e2e1; --paper:#f3f7f6; --teal:#006e61;
+  --mint:#dcf3eb; --orange:#b44622; --blue:#335ac0; --mono:ui-monospace,"SF Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.52 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1130px,94%);margin:0 auto;padding:24px 0 46px}
+h1,h2,h3,p,dl,dd{margin:0}
+h1{font:normal clamp(38px,5.8vw,65px)/1.03 Georgia,serif;letter-spacing:-.055em;margin:16px 0 12px;text-wrap:balance}
+h1 em{color:var(--teal)}
+h2{font-size:clamp(23px,2.7vw,31px);font-weight:610;letter-spacing:-.044em;line-height:1.13;text-wrap:balance;margin-bottom:9px}
+h3{font-size:17px;letter-spacing:-.022em;font-weight:630;line-height:1.25}
+p{color:var(--dim);max-width:78ch}
+small,.note{font-size:13px;line-height:1.5;color:var(--dim)}
+.titleline,.row,.legend,.switch,.slider,.chip,.scale,.tabs,.identity{display:flex;gap:10px;align-items:center}
+.titleline,.row,.legend,.tabs{flex-wrap:wrap}
+.titleline,.row,.slider{justify-content:space-between}
+.titleline{border-bottom:1px solid var(--rule);padding-bottom:15px}
+.identity{letter-spacing:-.035em;font-size:17px;font-weight:660}
+.identity svg{width:33px;height:28px}
+.code,.idx,label,.number,.pill{font:600 11px/1.5 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--teal)}
+.idx{margin-bottom:8px}
+.chip{padding:5px 10px;background:var(--mint);border-radius:6px;color:var(--teal);font-size:12px;font-weight:650;gap:7px}
+.chip:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--teal)}
+.lead{font-size:16px;line-height:1.48}
+section{margin-top:22px;border:1px solid var(--rule);border-radius:15px;background:white;overflow:hidden;scroll-margin-top:15px}
+.pad{padding:23px 26px}
+.top{border-top:1px solid var(--rule)}
+.soft{background:#f9fbfb}
+.filters,.pair,.features,.splits,.metrics,.stats,.glance,.selector,.compare{display:grid;gap:16px}
+.filters{grid-template-columns:1.35fr 1fr 1fr .64fr;gap:13px;padding-top:18px;padding-bottom:18px}
+label{display:block;min-width:0;color:var(--dim)}
+select,input,button{font:inherit;color:inherit;cursor:pointer}
+select,input[type=number]{display:block;margin-top:5px;width:100%;min-width:0;background:white;border:1px solid #aec2c2;border-radius:8px;padding:9px 10px;line-height:1.3;font:500 15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);height:43px;text-overflow:ellipsis}
+input[type=number]{cursor:text}
+input:invalid{border-color:var(--orange)}
+button{background:none;border:0;border-radius:7px;min-height:36px;padding:6px 11px;font-size:13px;font-weight:590}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button:hover{background:var(--mint);color:var(--teal)}
+button.action{border:1px solid #abc8c3;color:var(--teal);background:white}
+button.action:hover{background:var(--mint)}
+.switch{gap:2px;background:#edf3f2;border-radius:9px;padding:3px}
+.switch button[aria-pressed=true]{color:white;background:var(--ink)}
+.tabs{justify-content:space-between;margin-bottom:15px}
+#conditions{font-size:14px;color:var(--dim)}
+.trace{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,30%);gap:0}
+aside{border-left:1px solid var(--rule)}
+.legend{gap:6px 17px;color:var(--dim);font-size:13px}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.line{display:inline-block;width:19px;border-top:3px solid var(--teal)}
+.line.ref{border-top:2px dashed var(--ink)}
+.line.base{border-top:2px dotted #7b6c98}
+.line.err{border-color:var(--orange)}
+#errorLegend label{font:inherit;text-transform:none;letter-spacing:normal;display:flex;align-items:center;gap:6px;cursor:pointer;min-height:35px}
+#errorLegend input{margin:0;width:16px;height:16px;accent-color:var(--teal)}
+.plot,.scatter{width:100%;display:block;overflow:visible;cursor:crosshair;touch-action:pan-y}
+.plot text,.scatter text{fill:var(--dim);font:11px var(--mono)}
+.plotrow{margin-top:12px;font-size:14px;font-weight:590}
+.plotrow output{font:600 13px var(--mono);color:var(--teal)}
+#ampRead{color:var(--blue)}
+#deltaRead{color:var(--orange)}
+.slider{margin:12px 0;gap:14px}
+input[type=range]{margin:0;min-width:0;width:100%;height:34px;accent-color:var(--teal)}
+.slider output{white-space:nowrap;color:var(--ink);font:600 14px var(--mono)}
+.slider input{flex:1}
+.slider button{white-space:nowrap}
+.stats{grid-template-columns:1fr;gap:0;margin:13px 0}
+.stats div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:1px solid var(--rule);padding:10px 0;font-size:14px}
+.stats dt{color:var(--dim)}
+.stats dd{font:500 14px var(--mono)}
+.emphasis{background:var(--mint);padding:16px;border-radius:10px;color:var(--teal);margin:17px 0 10px}
+.big{font-size:30px;line-height:1.3;letter-spacing:-.045em;font-weight:590}
+.emphasis .note{color:#275b52}
+#traceTitle{font-size:20px;letter-spacing:-.04em}
+.features{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:20px 0 0}
+.stage{position:relative;padding:0 18px;border-left:1px solid var(--rule);min-width:0}
+.stage:first-child{padding-left:0;border:0}
+.stage:last-child{padding-right:0}
+.stage+.stage:before{content:'→';background:white;position:absolute;top:21px;left:-12px;color:var(--teal);font-size:22px}
+.stage svg{width:100%;height:76px;display:block;margin-bottom:13px}
+.stage h3{margin:0 0 6px}
+.stage p{font-size:14px}
+.stage .number{margin-bottom:4px}
+.glance{grid-template-columns:repeat(4,1fr);margin-bottom:14px}
+.glance dt,.metrics dt{color:var(--dim);font-size:13px}
+.glance dd,.metrics dd{font-size:clamp(19px,2.1vw,25px);font-weight:590;letter-spacing:-.036em;margin-top:2px}
+.glance dd span,.metrics dd span{font:13px var(--mono);color:var(--dim)}
+.splits{grid-template-columns:repeat(3,1fr);gap:14px;margin-top:19px}
+.splits div{border-top:3px solid var(--blue);padding-top:10px}
+.splits div:nth-child(2){border-color:var(--teal)}
+.splits div:last-child{border-color:#807199}
+.splits p{font-size:14px;margin-top:5px}
+.pair{grid-template-columns:minmax(0,1.24fr) minmax(0,1fr);gap:30px}
+.method{padding-top:16px}
+#methodNote{font-size:14px;margin-top:7px}
+#trend{margin-top:10px}
+.pair label{max-width:100%}
+.pair select{font-size:14px;height:40px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{font-weight:450;padding:8px 4px;text-align:right;border-bottom:1px solid var(--rule)}
+th{color:var(--dim);font-size:12px}
+td{font-family:var(--mono)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td:first-child{font-family:inherit;font-weight:550}
+td i{display:inline-block;background:var(--teal);width:8px;height:8px;border-radius:100%;margin-right:5px}
+#gradient{margin-top:15px;display:grid;align-items:center;text-align:center;gap:4px}
+#gradient span{font-size:12px;color:var(--dim)}
+#gradient span.rowtitle{text-align:left}
+#gradient button{font:500 12px var(--mono);width:100%;height:clamp(39px,4.5vw,53px);padding:0;border-radius:5px}
+#gradient button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}
+.scale{font-size:12px;color:var(--dim);margin:12px 0}
+.scale i{flex:1;height:7px;border-radius:5px;background:linear-gradient(90deg,#ab4024,#fbf8f3,#006b5d)}
+.interpret{padding:14px;border-left:3px solid var(--teal);background:var(--paper);margin:15px 0}
+.interpret p{font-size:14px;margin-top:4px}
+details{font-size:14px}
+summary{font-weight:600;cursor:pointer;color:var(--teal)}
+details p{margin-top:9px}
+summary::marker{color:var(--teal)}
+.selector{grid-template-columns:1.5fr 1fr 1fr auto;align-items:end;gap:12px;margin:18px 0 12px}
+.selector button{height:43px}
+.compare{grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:0}
+.dot{display:inline-block;width:10px;height:10px;background:var(--teal);border-radius:50%}
+.dot.gray{background:#9fadb6}.dot.orange{background:var(--orange)}
+.scatter{margin:8px 0}
+.scatter circle{cursor:pointer}
+#choice{margin:10px 0}
+#group{font-size:14px}
+.metrics{grid-template-columns:1fr 1fr;gap:10px 14px;margin-top:14px}
+.metrics div{border-top:1px solid var(--rule);padding-top:8px}
+.metrics dd{font-size:20px}
+#test{background:#f3f1f8;border-radius:9px;padding:14px;margin-top:16px}
+#test summary{color:#584d72}
+#test .metrics div{border-top-color:#dcd6ea}
+#test p{font-size:13px}
+#filterState{min-height:1.5em;color:var(--teal);font-size:14px}
+footer{padding:20px 5px 0}
+footer p,footer dd{font-size:13px;overflow-wrap:anywhere}
+footer dt{font-weight:600;margin-top:10px}
+footer dd{font-family:var(--mono);font-size:12px}
+@media(max-width:870px){
+  .pad{padding:20px}
+  .trace,.pair,.compare{grid-template-columns:minmax(0,1fr)}
+  .features{grid-template-columns:1fr 1fr;gap:23px 0}
+  .stage:nth-child(3){border:0;padding-left:0}
+  .stage:nth-child(3):before{display:none}
+  aside{border-left:0;border-top:1px solid var(--rule)}
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:0 16px}
+  .glance{grid-template-columns:repeat(2,1fr)}
+  .selector{grid-template-columns:1fr 1fr auto}
+  .selector label:first-child{grid-column:1/-1}
+  #gradient{max-width:470px}
+}
+@media(max-width:630px){
+  main{padding-top:14px}
+  .pad{padding:17px 15px}
+  .titleline{gap:8px;padding-bottom:11px}
+  .identity{font-size:15px;gap:7px}
+  .chip{font-size:11px;padding:4px 7px}
+  .lead{font-size:15px}
+  section{margin-top:16px;border-radius:12px}
+  .filters{grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:10px}
+  .filters select,.selector select,.selector input,.pair select{font-size:16px}
+  label,.code,.number,.idx{font-size:10px}
+  .legend{font-size:12px;gap:7px 10px}
+  .legend .line{width:14px}
+  .stats{grid-template-columns:1fr}
+  .features{grid-template-columns:1fr;gap:0}
+  .stage,.stage:nth-child(3),.stage:first-child{display:grid;grid-template-columns:85px minmax(0,1fr);gap:0 12px;border-left:0;padding:14px 0}
+  .stage+.stage{border-top:1px solid var(--rule)}
+  .stage+.stage:before{display:none}
+  .stage svg{height:61px;margin:0;grid-row:1/4;align-self:center}
+  .stage h3{font-size:16px}
+  .stage p{font-size:13px}
+  .splits{grid-template-columns:1fr;gap:12px}
+  .splits div{border-left:3px solid var(--blue);border-top:0;padding:0 0 0 13px}
+  .slider{gap:8px}
+  #gradient{gap:3px}
+  #gradient button{font-size:11px}
+  .glance{gap:10px}
+  .selector{gap:10px}
+  table{font-size:12px}
+  td,th{padding:8px 2px}
+  .pair{gap:22px}
+  .metrics dd{font-size:19px}
+  .metrics dd span,.glance dd span{font-size:12px}
+}
+@media(max-width:380px){
+  .pad{padding:14px 11px}
+  table{font-size:11px}
+  th,#gradient span{font-size:11px}
+  #gradient button{font-size:10px}
+  .selector{grid-template-columns:1fr 1fr}
+  .selector button{grid-column:1/-1}
+  .slider output{font-size:13px}
+  .stage,.stage:nth-child(3),.stage:first-child{grid-template-columns:74px minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<main>
+<div class="titleline">
+  <div class="identity"><svg viewBox="0 0 36 28" aria-hidden="true"><path d="M3 6h27v17H3zM33 11v7" stroke="#14343b" stroke-width="2.3" fill="none" stroke-linejoin="round"/><path d="M8 10v9m5-9v9m5-9v9m5-9v9" stroke="#007767" stroke-width="3"/></svg>Battery Research</div>
+  <div class="chip">Synthetic data · SPMe</div>
+</div>
+<h1>How a battery model <em>learns</em></h1>
+<p class="lead">Give the model a current over time. It estimates how salt moves inside the cell, then uses that estimate to predict the voltage at the terminals.</p>
+<section id="drive">
+  <div class="pad filters soft">
+    <label>Example drive<select id="profile"></select></label>
+    <label>Architecture<select id="arch"></select></label>
+    <label>Training rule<select id="rule"></select></label>
+    <label>Random seed<select id="seed"></select></label>
+  </div>
+  <div class="trace top">
+    <div class="pad">
+      <div class="idx">01 &nbsp; / &nbsp; The prediction</div>
+      <div class="tabs">
+        <h2>Follow one drive</h2>
+        <div class="switch" role="group" aria-label="Output to plot"><button id="voltage" aria-pressed="true">Voltage</button><button id="salt" aria-pressed="false">Salt</button></div>
+      </div>
+      <p id="conditions"></p>
+      <div class="row plotrow">Applied current · A <output id="ampRead"></output></div>
+      <svg class="plot" id="amps" role="img" aria-label="Current in amperes over time"></svg>
+      <div class="row plotrow"><span id="outputTitle"></span><output id="predRead"></output></div>
+      <svg class="plot" id="signal" role="img" aria-label="Reference, baseline and corrected prediction over time"></svg>
+      <div class="legend">
+        <span><i class="line ref"></i>PyBaMM</span>
+        <span><i class="line base"></i>Baseline</span>
+        <span><i class="line"></i>Corrected</span>
+      </div>
+      <div class="row plotrow"><span id="errorTitle"></span><output id="deltaRead"></output></div>
+      <svg class="plot" id="delta" role="img" aria-label="Signed prediction errors over time"></svg>
+      <div class="legend" id="errorLegend">
+        <span><i class="line err"></i>Corrected error</span>
+        <label for="compareBaseline"><input type="checkbox" id="compareBaseline"> <i class="line base"></i> Show baseline error</label>
+      </div>
+      <div class="slider"><output id="clock" for="sample"></output><input type="range" min="0" id="sample" aria-label="Time in drive"><button class="action" id="worst">Peak error</button></div>
+      <p class="note">Time in seconds. Positive current charges the cell. Drag a chart to read one instant. Peak error selects the largest absolute miss of the corrected trace.</p>
+    </div>
+    <aside class="soft pad">
+      <div class="idx" id="split"></div>
+      <h3 id="traceTitle"></h3>
+      <dl class="stats">
+        <div><dt>PyBaMM reference</dt><dd id="refVal"></dd></div>
+        <div><dt>Baseline</dt><dd id="baseVal"></dd></div>
+        <div><dt>Corrected</dt><dd id="fitVal"></dd></div>
+        <div><dt>Network effect</dt><dd id="effect"></dd></div>
+        <div><dt>Signed error</dt><dd id="errorVal"></dd></div>
+      </dl>
+      <p id="explain" class="note"></p>
+      <div class="emphasis">
+        <div class="code" id="errorScope"></div>
+        <div class="big" id="profileError"></div>
+        <div class="note" id="errorNote"></div>
+      </div>
+      <p class="note">Every reference comes from the single particle model with electrolyte (SPMe) in PyBaMM. These are simulations. Real cells may behave differently.</p>
+    </aside>
+  </div>
+</section>
+<section>
+  <div class="pad">
+    <div class="idx">02 &nbsp; / &nbsp; Inside the model</div>
+    <h2>Where does the network help?</h2>
+    <p>A physics solver supplies the starting estimate. The learned part changes the electrolyte, the liquid that moves ions between electrodes.</p>
+    <div class="features">
+      <div class="stage">
+        <svg viewBox="0 0 145 76" aria-hidden="true">
+          <rect x="9" y="6" width="127" height="64" rx="5" stroke="#94b3b4" fill="#f0f8f7"/>
+          <path d="M13 11v54M132 11v54" stroke="#14343b" stroke-width="3"/>
+          <path d="M73 7V69" stroke="#d4e7e5" stroke-width="18"/>
+          <g fill="#5276c2"><circle cx="28" cy="21" r="10"/><circle cx="50" cy="24" r="9"/><circle cx="27" cy="51" r="9"/><circle cx="49" cy="49" r="11"/></g>
+          <g fill="#008476"><circle cx="96" cy="24" r="10"/><circle cx="117" cy="20" r="8"/><circle cx="96" cy="50" r="10"/><circle cx="118" cy="47" r="9"/></g>
+          <path d="M55 37h35m-7-6 7 6-7 6" fill="none" stroke="#14343b" stroke-width="2.2"/>
+        </svg>
+        <div class="number">Physics</div>
+        <h3>Start with current</h3>
+        <p>Use the drive, initial charge and temperature to solve lithium in the solid particles and approximate salt with a linear equation.</p>
+      </div>
+      <div class="stage">
+        <svg viewBox="0 0 145 76" aria-hidden="true" id="probes"></svg>
+        <div class="number">36 inputs</div>
+        <h3>Remember recent salt</h3>
+        <p>Six positions supply squared and cubed deviations from equilibrium. Each has a present value and two filtered memories, 6 s and 30 s.</p>
+      </div>
+      <div class="stage">
+        <svg viewBox="0 0 145 76" aria-hidden="true" id="network"></svg>
+        <div class="number">60 corrections</div>
+        <h3 id="modelName"></h3>
+        <p id="modelPath"></p>
+      </div>
+      <div class="stage">
+        <svg viewBox="0 0 145 76" aria-hidden="true">
+          <path d="M15 56V20H50m45 0h35v36" stroke="#14343b" fill="none" stroke-width="2.5"/>
+          <circle cx="72.5" cy="31" r="25" fill="#e0f3ed" stroke="#006e61" stroke-width="2"/>
+          <path d="M63 20l9 23 9-23" fill="none" stroke="#006e61" stroke-width="3.5" stroke-linejoin="round"/>
+          <rect x="6" y="53" width="18" height="17" rx="4" fill="#5276c2"/><rect x="121" y="53" width="18" height="17" rx="4" fill="#008476"/>
+          <path d="M10 61h10m105 0h10m-5-5v10" stroke="white" stroke-width="2"/>
+        </svg>
+        <div class="number">Physics</div>
+        <h3>Calculate voltage</h3>
+        <p>The full nonlinear equation combines corrected salt, both solid states and current. The reference voltage never enters the network.</p>
+      </div>
+    </div>
+    <p class="note method">The correction starts at zero. Subtracting its pore-volume weighted mean preserves total salt. The solid trajectories stay fixed.</p>
+  </div>
+  <div class="pad top soft">
+    <div class="row"><h3>Inside the cell at <span id="stateTime"></span></h3><button class="action" id="syncPeak">Show peak error</button></div>
+    <div class="slider"><label for="stateRange">Drive time</label><input type="range" min="0" id="stateRange"></div>
+    <dl class="glance">
+      <div><dt>Negative solid</dt><dd id="negative"></dd></div>
+      <div><dt>Positive solid</dt><dd id="positive"></dd></div>
+      <div><dt>Salt correction</dt><dd id="saltChange"></dd></div>
+      <div><dt>Voltage change</dt><dd id="voltChange"></dd></div>
+    </dl>
+    <p class="note">The two percentages are the fractions of lithium sites occupied at the particle surfaces. Salt is sampled in the volume nearest the negative current collector. Both changes are corrected minus baseline.</p>
+  </div>
+</section>
+<section>
+  <div class="pad">
+    <div class="idx">03 &nbsp; / &nbsp; Training</div>
+    <h2>Do the objectives agree?</h2>
+    <p>Each objective suggests how to change the same network parameters. The training rule decides how to combine those suggestions before the optimizer takes a step.</p>
+    <div class="splits">
+      <div><h3 id="labelCount"></h3><p></p></div>
+      <div><h3 id="virtualCount"></h3><p></p></div>
+      <div><h3>24 validation · 32 test</h3><p>These drives never update the network. Use validation for comparison and test for a separate check.</p></div>
+    </div>
+  </div>
+  <div class="pad top soft">
+    <div class="row">
+      <h3 id="runLabel"></h3>
+      <label>Training rule<select id="trainingRule"></select></label>
+    </div>
+    <p id="methodNote"></p>
+    <div class="slider"><label for="step">Before update</label><input type="range" min="0" id="step"><output id="stepText" for="step"></output></div>
+    <p class="note" id="stepNote"></p>
+  </div>
+  <div class="pad pair top">
+    <div>
+      <div class="row"><h3>Learning curves</h3><label><select id="trendMode" aria-label="Training metric"><option value="losses">Raw losses</option><option value="weights">Applied weights</option><option value="norms">Gradient norms</option></select></label></div>
+      <svg id="trend" class="plot" role="img" aria-label="Objective history over optimizer updates"></svg>
+      <p class="note" id="scaleNote"></p>
+      <table aria-label="Sampled training values before the selected update">
+        <thead><tr><th>Objective</th><th>Loss</th><th>Weight</th><th>‖Grad‖</th></tr></thead>
+        <tbody id="values"></tbody>
+      </table>
+      <p class="note method" id="updateRead"></p>
+    </div>
+    <div>
+      <h3>Gradient alignment</h3>
+      <p class="note">Choose a pair to see how the two objectives interact.</p>
+      <div id="gradient" role="group" aria-label="Cosines between raw gradient directions"></div>
+      <div class="scale">−1 Oppose<i></i>+1 Align</div>
+      <div class="interpret" aria-live="polite"><strong id="pairLabel"></strong><p id="pairNote"></p></div>
+      <p class="note" id="conflictCount"></p>
+    </div>
+  </div>
+  <details class="pad top"><summary>What is each objective measuring?</summary>
+    <p><b>PDE</b> checks the local balance of salt in each finite volume. A small residual means the predicted changes closely follow the discretized transport equation.</p>
+    <p><b>Salt</b> compares concentrations at all 60 positions. <b>Flux</b> compares transport across neighboring volumes after scaling by conductance.</p>
+    <p><b>Volt</b> compares terminal voltage. <b>ΔV</b> compares changes over 5 s. Both use a local linear approximation during training. Final predictions use the full nonlinear equation.</p>
+    <p>Losses use normalized training units. A gradient norm measures sensitivity to a small parameter change. Alignment compares raw gradients before weighting or projection. Zero gradients have no direction and appear as a dash.</p>
+  </details>
+</section>
+<section>
+  <div class="pad">
+    <div class="idx">04 &nbsp; / &nbsp; Model comparison</div>
+    <h2>What changes with the training rule?</h2>
+    <p id="summary"></p>
+    <div class="selector">
+      <label>Frontier criteria<select id="criterion">
+        <option value="accuracy">Voltage + salt</option>
+        <option value="accuracy_cost">Also training time</option>
+        <option value="compact">Also parameter count</option>
+        <option value="extremes">Also peak voltage error</option>
+        <option value="inventory">Also salt inventory error</option>
+      </select></label>
+      <label>Max mV<input id="maxV" type="number" inputmode="decimal" min="0" step="any" placeholder="Any"></label>
+      <label>Max mol/m³<input id="maxS" type="number" inputmode="decimal" min="0" step="any" placeholder="Any"></label>
+      <button class="action" id="clear">Clear limits</button>
+    </div>
+    <div id="filterState" role="status"></div>
+  </div>
+  <div class="compare top">
+    <div class="pad">
+      <h3>Validation error</h3>
+      <div class="legend method"><span><i class="dot"></i>On frontier</span><span><i class="dot gray"></i>Other</span><span><i class="dot orange"></i>Selected</span></div>
+      <svg class="scatter" id="scatter" aria-label="Group medians for validation voltage and salt errors" role="img"></svg>
+      <p class="note">Lower left is better on both axes. Select a point or choose a configuration from the list. Limits dim points and never change the frontier.</p>
+      <div class="interpret"><strong>What is the frontier?</strong><p id="frontNote"></p></div>
+    </div>
+    <aside class="pad soft">
+      <label>Inspect a configuration<select id="group"></select></label>
+      <p class="note" id="choice"></p>
+      <h3>Validation · 24 drives</h3>
+      <dl class="metrics" id="validMetrics"></dl>
+      <details id="test"><summary>Reveal test results · 32 drives</summary>
+        <p>These results describe transfer to separate profiles. They play no part in the limits or the frontier.</p>
+        <dl class="metrics" id="testMetrics"></dl>
+      </details>
+      <p class="note method">RMSE is the root mean squared error, which gives larger misses more weight. Salt error includes all 60 volumes. Peak error is the largest absolute voltage miss. Inventory errors near 10⁻⁶ mol/m³ reflect numerical roundoff. Differences at this scale have no chemical meaning.</p>
+    </aside>
+  </div>
+</section>
+<section class="pad" id="fresh" hidden>
+  <div class="idx">05 &nbsp; / &nbsp; Independent check</div>
+  <h2>What happens on fresh drives?</h2>
+  <p>These four linear models faced 24 additional simulated drives starting at 50% or 60% charge and 20 or 30 °C. These settings fall between the training conditions. This check had no role in model selection. All four models keep the physical baseline. Data only removes the PDE loss. Physics only removes the labeled losses.</p>
+  <table aria-label="Fresh holdout medians across three seeds">
+    <thead><tr><th>Linear model</th><th>Voltage<br>mV</th><th>Salt<br>mol/m³</th><th>Peak<br>mV</th></tr></thead>
+    <tbody id="controls"></tbody>
+  </table>
+  <p class="note method">Medians across three seeds. Voltage and salt are RMSEs. Peak is the largest absolute voltage error per fit. These comparisons stay fixed when you change the drive or model above.</p>
+</section>
+<footer>
+  <details><summary>Experiment settings and evidence</summary>
+    <p id="scope"></p>
+    <p>The drive selector shows four examples. Summary scores use the complete splits. This is a short controlled study. It does not establish accuracy on measured cells or change the default predictor.</p>
+    <dl id="hashes"></dl>
+  </details>
+</footer>
+</main>
+<script id="study" type="application/json">__MATCHED_JSON__</script>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const put = (id,value) => { $(id).textContent=value };
+const {profiles,groups,runs,setup,controls} = JSON.parse($('study').textContent);
+const ink='#14343b',teal='#006e61',orange='#b44622',blue='#335ac0',purple='#786492';
+const models={
+  linear:['Linear','A factorized linear map reads the 36 nonlinear features. Even this simple branch can respond nonlinearly to current.'],
+  deeponet:['DeepONet','A nonlinear branch maps the features to amplitudes. A learned spatial basis turns them into a salt profile.'],
+  nonlinear:['Nonlinear','A second nonlinear layer mixes the features before a learned spatial readout.'],
+  fno:['Fourier','A Fourier layer combines patterns across the cell with a local correction at each position.'],
+  recurrent:['Recurrent','A gated recurrent unit carries a learned memory forward through the drive.'],
+  neural_ode:['Neural ODE','A learned differential equation evolves a hidden state driven by physical features. That state produces the correction.'],
+  reduced:['Reduced','The network sets amplitudes for up to eight fixed cosine patterns across the cell.'],
+  coupled_ode:['Coupled ODE','A physical diffusion step moves the last salt correction forward. A learned source reads that state and updates it every 5 s.']
+};
+const methods={
+  fixed:['Fixed','Use the same loss weights at every step. Larger weights give an objective more influence for the same raw gradient.'],
+  gradnorm:['GradNorm','Adjust weights using gradient sizes and how fast each objective is improving. Slower objectives can gain influence.'],
+  annealing:['Annealing','Use the physics gradient as an anchor. Smoothly rescale the labeled objectives using the relative sizes of their derivatives.'],
+  relobralo:['ReLoBRaLo','Compare progress with previous losses and occasionally with the initial ones. Give more influence to objectives that have improved less.'],
+  curriculum:['Curriculum','Begin with physics alone. Increase the influence of labels over the first half of training.'],
+  pcgrad:['PCGrad','Project away opposing components of weighted gradients before combining them. Adam follows the resulting direction.']
+};
+const objectives={pde:['PDE',blue],salt:['Salt',teal],voltage:['Volt',orange],flux:['Flux','#8650a5'],voltage_slope:['ΔV','#8d6800']};
+const unique=key=>[...new Set(runs.map(row=>row[key]))];
+const number=v=>v==null?'—':v===0?'0':Math.abs(v)<.001||Math.abs(v)>=1e4?v.toExponential(2):String(+v.toPrecision(3));
+const signed=(v,digits=3)=>(v>0?'+':'')+v.toFixed(digits).replace('-','−');
+const label=g=>models[g.architecture][0]+' · '+methods[g.method][0];
+const match=g=>g.architecture===$('arch').value && g.method===$('rule').value;
+const group=()=>groups.find(match);
+const profile=()=>profiles[+$('profile').value];
+const run=()=>runs.find(r=>match(r)&&r.seed===+$('seed').value);
+const pred=()=>run().predictions[+$('profile').value];
+const option=(id,name,value)=>$(id).add(new Option(name,value));
+const add=(el,tag,str='')=>{const node=document.createElement(tag);node.textContent=str;el.appendChild(node);return node};
+const field=(el,name,value,units='')=>{const box=add(el,'div');add(box,'dt',name);const dd=add(box,'dd',value);if(units)add(dd,'span',' '+units)};
+const seeds=unique('seed');
+if(controls?.length){
+  $('fresh').hidden=false;
+  controls.forEach(c=>{
+    const row=add($('controls'),'tr');
+    add(row,'td',c.label);
+    [c.voltage_rmse_mv,c.salt_rmse_mol_m3,c.peak_mv].forEach(v=>add(row,'td',number(v)));
+  });
+}
+let voltage=true,activePair=['pde','voltage'],values;
+profiles.forEach((p,i)=>option('profile',p.name,i));
+unique('architecture').forEach(a=>option('arch',models[a][0],a));
+unique('method').forEach(m=>['rule','trainingRule'].forEach(id=>option(id,methods[m][0],m)));
+seeds.forEach(s=>option('seed',s,s));
+groups.forEach((g,i)=>option('group',label(g),i));
+$('arch').value='linear';$('rule').value='annealing';
+$('profile').value=Math.max(0,profiles.findIndex(p=>p.split==='test'&&p.name.toLowerCase().includes('pulse')));
+put('summary',runs.length+' fits combine '+unique('architecture').length+' architectures, '+unique('method').length+' training rules and '+seeds.length+' random seeds. Each point shows one combination, using the median for each metric across seeds. Compare on validation drives only.');
+put('scope','Width '+run().width+' · '+run().steps+' Adam updates per fit · seeds '+seeds.join(', ')+' · '+setup.device.toUpperCase()+' · PyTorch '+setup.torch+' · PyBaMM '+setup.scoring_pybamm+'. The hashes below identify the splits, training code, bundles and weights (SHA-256).');
+for(const [category,items] of [['Data',setup.splits],['Source',setup.sources],...setup.archives.map(a=>['Seed '+a.seed,{bundle:a.bundle_sha256,weights:a.weights_sha256}])]){
+  for(const [key,value] of Object.entries(items)){add($('hashes'),'dt',category+' · '+key);add($('hashes'),'dd',value)}
+}
+// A schematic of the six probe locations and the feature channels at each one.
+for(let i=0;i<36;i++){
+  const x=15+i%6*20,y=5+Math.floor(i/6)*11;
+  $('probes').innerHTML+='<rect width="15" height="9" rx="2" x="'+x+'" y="'+y+'" fill="'+(i%6<3?blue:teal)+'" opacity="'+(1-i%3*.22)+'"/>';
+}
+const circ=(x,y,r,fill,more='')=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" '+more+'/>';
+const line=(x,y,x2,y2,c='#dce6e5',more='')=>'<line x1="'+x+'" y1="'+y+'" x2="'+x2+'" y2="'+y2+'" stroke="'+c+'" '+more+'/>';
+const text=(x,y,s,anchor='middle')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'">'+s+'</text>';
+let nodes='',links='';
+for(let j=0;j<3;j++){
+  const size=[4,5,6][j];
+  for(let i=0;i<size;i++){
+    const x=14+j*58,y=(i+.5)*76/size;
+    nodes+=circ(x,y,5,j===0?blue:j===1?ink:teal);
+    if(j<2)for(let k=0;k<size+1;k++)links+=line(x,y,x+58,(k+.5)*76/(size+1),'#a2c3bd');
+  }
+}
+$('network').innerHTML=links+nodes;
+function plot(id,x,series,height,slider,onMove,opts={}){
+  const el=$(id),w=Math.max(210,el.clientWidth),left=55,right=w-18,bottom=height+9;
+  const valid=v=>Number.isFinite(v)&&(!opts.log||v>0),units=v=>opts.log?Math.log10(v):v;
+  const all=series.flatMap(s=>s.data.filter(valid).map(units));
+  if(opts.zero)all.push(0);
+  let lo=Math.min(...all),hi=Math.max(...all);
+  if(!Number.isFinite(lo)){lo=0;hi=1}
+  const margin=(hi-lo)*.075||.5;
+  lo-=margin;hi+=margin;
+  const X=t=>left+(right-left)*(t-x[0])/(x.at(-1)-x[0]||1);
+  const Y=v=>bottom-height*(units(v)-lo)/(hi-lo);
+  const ticks=height>120?4:2;
+  let html='';
+  for(let i=0;i<=ticks;i++){
+    const level=lo+(hi-lo)*i/ticks,y=bottom-height*i/ticks;
+    const val=opts.log?10**level:level;
+    const displayed=opts.log?Number(val.toPrecision(2)).toString():val.toFixed(opts.digits??2);
+    html+=line(left,y,right,y)+text(left-7,y+4,displayed,'end');
+  }
+  if(opts.zero&&lo<0&&hi>0)html+=line(left,Y(0),right,Y(0),'#99b1b3');
+  const n=w<335?3:4;
+  if(!opts.hideX)for(let i=0;i<=n;i++){
+    const t=Math.round(x[0]+(x.at(-1)-x[0])*i/n);
+    html+=text(X(t),bottom+19,t);
+  }
+  let marks='';
+  for(const s of series){
+    let d='',start=true;
+    s.data.forEach((v,i)=>{
+      if(!valid(v)){start=true;return}
+      d+=(start?'M':'L')+X(x[i]).toFixed(2)+','+Y(v).toFixed(2);
+      start=false;
+    });
+    html+='<path d="'+d+'" fill="none" stroke="'+s.color+'" stroke-width="'+(s.width||2)+'" stroke-linecap="round" stroke-linejoin="round" '+(s.dash?'stroke-dasharray="'+s.dash+'"':'')+'/>';
+    marks+=circ(0,0,3.5,s.color,'stroke="white" stroke-width="1.4"');
+  }
+  el.setAttribute('viewBox','0 0 '+w+' '+(bottom+(opts.hideX?6:27)));
+  el.innerHTML=html+'<g>'+line(0,5,0,bottom+3,'#66818a','stroke-dasharray="3 3"')+marks+'</g>';
+  const cursor=el.lastElementChild;
+  el.mark=i=>{
+    cursor.setAttribute('transform','translate('+X(x[i])+',0)');
+    series.forEach((s,j)=>{
+      const node=cursor.children[j+1],value=s.data[i];
+      node.setAttribute('visibility',valid(value)?'visible':'hidden');
+      if(valid(value))node.setAttribute('cy',Y(value));
+    });
+  };
+  el.mark(+$(slider).value);
+  el.onpointerdown=el.onpointermove=e=>{
+    const rect=el.getBoundingClientRect(),px=(e.clientX-rect.left)*w/rect.width;
+    const i=x.reduce((best,t,j)=>Math.abs(X(t)-px)<Math.abs(X(x[best])-px)?j:best,0);
+    $(slider).value=i;onMove();
+  };
+}
+function sample(){
+  const i=+$('sample').value,p=profile(),s=pred(),v=values;
+  const reading=a=>a[i].toFixed(voltage?5:2)+' '+v.unit;
+  const diff=n=>signed(n)+' '+v.errUnit;
+  $('stateRange').value=i;
+  ['clock','stateTime'].forEach(id=>put(id,p.time_s[i]+' s'));
+  put('traceTitle',(voltage?'Voltage':'Salt')+' at '+p.time_s[i]+' s');
+  put('ampRead',signed(p.current_a[i],2)+' A');
+  put('predRead',reading(v.fit));put('deltaRead',diff(v.error[i]));
+  put('refVal',reading(v.ref));put('baseVal',reading(v.base));put('fitVal',reading(v.fit));
+  put('effect',diff((v.fit[i]-v.base[i])*v.scale));put('errorVal',diff(v.error[i]));
+  put('negative',(100*p.neg_surface_stoich[i]).toFixed(2)+'%');put('positive',(100*p.pos_surface_stoich[i]).toFixed(2)+'%');
+  put('saltChange',signed(s.salt_mol_m3[i]-p.baseline_salt_mol_m3[i])+' mol/m³');
+  put('voltChange',signed((s.voltage_v[i]-p.baseline_voltage_v[i])*1000)+' mV');
+  for(const id of ['amps','signal','delta'])$(id).mark(i);
+}
+function peak(){
+  const a=values.error;
+  $('sample').value=a.reduce((best,v,i)=>Math.abs(v)>Math.abs(a[best])?i:best,0);
+  sample();
+}
+function drive(){
+  const p=profile(),r=pred(),x=p.time_s,key=voltage?'voltage_v':'salt_mol_m3';
+  const fit=r[key],base=p['baseline_'+key],ref=p[key],scale=voltage?1000:1;
+  const error=fit.map((v,i)=>scale*(v-ref[i])),unit=voltage?'V':'mol/m³',errUnit=voltage?'mV':unit;
+  values={fit,base,ref,scale,error,unit,errUnit};
+  $('sample').max=$('stateRange').max=x.length-1;
+  $('voltage').setAttribute('aria-pressed',voltage);$('salt').setAttribute('aria-pressed',!voltage);
+  const split=p.split==='test'?'Held-out test':'Validation';
+  put('conditions',split+' · '+Math.round(p.soc*100)+'% initial charge · '+p.temperature_c+' °C · '+x.at(-1)+' s');
+  put('split',split+'  /  '+p.name);
+  put('outputTitle',voltage?'Terminal voltage · V':'Salt near negative collector · mol/m³');
+  put('errorTitle','Signed error · '+errUnit);
+  put('explain','Network effect compares the corrected value with the baseline. Signed error compares it with PyBaMM. '+(voltage?'Both voltage predictions use the same solid states.':'The trace is the volume nearest the negative current collector.'));
+  put('errorScope',voltage?'Drive voltage RMSE':'Full-field salt RMSE');
+  put('profileError',number(voltage?r.voltage_rmse_mv:r.salt_rmse_mol_m3)+' '+errUnit);
+  put('errorNote',voltage?'Root mean squared error across all '+x.length+' times on this drive.':'Root mean squared error over all 60 volumes and '+x.length+' times on this drive.');
+  plot('amps',x,[{data:p.current_a,color:blue}],70,'sample',sample,{zero:true,hideX:true,digits:1});
+  plot('signal',x,[{data:base,color:purple,dash:'1 4',width:3.6},{data:fit,color:teal,width:2.6},{data:ref,color:ink,dash:'5 5',width:1.5}],153,'sample',sample,{digits:voltage?3:1,hideX:true});
+  const errors=[{data:error,color:orange}];
+  if($('compareBaseline').checked)errors.unshift({data:base.map((v,i)=>scale*(v-ref[i])),color:purple,dash:'1 4',width:2.5});
+  const maxErr=Math.max(...errors.flatMap(s=>s.data.map(Math.abs)));
+  plot('delta',x,errors,85,'sample',sample,{zero:true,digits:maxErr<.01?4:maxErr<1?3:2});
+  sample();
+}
+function shade(v){
+  if(v==null)return '#eef1f1';
+  const hue=v<0?[171,64,36]:[0,107,93];
+  return 'rgb('+hue.map((n,i)=>Math.round([251,248,243][i]*(1-Math.abs(v))+n*Math.abs(v))).join(',')+')';
+}
+function alignment(){
+  const r=run().history[+$('step').value],a=activePair[0],b=activePair[1],c=r.cosines[a][b];
+  const keys=Object.keys(r.losses),el=$('gradient');
+  let defined=0,opposed=0;
+  el.replaceChildren();el.style.gridTemplateColumns='42px repeat('+keys.length+',minmax(0,1fr))';
+  add(el,'span','');
+  keys.forEach(k=>add(el,'span',objectives[k][0]));
+  for(const [i,k] of keys.entries()){
+    add(el,'span',objectives[k][0]).className='rowtitle';
+    for(const [j,l] of keys.entries()){
+      const v=r.cosines[k][l],caption=objectives[k][0]+' and '+objectives[l][0];
+      if(i<j&&v!=null){defined++;if(v<0)opposed++}
+      const cell=add(el,'button',v==null?'—':v.toFixed(2).replace('-','−'));
+      cell.style.background=shade(v);cell.style.color=v!=null&&Math.abs(v)>.64?'white':ink;
+      cell.setAttribute('aria-label',caption+' cosine '+(v==null?'undefined':v.toFixed(4)));
+      cell.setAttribute('aria-pressed',k===a&&l===b);
+      cell.onclick=()=>{
+        activePair=[k,l];
+        alignment();
+        el.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+      };
+    }
+  }
+  const name=objectives[a][0]+' × '+objectives[b][0];
+  put('pairLabel',name+'  ·  '+(c==null?'undefined':signed(c)));
+  put('pairNote',c==null?'At least one gradient has zero length. There is no angle to interpret.':a===b?'This compares an objective with itself. Choose an off-diagonal pair to compare two training goals.':c<0?'These directions conflict. A small move to reduce one loss can increase the other.':c>0?'These directions align. A small move to reduce one loss can help the other.':'These directions are perpendicular. A small move along one has no first-order effect on the other.');
+  put('conflictCount',opposed+' of '+defined+' defined pairs conflict at this update. Colors show cosine similarity before weighting or projection.');
+}
+function checkpoint(){
+  const r=run(),row=r.history[+$('step').value],el=$('values');
+  put('stepText',(row.step+1)+' / '+r.steps);
+  $('trend').mark(+$('step').value);
+  el.replaceChildren();
+  Object.keys(row.losses).forEach(k=>{
+    const tr=add(el,'tr'),first=add(tr,'td');
+    add(first,'i').style.background=objectives[k][1];first.append(objectives[k][0]);
+    ['losses','weights','norms'].forEach(mode=>add(tr,'td',number(row[mode][k])));
+  });
+  put('updateRead','Learning rate '+number(row.lr)+' · combined gradient norm '+number(row.update_norm)+'. Gradients are measured before Adam updates the network.');
+  alignment();
+}
+function curves(){
+  const r=run(),x=r.history.map(s=>s.step+1),mode=$('trendMode').value;
+  const lines=Object.keys(r.history[0].losses).map(key=>({data:r.history.map(s=>s[mode][key]),color:objectives[key][1]}));
+  const log=mode!=='weights';
+  plot('trend',x,lines,170,'step',checkpoint,{log,zero:!log,digits:1});
+  put('scaleNote','Update number · '+(log?'log scale, positive values only.':'linear scale, including zero weights.'));
+  checkpoint();
+}
+function training(){
+  const r=run();
+  put('labelCount',r.labels+' labeled drives');put('virtualCount',r.virtual+' virtual drives');
+  const parts=document.querySelectorAll('.splits p');
+  parts[0].textContent='Draw '+r.batch_size+' per step. Reference salt, voltage, ion transport and voltage changes provide four targets. This fit sampled '+r.labels_seen+' distinct drives.';
+  parts[1].textContent='Draw '+r.batch_size+' per step from this unlabeled pool to check the transport equation. This fit sampled '+r.virtual_seen+' distinct drives.';
+  put('runLabel',models[r.architecture][0]+' · seed '+r.seed);
+  $('trainingRule').value=r.method;
+  put('methodNote',methods[r.method][1]);
+  const end=r.history.length-1;
+  $('step').max=end;
+  if(!$('step').dataset.initial){$('step').value=end;$('step').dataset.initial='true'}
+  put('stepNote',r.history.length+' sampled updates. This slider changes training diagnostics only. The drive plots always show the final model.');
+  curves();
+}
+function metrics(id,row){
+  const el=$(id);el.replaceChildren();
+  field(el,'Voltage RMSE',number(row.voltage_rmse_mv),'mV');
+  field(el,'Salt RMSE',number(row.salt_rmse_mol_m3),'mol/m³');
+  field(el,'Peak error',number(row.peak_mv),'mV');
+  field(el,'Inventory error',number(row.max_inventory_error_mol_m3),'mol/m³');
+  if('parameters' in row){
+    field(el,'Trainable parameters',row.parameters.toLocaleString('en-US'));
+    field(el,'Training time',number(row.elapsed_s),'s');
+  }
+}
+function comparison(){
+  const mode=$('criterion').value,selected=group();
+  const eligible=g=>g.fronts.includes(mode);
+  const limit=id=>$(id).validity.valid?($(id).value===''?Infinity:$(id).valueAsNumber):NaN;
+  const vmax=limit('maxV'),smax=limit('maxS');
+  const passes=g=>g.validation.voltage_rmse_mv<=vmax && g.validation.salt_rmse_mol_m3<=smax;
+  const filtered=groups.filter(passes),front=groups.filter(eligible);
+  put('filterState',Number.isNaN(vmax)||Number.isNaN(smax)?'Use a nonnegative number for each limit, or leave it blank.':filtered.length+' of '+groups.length+' meet the limits · '+filtered.filter(eligible).length+' of '+front.length+' frontier points included.');
+  put('frontNote','A configuration is on the frontier if no other one is as good or better on every chosen metric and strictly better on at least one. '+(mode==='accuracy'?'Only voltage and salt RMSE count here.':'The extra criterion affects membership even though the chart shows just two axes.'));
+  put('choice',(eligible(selected)?'On the selected frontier.':'Outside the selected frontier.')+' '+(passes(selected)?'Within the current limits.':'Outside the current limits.')+' Selecting a configuration also changes the drive and training views.');
+  $('group').value=groups.indexOf(selected);
+  Array.from($('group').options).forEach((o,i)=>{
+    const g=groups[i];o.textContent=label(g)+(passes(g)?eligible(g)?' ✓':'':' · outside limits');
+  });
+  const el=$('scatter'),w=Math.max(218,el.clientWidth),left=43,right=w-17,top=31,bottom=w>420?295:252;
+  const xMax=Math.max(...groups.map(g=>g.validation.voltage_rmse_mv))*1.1;
+  const yMax=Math.max(...groups.map(g=>g.validation.salt_rmse_mol_m3))*1.08;
+  const X=v=>left+(right-left)*v/xMax,Y=v=>bottom-(bottom-top)*v/yMax;
+  let html=text(left,14,'Salt RMSE (mol/m³)','start');
+  const nticks=w<330?3:4;
+  for(let i=0;i<=nticks;i++){
+    const x=i*xMax/nticks;
+    html+=line(X(x),top,X(x),bottom)+text(X(x),bottom+17,x.toFixed(3));
+  }
+  for(let i=0;i<=4;i++){
+    const y=i*yMax/4;
+    html+=line(left,Y(y),right,Y(y))+text(left-7,Y(y)+4,y.toFixed(2),'end');
+  }
+  html+=text((left+right)/2,bottom+40,'Voltage RMSE (mV)');
+  const dash='stroke-dasharray="3 4"';
+  if(vmax<xMax)html+=line(X(vmax),top,X(vmax),bottom,ink,dash);
+  if(smax<yMax)html+=line(left,Y(smax),right,Y(smax),ink,dash);
+  const points=groups.map((g,i)=>({g,i,x:X(g.validation.voltage_rmse_mv),y:Y(g.validation.salt_rmse_mol_m3),z:g===selected?4:passes(g)?eligible(g)?3:2:1}));
+  points.sort((a,b)=>a.z-b.z);
+  points.forEach(({g,x,y})=>{
+    if(g===selected)html+=circ(x,y,10,'white','stroke="'+orange+'" stroke-width="1.6"');
+    const c=g===selected?orange:eligible(g)?teal:'#899fa6';
+    html+=circ(x,y,g===selected||eligible(g)?6.3:4.8,c,'stroke="white" stroke-width="1.2" opacity="'+(g===selected||passes(g)?1:.28)+'"');
+  });
+  el.setAttribute('viewBox','0 0 '+w+' '+(bottom+50));el.innerHTML=html;
+  el.querySelectorAll('circle').forEach(node=>{
+    const point=points.find(p=>p.x===+node.getAttribute('cx')&&p.y===+node.getAttribute('cy'));
+    const tip=document.createElementNS('http://www.w3.org/2000/svg','title');
+    tip.textContent=label(point.g)+' · '+number(point.g.validation.voltage_rmse_mv)+' mV · '+number(point.g.validation.salt_rmse_mol_m3)+' mol/m³';node.appendChild(tip);
+  });
+  el.onclick=e=>{
+    const rect=el.getBoundingClientRect(),x=(e.clientX-rect.left)*w/rect.width,y=(e.clientY-rect.top)*(bottom+50)/rect.height;
+    const dist=p=>Math.hypot(p.x-x,p.y-y);
+    const nearest=points.reduce((a,b)=>dist(a)<dist(b)?a:b);
+    if(dist(nearest)<18)choose(nearest.g);
+  };
+  metrics('validMetrics',selected.validation);metrics('testMetrics',selected.test);
+}
+function showRun(){
+  const r=run();
+  put('modelName',models[r.architecture][0]);put('modelPath',models[r.architecture][1]);
+  $('test').open=false;
+  drive();training();comparison();
+}
+function choose(g){
+  $('arch').value=g.architecture;$('rule').value=g.method;
+  showRun();
+}
+$('group').onchange=()=>choose(groups[+$('group').value]);
+$('criterion').onchange=comparison;
+$('maxV').oninput=$('maxS').oninput=comparison;
+$('clear').onclick=()=>{$('maxV').value=$('maxS').value='';comparison()};
+$('trendMode').onchange=curves;$('step').oninput=checkpoint;
+$('arch').onchange=$('rule').onchange=$('seed').onchange=showRun;
+$('trainingRule').onchange=()=>{$('rule').value=$('trainingRule').value;showRun()};
+$('profile').onchange=$('compareBaseline').onchange=drive;
+$('voltage').onclick=()=>{voltage=true;drive()};
+$('salt').onclick=()=>{voltage=false;drive()};
+$('sample').oninput=sample;
+$('stateRange').oninput=()=>{$('sample').value=$('stateRange').value;sample()};
+$('worst').onclick=$('syncPeak').onclick=peak;
+$('sample').value=Math.floor(profile().time_s.length/2);
+showRun();peak();
+let queue;
+window.addEventListener('resize',()=>{cancelAnimationFrame(queue);queue=requestAnimationFrame(()=>{drive();curves();comparison()})});
+})();
+</script>
+</body>
+</html>
