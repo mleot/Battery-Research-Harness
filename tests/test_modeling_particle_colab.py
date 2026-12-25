@@ -131,6 +131,10 @@ class ParticleColabTests(unittest.TestCase):
         stage = self.out / "job-00"
         self.assertEqual(digest(checkpoint), result["checkpoint_sha256"])
         self.assertFalse(stage.exists())
+        count = len(self.commands)
+        with self.assertRaisesRegex(ValueError, "queue progress changed"):
+            host.launch(*self.args, max_steps=1, expected_completed=6, resume=True, execute=True)
+        self.assertEqual(len(self.commands), count)
         self.corrupt = True
         with self.assertRaisesRegex(ValueError, "digest"):
             host.launch(*self.args, max_steps=3, resume=True, execute=True)
@@ -155,6 +159,26 @@ class ParticleColabTests(unittest.TestCase):
             [c[3] for c in self.commands if c[1] == "new"],
             [c[3] for c in self.commands if c[1] == "stop"],
         )
+
+    def test_schedule_checks_frozen_weights(self) -> None:
+        from benchmarks.particle_schedule import inspect_job
+
+        host.launch(*self.args, max_steps=6, execute=True)
+        queue = json.loads((self.out / "queue.json").read_text())
+        with patch("benchmarks.particle_schedule.jobs", return_value=queue["jobs"]):
+            self.assertEqual(inspect_job(self.out, 0, queue["design"])["stage"], "scored")
+            stage = self.out / "job-00"
+            operator = stage / "operator-000.npz"
+            with np.load(operator, allow_pickle=False) as archive:
+                values = dict(archive)
+            values["branch"][0, 0, 0] += 1
+            np.savez(operator, **values)
+            report = stage / "report.json"
+            info = json.loads(report.read_text())
+            info["trials"][0]["sha256"] = digest(operator)
+            report.write_text(json.dumps(info))
+            with self.assertRaisesRegex(ValueError, "published weights"):
+                inspect_job(self.out, 0, queue["design"])
 
     def test_timeout_or_tamper_leaves_no_partial_result(self) -> None:
         for failure in ("new", "upload", "exec", "download", "stop"):
