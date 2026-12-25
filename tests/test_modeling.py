@@ -279,6 +279,18 @@ class ModelingToolsTests(unittest.TestCase):
                     transport.structured_content["weights_sha256"],
                     card.structured_content["transport_weights_sha256"],
                 )
+                for tool, key, expected in (
+                    ("predict_confident", "confidence_example", "spme_data"),
+                    ("predict_measured", "measured_example", "dynamic"),
+                ):
+                    self.assertIn(tool, names)
+                    served = await session.call_tool(tool, card.structured_content[key])
+                    self.assertFalse(served.is_error, served.content)
+                    self.assertEqual(served.structured_content["prediction"]["used"], expected)
+                invalid = dict(
+                    card.structured_content["measured_example"], allow_extrapolation=True
+                )
+                self.assertTrue((await session.call_tool("predict_measured", invalid)).is_error)
                 packet = {
                     "parameters": {"initial_soc": 0.55},
                     "time_s": [0, 5],

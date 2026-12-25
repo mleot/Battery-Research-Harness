@@ -288,6 +288,11 @@ adds `mode="solid"`, `replay_cell` and `fit_particle_radii`. On the Faraday
 record, SPMe had lower voltage error than the learned modes. Use measured
 replay to check local accuracy before relying on synthetic uncertainty.
 
+[Guarded prediction interfaces](docs/guarded-predictions.md) expose the
+validation-selected SPMe transport ensemble and the frozen LG M50 voltage
+residual. The model card supplies ready-to-run requests for the SDK, CLI,
+HTTP and MCP. Both paths leave existing prediction defaults unchanged.
+
 [Measured LG M50 calibration](docs/measured-calibration.md) fits a capacity,
 quasi-OCV and effective resistance curve from two full discharges, estimates
 initial SOC from rested voltage, and tests transfer on two other cells.

@@ -224,10 +224,30 @@ def register_modeling(
         predict_cell,
         replay_cell,
     )
+    from battery.tools.measured import MeasuredRequest, MeasuredResult, predict_measured
     from battery.tools.particle import ParticleRequest, ParticleResult, predict_particle
+    from battery.tools.transport_confidence import (
+        ConfidenceRequest,
+        ConfidenceResult,
+        predict_confident,
+    )
     from battery.tools.transport_stream import StreamRequest, StreamResult, advance_cell
 
     for name, description, request, result, handler in (
+        (
+            "predict_confident",
+            "Predict a nominal Chen2020 profile with validation-selected electrolyte transport and a synthetic voltage error guard. Rejected drives restart in physics. See describe_predictor.confidence_example.",
+            ConfidenceRequest,
+            ConfidenceResult,
+            lambda r: predict_confident(r, code_revision=code_revision),
+        ),
+        (
+            "predict_measured",
+            "Predict LG M50 voltage only. Defaults to nominal SPMe. Choose dynamic for the guarded cell 02 correction at a rested −0.5 or −2.5 A discharge start. See describe_predictor.measured_example.",
+            MeasuredRequest,
+            MeasuredResult,
+            lambda r: predict_measured(r, code_revision=code_revision),
+        ),
         (
             "advance_cell",
             "Advance an uncalibrated research SPMe trajectory by up to 600 s on a 5 s grid. Supply checkpoint as previous and repeat the last current and time to resume. Charging positive.",

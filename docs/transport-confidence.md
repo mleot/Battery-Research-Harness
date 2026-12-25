@@ -1,6 +1,7 @@
 # Calibrated transport prediction v1
 
-Use this opt-in SDK for nominal Chen2020 SPMe simulations. Existing `predict_cell`
+Use this opt-in SDK for nominal Chen2020 SPMe simulations. The same profile
+works through the [CLI, HTTP and MCP adapters](guarded-predictions.md). Existing `predict_cell`
 modes, default physics and the original 24-drive guard are unchanged. The new
 policy selects one of three frozen electrolyte-transport ensembles using
 validation errors, then screens predictions using a separate calibration set.
