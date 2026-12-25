@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="310">
+<style>text{font:14px sans-serif;fill:#101319}</style>
+<rect width="100%" height="100%" fill="white"/>
+<line x1="140.00" y1="18.00" x2="160.00" y2="18.00" stroke="#0072B2" stroke-width="2.5"/>
+<text x="165.00" y="23.00" text-anchor="start">Seed</text>
+<line x1="235.00" y1="18.00" x2="255.00" y2="18.00" stroke="#131720" stroke-width="2.5"/>
+<text x="260.00" y="23.00" text-anchor="start">Median</text>
+<line x1="355.00" y1="18.00" x2="375.00" y2="18.00" stroke="#C73518" stroke-width="2.5"/>
+<text x="380.00" y="23.00" text-anchor="start">Dynamic ridge</text>
+<line x1="149.00" y1="37.00" x2="149.00" y2="255.00" stroke="#dce2e9" stroke-width="1.5"/>
+<text x="149.00" y="275.00" text-anchor="middle">6.0</text>
+<line x1="222.00" y1="37.00" x2="222.00" y2="255.00" stroke="#dce2e9" stroke-width="1.5"/>
+<text x="222.00" y="275.00" text-anchor="middle">6.3</text>
+<line x1="295.00" y1="37.00" x2="295.00" y2="255.00" stroke="#dce2e9" stroke-width="1.5"/>
+<text x="295.00" y="275.00" text-anchor="middle">6.6</text>
+<line x1="368.00" y1="37.00" x2="368.00" y2="255.00" stroke="#dce2e9" stroke-width="1.5"/>
+<text x="368.00" y="275.00" text-anchor="middle">6.9</text>
+<line x1="441.00" y1="37.00" x2="441.00" y2="255.00" stroke="#dce2e9" stroke-width="1.5"/>
+<text x="441.00" y="275.00" text-anchor="middle">7.2</text>
+<line x1="514.00" y1="37.00" x2="514.00" y2="255.00" stroke="#dce2e9" stroke-width="1.5"/>
+<text x="514.00" y="275.00" text-anchor="middle">7.5</text>
+<line x1="446.97" y1="37.00" x2="446.97" y2="255.00" stroke="#C73518" stroke-width="1.5"/>
+<rect x="149" y="37" width="365" height="218" fill="none" stroke="black"/>
+<text x="330.00" y="301.00" text-anchor="middle">Mean profile RMSE [mV]</text>
+<text x="139.00" y="64.00" text-anchor="end">MLP-32</text>
+<circle cx="299.06" cy="49" r="3.3" fill="#0072B2"/>
+<circle cx="220.94" cy="54" r="3.3" fill="#0072B2"/>
+<circle cx="309.03" cy="59" r="3.3" fill="#0072B2"/>
+<circle cx="282.31" cy="64" r="3.3" fill="#0072B2"/>
+<circle cx="474.43" cy="69" r="3.3" fill="#0072B2"/>
+<line x1="299.06" y1="44.00" x2="299.06" y2="74.00" stroke="#131720" stroke-width="2.5"/>
+<text x="139.00" y="107.00" text-anchor="end">MLP-192</text>
+<circle cx="279.04" cy="92" r="3.3" fill="#0072B2"/>
+<circle cx="362.23" cy="97" r="3.3" fill="#0072B2"/>
+<circle cx="228.65" cy="102" r="3.3" fill="#0072B2"/>
+<circle cx="289.31" cy="107" r="3.3" fill="#0072B2"/>
+<circle cx="352.13" cy="112" r="3.3" fill="#0072B2"/>
+<line x1="289.31" y1="87.00" x2="289.31" y2="117.00" stroke="#131720" stroke-width="2.5"/>
+<text x="139.00" y="150.00" text-anchor="end">TDNN-32</text>
+<circle cx="305.86" cy="135" r="3.3" fill="#0072B2"/>
+<circle cx="285.29" cy="140" r="3.3" fill="#0072B2"/>
+<circle cx="327.79" cy="145" r="3.3" fill="#0072B2"/>
+<circle cx="319.49" cy="150" r="3.3" fill="#0072B2"/>
+<circle cx="446.37" cy="155" r="3.3" fill="#0072B2"/>
+<line x1="319.49" y1="130.00" x2="319.49" y2="160.00" stroke="#131720" stroke-width="2.5"/>
+<text x="139.00" y="193.00" text-anchor="end">TDNN-192</text>
+<circle cx="295.77" cy="178" r="3.3" fill="#0072B2"/>
+<circle cx="357.29" cy="183" r="3.3" fill="#0072B2"/>
+<circle cx="286.89" cy="188" r="3.3" fill="#0072B2"/>
+<circle cx="179.75" cy="193" r="3.3" fill="#0072B2"/>
+<circle cx="304.14" cy="198" r="3.3" fill="#0072B2"/>
+<line x1="295.77" y1="173.00" x2="295.77" y2="203.00" stroke="#131720" stroke-width="2.5"/>
+<text x="139.00" y="236.00" text-anchor="end">TDNN-192 (I)</text>
+<circle cx="369.00" cy="221" r="3.3" fill="#0072B2"/>
+<circle cx="352.11" cy="226" r="3.3" fill="#0072B2"/>
+<circle cx="209.36" cy="231" r="3.3" fill="#0072B2"/>
+<circle cx="228.22" cy="236" r="3.3" fill="#0072B2"/>
+<circle cx="420.92" cy="241" r="3.3" fill="#0072B2"/>
+<line x1="352.11" y1="216.00" x2="352.11" y2="246.00" stroke="#131720" stroke-width="2.5"/>
+</svg>
