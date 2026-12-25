@@ -3,7 +3,8 @@
 The [calibration study](measured-calibration.md) and the
 [discharge residual study](measured-dynamics.md) already record scores for
 held-out cells 03 and 04. This report adds the inspectable voltage figures
-those studies did not commit. Measured Maccor traces stay out of Git.
+those studies did not commit. The report includes selected measured current
+and voltage samples. The original Maccor CSV files stay out of Git.
 
 ## What the figures compare
 
@@ -11,7 +12,8 @@ Fit remains frozen on cell 02. Cells 03 and 04 are transfer cells. Two
 windows are plotted because the two studies scored different intervals.
 
 1. **Full-discharge calibration.** `predict_cell` replays each discharge on
-   401 knots through 4.01 Ah withdrawn, using the packaged cell 02 curve.
+   401 knots ending at the first sample at or above 4.01 Ah withdrawn,
+   using the packaged cell 02 curve.
    Voltage is scored on the native samples between 0.5 and 4.0 Ah. The
    figures overlay measured voltage, calibrated SPMe and nominal SPMe.
 2. **Discharge-start residual.** `predict_measured` applies the frozen cell
@@ -19,7 +21,10 @@ windows are plotted because the two studies scored different intervals.
    shows the prior calibration and nominal SPMe.
 
 Residuals are `1000 × (V_prediction − V_measured)` in mV. Current is
-charging-positive. Held-out voltage is used only to score and plot.
+charging-positive. The calibrated SPMe in both windows uses each transfer
+cell’s rested voltage to initialize state of charge. Nominal SPMe and the
+frozen residual start at a fixed state of charge of 0.999999. Only scoring
+and plotting use the measured discharge voltages.
 
 A committed snapshot is in
 [`docs/evidence/lg-m50-transfer/`](evidence/lg-m50-transfer/).

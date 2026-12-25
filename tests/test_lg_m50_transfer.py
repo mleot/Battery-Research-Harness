@@ -1,6 +1,7 @@
 """Snapshot checks for the LG M50 transfer report. No solver or download."""
 
 import json
+import math
 import unittest
 from pathlib import Path
 
@@ -18,6 +19,12 @@ class TransferSnapshotTests(unittest.TestCase):
         self.assertEqual(report["schema_version"], "lg-m50-transfer-report.v1")
         self.assertTrue(report["results"]["measured_voltage"])
         self.assertIn("What ran", markdown)
+        self.assertIn("rested voltage", markdown)
+        self.assertIn(
+            "Measured discharge voltages are used only for scoring and plotting", markdown
+        )
+        self.assertIn(report["provenance"]["data_credit"], markdown)
+        self.assertIn("https://creativecommons.org/licenses/by/4.0/", markdown)
         figures = report["figures"]
         self.assertEqual(len(figures), 32)
         self.assertTrue(all(figure["produced"] for figure in figures))
@@ -55,6 +62,34 @@ class TransferSnapshotTests(unittest.TestCase):
         self.assertGreater(len(measured), 2)
         self.assertGreater(measured[0], 3.9)
         self.assertLess(measured[-1], measured[0])
+
+    def test_every_plotted_voltage_series_reproduces_its_scores(self) -> None:
+        report = json.loads((SNAPSHOT / "report.json").read_text(encoding="utf-8"))
+        for window, models in (
+            ("calibration", ("calibrated", "nominal")),
+            ("dynamics", ("dynamic", "prior", "spme")),
+        ):
+            rows = report["results"][f"{window}_rows"]
+            self.assertEqual(len(rows), 4)
+            for row in rows:
+                key = f"c{row['cell']}-s{row['step']:02d}"
+                samples = report["trajectories"][key][window]
+                for model in models:
+                    with self.subTest(window=window, key=key, model=model):
+                        scores = row[model]
+                        errors = [
+                            1000 * (v - reference)
+                            for v, reference in zip(
+                                samples[f"{model}_v"], samples["measured_v"], strict=True
+                            )
+                        ]
+                        self.assertEqual(len(samples["time_s"]), len(errors))
+                        self.assertEqual(scores["count"], len(errors))
+                        self.assertAlmostEqual(scores["bias_mv"], sum(errors) / len(errors))
+                        self.assertAlmostEqual(scores["max_absolute_mv"], max(map(abs, errors)))
+                        self.assertAlmostEqual(
+                            scores["rmse_mv"], math.sqrt(sum(v * v for v in errors) / len(errors))
+                        )
 
     def test_skill_requires_produced_figures_and_measured_traces(self) -> None:
         text = SKILL.read_text(encoding="utf-8")

@@ -5,11 +5,13 @@ This report overlays measured LG M50 voltage on transfer cells 03 and 04 against
 ## What ran
 
 1. **Fetch measured traces.** Verified the Chen et al. Maccor files for cells 03 and 04 by SHA-256 and converted discharge current to charging-positive amperes.
-2. **Replay calibrated SPMe.** Used the packaged cell 02 calibration curve with predict_cell on 401 knots through 4.01 Ah withdrawn. Predictions were interpolated to the native samples between 0.5 and 4.0 Ah.
+2. **Replay calibrated SPMe.** Used the packaged cell 02 calibration curve with predict_cell on 401 knots ending at the first sample at or above 4.01 Ah withdrawn. Predictions were interpolated to the native samples between 0.5 and 4.0 Ah.
 3. **Replay frozen residual.** Called predict_measured in dynamic mode on the native samples through 1200 s. The same window also received the prior cell 02 calibration.
 4. **Score and plot.** Wrote 32 figures of measured voltage against the calibrated prediction and the frozen residual.
 
 ## Inputs
+
+Chang-Hui Chen, Ferran Brosa Planella, Kieran O'Regan, Dominika Gastol, W. Dhammika Widanage and Emma Kendrick published the [LG M50 experimental data](https://doi.org/10.5281/zenodo.4032561) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The report includes selected discharge currents with reversed sign, times relative to the first loaded sample and voltage samples from the scoring windows.
 
 - doi: `10.5281/zenodo.4032561`
 - source_sha256:
@@ -342,7 +344,8 @@ Applicability: Every native start sample is included.
 - LG M50 constant discharge near 26.7 °C after a two-hour rest.
 - Calibration scores use native samples between 0.5 and 4.0 Ah withdrawn.
 - The frozen residual is recorded only on the first 1200 s of the 0.5 A and 2.5 A starts.
-- Held-out voltage is used only to score and plot. It does not enter either frozen model.
+- The calibrated SPMe in both windows uses each transfer cell’s rested voltage to initialize state of charge. Nominal SPMe and the frozen residual start at a fixed state of charge of 0.999999.
+- Measured discharge voltages are used only for scoring and plotting.
 
 ## Exclusions
 
@@ -357,6 +360,7 @@ Applicability: Every native start sample is included.
 {
   "calibration_curve_cell": "LGM50_cell02",
   "code_revision": "b89837f6de199fe91d4e36a95728e008b5356d56",
+  "data_credit": "Chang-Hui Chen, Ferran Brosa Planella, Kieran O'Regan, Dominika Gastol, W. Dhammika Widanage and Emma Kendrick published the [LG M50 experimental data](https://doi.org/10.5281/zenodo.4032561) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The report includes selected discharge currents with reversed sign, times relative to the first loaded sample and voltage samples from the scoring windows.",
   "doi": "10.5281/zenodo.4032561",
   "source_sha256": {
     "02": "650e7f9ac5217b4db158047e50b6b464100b13f4859002421114edebca629b35",

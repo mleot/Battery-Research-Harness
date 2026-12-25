@@ -26,6 +26,9 @@ charging-positive, volts, and millivolts.
 Confirm `results.measured_voltage` is true before describing a measured
 overlay. If a measured file could not be fetched, the report must not exist.
 Do not describe a synthetic current or voltage as a laboratory trace.
+Distinguish the rested voltage used to initialize the calibrated SPMe
+from the discharge voltage used to score each model. Preserve the dataset
+credit and license from the report when sharing its figures.
 
 Cite a figure by its `figure_id`, filename, and caption. If a requested
 figure has `produced` false, or the file is absent, say that the figure was

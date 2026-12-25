@@ -1,6 +1,6 @@
 """Inspectable voltage report for LG M50 transfer cells 03 and 04.
 
-Measured Maccor traces stay outside the package. This caller resolves the
+The source CSVs stay outside the package. This caller resolves the
 verified files, replays the frozen cell 02 calibration and residual, then
 writes figures from the returned trajectories.
 """
@@ -27,6 +27,14 @@ REPORT_SCHEMA = "lg-m50-transfer-report.v1"
 SNAPSHOT = Path("docs/evidence/lg-m50-transfer")
 TRANSFER_CELLS = ("03", "04")
 TRANSFER_STEPS = (7, 12)
+DATA_CREDIT = (
+    "Chang-Hui Chen, Ferran Brosa Planella, Kieran O'Regan, Dominika Gastol, "
+    "W. Dhammika Widanage and Emma Kendrick published the "
+    f"[LG M50 experimental data](https://doi.org/{DOI}) under "
+    "[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). "
+    "The report includes selected discharge currents with reversed sign, times relative "
+    "to the first loaded sample and voltage samples from the scoring windows."
+)
 LOAD_A = {7: 0.5, 12: 2.5}
 CONDITIONS = tuple((cell, step) for cell in TRANSFER_CELLS for step in TRANSFER_STEPS)
 MEASURED_COLOR = "#000000"
@@ -117,6 +125,8 @@ class TransferReport(DomainModel):
         ids = [figure.figure_id for figure in self.figures]
         if len(ids) != len(set(ids)):
             raise ValueError("figure ids must be unique")
+        if set(ids) != set(FIGURE_FILES):
+            raise ValueError("every registered figure must be produced or explicitly excluded")
         return self
 
 
@@ -644,6 +654,8 @@ def _frozen_curve() -> CellCurve:
     curve = calibrated_example().cell_calibration
     if curve is None:
         raise ValueError("packaged calibrated example has no cell 02 curve")
+    if curve.curve.cell_id != "LGM50_cell02" or curve.curve.source_sha256 != HASHES["02"]:
+        raise ValueError("calibration must come from the verified cell 02 file")
     return curve.curve
 
 
@@ -680,6 +692,8 @@ def _calibrate_row(trace: Discharge, curve: CellCurve) -> dict[str, JsonValue]:
     nominal = predict_cell(PredictionRequest(**profile, initial_soc=FULL))
     if calibrated.prediction is None or nominal.prediction is None:
         raise ValueError("calibrated or nominal SPMe prediction failed")
+    if calibrated.prediction.applied_calibration is None:
+        raise ValueError("calibrated SPMe prediction did not apply calibration")
     cal_v = _align(samples.time_s, calibrated.prediction.time_s, calibrated.prediction.voltage_v)
     nom_v = _align(samples.time_s, nominal.prediction.time_s, nominal.prediction.voltage_v)
     measured = [float(v) for v in samples.voltage_v]
@@ -697,9 +711,7 @@ def _calibrate_row(trace: Discharge, curve: CellCurve) -> dict[str, JsonValue]:
         ).model_dump(),
         "status": calibrated.status,
         "diagnostics": [item.message for item in calibrated.diagnostics],
-        "applied": None
-        if calibrated.prediction.applied_calibration is None
-        else calibrated.prediction.applied_calibration.model_dump(),
+        "applied": calibrated.prediction.applied_calibration.model_dump(),
     }
 
 
@@ -895,7 +907,7 @@ def render_report_markdown(report: TransferReport) -> str:
     ]
     for step in report.what_ran:
         lines.append(f"{step.order}. **{step.name}.** {step.detail}")
-    lines.extend(["", "## Inputs", ""])
+    lines.extend(["", "## Inputs", "", DATA_CREDIT, ""])
     for key, value in report.inputs.items():
         lines.append(f"- {key}: `{value}`" if not isinstance(value, (dict, list)) else f"- {key}:")
         if isinstance(value, (dict, list)):
@@ -959,6 +971,8 @@ def build_transfer_report(
     code_revision: str | None = None,
 ) -> TransferReport:
     """Fetch measured traces, replay frozen models, and write the figure report."""
+    if output_dir.is_symlink():
+        raise ValueError("report package must not use symbolic links")
     if output_dir.exists() and any(output_dir.iterdir()):
         raise ValueError(f"output directory is not empty: {output_dir}")
     traces = _load_measured(data_dir, download)
@@ -1168,7 +1182,8 @@ def build_transfer_report(
                 name="Replay calibrated SPMe",
                 detail=(
                     "Used the packaged cell 02 calibration curve with predict_cell on 401 "
-                    "knots through 4.01 Ah withdrawn. Predictions were interpolated to the "
+                    "knots ending at the first sample at or above 4.01 Ah withdrawn. "
+                    "Predictions were interpolated to the "
                     "native samples between 0.5 and 4.0 Ah."
                 ),
             ),
@@ -1218,7 +1233,10 @@ def build_transfer_report(
             "LG M50 constant discharge near 26.7 °C after a two-hour rest.",
             "Calibration scores use native samples between 0.5 and 4.0 Ah withdrawn.",
             "The frozen residual is recorded only on the first 1200 s of the 0.5 A and 2.5 A starts.",
-            "Held-out voltage is used only to score and plot. It does not enter either frozen model.",
+            "The calibrated SPMe in both windows uses each transfer cell’s rested voltage "
+            "to initialize state of charge. Nominal SPMe and the frozen residual start "
+            f"at a fixed state of charge of {FULL}.",
+            "Measured discharge voltages are used only for scoring and plotting.",
         ),
         exclusions=(
             "Training cell 02 is not plotted as a transfer cell.",
@@ -1228,6 +1246,7 @@ def build_transfer_report(
         ),
         provenance={
             "doi": DOI,
+            "data_credit": DATA_CREDIT,
             "source_sha256": HASHES,
             "calibration_curve_cell": curve.cell_id,
             "code_revision": revision,
