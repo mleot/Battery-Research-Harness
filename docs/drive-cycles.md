@@ -86,6 +86,10 @@ members in a temporary sparse archive. Omit `--download` to use the
 verified local cache. A server ignoring the exact requested range or
 a changed digest stops the run.
 
+The committed current, voltage and residual figures for the eight held-out
+drives are in [`evidence/tu-berlin-drives/`](evidence/tu-berlin-drives/).
+See [`tu-berlin-drives.md`](tu-berlin-drives.md).
+
 ## Replay the measured traces
 
 After preparing the verified cache above, run
