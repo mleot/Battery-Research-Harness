@@ -57,13 +57,21 @@ def read_archive_csv(path: Path, *, current_sign: _SIGN) -> pl.DataFrame:
     """Convert explicitly labelled time series to charging-positive cycling.v1."""
     if current_sign not in ("charging_positive", "discharging_positive"):
         raise ValueError("Unsupported current convention")
+    try:
+        return _read_archive_rows(path, current_sign=current_sign)
+    except (csv.Error, UnicodeError, pl.exceptions.PolarsError):
+        # Parser errors can include private header text, measurements and local paths.
+        raise ValueError("Malformed Battery Archive CSV or invalid numeric field") from None
+
+
+def _read_archive_rows(path: Path, *, current_sign: _SIGN) -> pl.DataFrame:
     with path.open(encoding="utf-8-sig", newline="") as stream:
-        header = next(csv.reader(stream), [])
+        header = next(csv.reader(stream, strict=True), [])
     columns = {}
     for name in header:
         if name not in _COLUMNS:
             if name.split(" (")[0] in {key.split(" (")[0] for key in _COLUMNS}:
-                raise ValueError(f"Unsupported unit for {name}")
+                raise ValueError("Unsupported unit in Battery Archive header")
             continue
         target, scale = _COLUMNS[name]
         if target in columns:
@@ -74,15 +82,12 @@ def read_archive_csv(path: Path, *, current_sign: _SIGN) -> pl.DataFrame:
     if missing := _REQUIRED - columns.keys():
         raise ValueError(f"Missing Battery Archive time series fields: {sorted(missing)}")
     data = pl.scan_csv(path, glob=False, infer_schema=False).select(**columns).collect()
+    if any(data[name].null_count() for name in _REQUIRED):
+        raise ValueError("Missing required Battery Archive measurement or cycle index")
     if any(series.is_infinite().any() or series.is_nan().any() for series in data):
         raise ValueError("Non-finite Battery Archive measurements")
     cycles = data["cycle_count"]
-    if (
-        not data.height
-        or cycles.null_count()
-        or (cycles < 0).any()
-        or (cycles != cycles.floor()).any()
-    ):
+    if not data.height or (cycles < 0).any() or (cycles != cycles.floor()).any():
         raise ValueError("Expected nonempty nonnegative integral Cycle_Index")
     return data.with_columns(pl.col("cycle_count").cast(pl.Int32))
 

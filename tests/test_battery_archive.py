@@ -1,12 +1,17 @@
 """Synthetic Archive rows only. Real sample verification is opt-in via the example."""
 
+import csv
 import unittest
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from battery.data.adapters.battery_archive import ArchiveExport, BatteryArchiveSource
+from battery.data.adapters.battery_archive import (
+    ArchiveExport,
+    BatteryArchiveSource,
+    read_archive_csv,
+)
 from battery.data.adapters.parquet import LocalParquetRepository
 from battery.data.repository import DatasetPreparationError
 from battery.tools.mcp_server import call_mcp_tool
@@ -120,6 +125,42 @@ class BatteryArchiveTests(unittest.TestCase):
         self.assertEqual(frame["current_ampere"].to_list(), [0.5, 0, -0.75])
         self.assertEqual(frame["voltage_volt"][1], 3.1)
         self.assertEqual(frame["charging_capacity_ah"][0], 0.015)
+
+    def test_malformed_csv_diagnostics_keep_private_values_out_of_mcp(self) -> None:
+        private = b"private-cell-note"
+        for raw in (
+            _CSV.replace(b"3.1", private),
+            _CSV.replace(b"(A)", b"(" + private + b")"),
+            _CSV.replace(b"Voltage (V)", private + b"x" * csv.field_size_limit()),
+            _CSV.replace(b"Voltage (V)", b'"' + private),
+            _CSV.replace(b"3.1", b"\xff" + private),
+        ):
+            with self.subTest(size=len(raw)):
+                self.raw.write_bytes(raw)
+                export = self.export.model_copy(update={"content_sha256": sha256(raw).hexdigest()})
+                source = BatteryArchiveSource(self.cache, export=export)
+                registry = build_default_registry(repo=self.local, remote=source)
+                key = {"dataset_id": source.dataset.dataset_id, "revision": 1}
+                result = call_mcp_tool(registry, "prepare_dataset", key)
+                self.assertEqual(result["status"], "unavailable")
+                self.assertEqual(result["diagnostics"][0]["code"], "dataset_preparation_failed")
+                self.assertNotIn(private.decode(), str(result))
+                self.assertNotIn(str(self.root), str(result))
+                self.assertFalse(source.is_cached())
+
+    def test_required_csv_values_cannot_be_blank_but_optional_channels_can(self) -> None:
+        row = b"10,1.0,1,3.1,20,22,0,0"
+        for index in range(4):
+            with self.subTest(index=index):
+                fields = row.split(b",")
+                fields[index] = b""
+                self.raw.write_bytes(_CSV.replace(row, b",".join(fields)))
+                with self.assertRaises(ValueError):
+                    read_archive_csv(self.raw, current_sign="charging_positive")
+        self.raw.write_bytes(_CSV.replace(row, b"10,1.0,1,3.1,,,,"))
+        frame = read_archive_csv(self.raw, current_sign="charging_positive")
+        self.assertIsNone(frame["cell_temperature_celsius"][1])
+        self.assertIsNone(frame["charging_capacity_ah"][1])
 
     def test_reject_bad_input_before_publication(self) -> None:
         for raw in (
