@@ -359,7 +359,7 @@ Applicability: Every native start sample is included.
 ```json
 {
   "calibration_curve_cell": "LGM50_cell02",
-  "code_revision": "b89837f6de199fe91d4e36a95728e008b5356d56",
+  "code_revision": "5347be70da7fc7048ff7391140ad07e27b0d86f9",
   "data_credit": "Chang-Hui Chen, Ferran Brosa Planella, Kieran O'Regan, Dominika Gastol, W. Dhammika Widanage and Emma Kendrick published the [LG M50 experimental data](https://doi.org/10.5281/zenodo.4032561) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The report includes selected discharge currents with reversed sign, times relative to the first loaded sample and voltage samples from the scoring windows.",
   "doi": "10.5281/zenodo.4032561",
   "source_sha256": {
