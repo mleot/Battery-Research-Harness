@@ -8,6 +8,7 @@ import pybamm
 from scipy.linalg import expm
 
 from battery.simulation.models import ModelSpec, build_model
+from battery.simulation.transport_parameters import TransportParameters
 
 SALT = "Electrolyte concentration [mol.m-3]"
 SURFACES = tuple(
@@ -20,10 +21,16 @@ LIQUID = slice(14, 74)
 class Cell:
     """Discretize once. Salt coordinates are c / 1000, solids are stoichiometries."""
 
-    def __init__(self, soc: float, temperature_c: float) -> None:
+    def __init__(
+        self, soc: float, temperature_c: float, *, parameters: TransportParameters | None = None
+    ) -> None:
         if not 0 < soc < 1 or not -20 <= temperature_c <= 60:
             raise ValueError("unsupported initial SOC or temperature")
         model, values = build_model(ModelSpec())
+        if parameters is not None:
+            if (soc, temperature_c) != (parameters.initial_soc, parameters.temperature_c):
+                raise ValueError("inconsistent temperature or SOC")
+            parameters.apply(values)
         values["Ambient temperature [K]"] = values["Initial temperature [K]"] = (
             temperature_c + 273.15
         )
@@ -102,15 +109,29 @@ def transition(
     return step[:n, :n], step[:n, n] - end, end
 
 
-def linear_states(model: Cell, current_a: np.ndarray, dt: float) -> tuple[np.ndarray, np.ndarray]:
-    """Uniform grid states [profile, time, space] from equilibrium at rest."""
+def linear_states(
+    model: Cell,
+    current_a: np.ndarray,
+    dt: float,
+    *,
+    initial_solid: np.ndarray | None = None,
+    initial_z: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Uniform grid states [profile, time, space]. Resume with solid stoichiometries and linear salt deviations."""
 
     if current_a.ndim != 2 or current_a.shape[1] < 2 or not np.isfinite(current_a).all():
         raise ValueError("expected finite profiles with at least two samples")
 
-    def evolve(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    if (initial_solid is None) != (initial_z is None):
+        raise ValueError("supply both initial states or neither")
+
+    def evolve(a: np.ndarray, b: np.ndarray, initial: np.ndarray | None) -> np.ndarray:
         step, start, end = transition(a, b, dt)
         y = np.zeros((*current_a.shape, len(a)))
+        if initial is not None:
+            if initial.shape != y[:, 0].shape or not np.isfinite(initial).all():
+                raise ValueError("invalid initial state")
+            y[:, 0] = initial
         for i in range(1, current_a.shape[1]):
             y[:, i] = (
                 y[:, i - 1] @ step.T
@@ -119,7 +140,13 @@ def linear_states(model: Cell, current_a: np.ndarray, dt: float) -> tuple[np.nda
             )
         return y
 
-    return evolve(model.solid_a, model.solid_b) + model.initial[SOLID], evolve(model.a, model.b)
+    ref = model.initial[SOLID]
+    if initial_solid is not None and initial_solid.shape != (len(current_a), len(ref)):
+        raise ValueError("invalid initial solid state")
+    deviation = None if initial_solid is None else initial_solid - ref
+    return evolve(model.solid_a, model.solid_b, deviation) + ref, evolve(
+        model.a, model.b, initial_z
+    )
 
 
 def residual_matrices(a: np.ndarray, dt: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:

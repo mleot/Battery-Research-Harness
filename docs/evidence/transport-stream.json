@@ -1,0 +1,204 @@
+{
+  "pulse": [
+    {
+      "parameters": {
+        "method_version": "1.0",
+        "initial_soc": 0.55,
+        "temperature_c": 25.0,
+        "log_ratios": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "stack": {
+          "negative_porosity": 0.25,
+          "separator_porosity": 0.47,
+          "positive_porosity": 0.335,
+          "separator_thickness_m": 1.2e-05
+        }
+      },
+      "duration_s": 7200,
+      "packets": 12,
+      "weights_sha256": "aacfaf013f7e590d90d208289cb402e463bba1e1bf3e0d14bf80837bddc750d9",
+      "seam_max_v": 5.329070518200751e-15,
+      "voltage_rmse_mv": 0.008488863522186146,
+      "peak_mv": 0.023818885154902603,
+      "max_spread_mv": 0.003520406270349199,
+      "salt_rmse_mol_m3": 0.1971948923596178,
+      "max_inventory_drift_mol_m3": 2.127080733771436e-10
+    },
+    {
+      "parameters": {
+        "method_version": "1.0",
+        "initial_soc": 0.6,
+        "temperature_c": 15.0,
+        "log_ratios": [
+          -0.2,
+          0.2,
+          0.1,
+          -0.1
+        ],
+        "stack": {
+          "negative_porosity": 0.25,
+          "separator_porosity": 0.47,
+          "positive_porosity": 0.335,
+          "separator_thickness_m": 1.2e-05
+        }
+      },
+      "duration_s": 7200,
+      "packets": 12,
+      "weights_sha256": "aacfaf013f7e590d90d208289cb402e463bba1e1bf3e0d14bf80837bddc750d9",
+      "seam_max_v": 5.329070518200751e-15,
+      "voltage_rmse_mv": 0.007927423492959683,
+      "peak_mv": 0.021503796312494217,
+      "max_spread_mv": 0.003402331265283043,
+      "salt_rmse_mol_m3": 0.19719501221741448,
+      "max_inventory_drift_mol_m3": 2.1304913389030844e-10
+    },
+    {
+      "parameters": {
+        "method_version": "1.0",
+        "initial_soc": 0.5,
+        "temperature_c": 35.0,
+        "log_ratios": [
+          0.2,
+          -0.2,
+          -0.1,
+          0.1
+        ],
+        "stack": {
+          "negative_porosity": 0.235,
+          "separator_porosity": 0.5,
+          "positive_porosity": 0.31,
+          "separator_thickness_m": 1.5e-05
+        }
+      },
+      "duration_s": 7200,
+      "packets": 12,
+      "weights_sha256": "aacfaf013f7e590d90d208289cb402e463bba1e1bf3e0d14bf80837bddc750d9",
+      "seam_max_v": 3.552713678800501e-15,
+      "voltage_rmse_mv": 0.022084224474977016,
+      "peak_mv": 0.03935960391165949,
+      "max_spread_mv": 0.005582049271036519,
+      "salt_rmse_mol_m3": 0.29225240855316786,
+      "max_inventory_drift_mol_m3": 3.5277025745017454e-10
+    }
+  ],
+  "wave": [
+    {
+      "parameters": {
+        "method_version": "1.0",
+        "initial_soc": 0.55,
+        "temperature_c": 25.0,
+        "log_ratios": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "stack": {
+          "negative_porosity": 0.25,
+          "separator_porosity": 0.47,
+          "positive_porosity": 0.335,
+          "separator_thickness_m": 1.2e-05
+        }
+      },
+      "duration_s": 7200,
+      "packets": 12,
+      "weights_sha256": "aacfaf013f7e590d90d208289cb402e463bba1e1bf3e0d14bf80837bddc750d9",
+      "seam_max_v": 3.552713678800501e-15,
+      "voltage_rmse_mv": 0.006879918128912503,
+      "peak_mv": 0.018932899580548224,
+      "max_spread_mv": 0.0014341745084418868,
+      "salt_rmse_mol_m3": 0.1357683524119993,
+      "max_inventory_drift_mol_m3": 1.0288658813806251e-10
+    },
+    {
+      "parameters": {
+        "method_version": "1.0",
+        "initial_soc": 0.6,
+        "temperature_c": 15.0,
+        "log_ratios": [
+          -0.2,
+          0.2,
+          0.1,
+          -0.1
+        ],
+        "stack": {
+          "negative_porosity": 0.25,
+          "separator_porosity": 0.47,
+          "positive_porosity": 0.335,
+          "separator_thickness_m": 1.2e-05
+        }
+      },
+      "duration_s": 7200,
+      "packets": 12,
+      "weights_sha256": "aacfaf013f7e590d90d208289cb402e463bba1e1bf3e0d14bf80837bddc750d9",
+      "seam_max_v": 5.329070518200751e-15,
+      "voltage_rmse_mv": 0.006340499681901284,
+      "peak_mv": 0.01693673803071505,
+      "max_spread_mv": 0.0014860148196455462,
+      "salt_rmse_mol_m3": 0.13576858970525216,
+      "max_inventory_drift_mol_m3": 1.0300027497578412e-10
+    },
+    {
+      "parameters": {
+        "method_version": "1.0",
+        "initial_soc": 0.5,
+        "temperature_c": 35.0,
+        "log_ratios": [
+          0.2,
+          -0.2,
+          -0.1,
+          0.1
+        ],
+        "stack": {
+          "negative_porosity": 0.235,
+          "separator_porosity": 0.5,
+          "positive_porosity": 0.31,
+          "separator_thickness_m": 1.5e-05
+        }
+      },
+      "duration_s": 7200,
+      "packets": 12,
+      "weights_sha256": "aacfaf013f7e590d90d208289cb402e463bba1e1bf3e0d14bf80837bddc750d9",
+      "seam_max_v": 3.552713678800501e-15,
+      "voltage_rmse_mv": 0.010786264346675314,
+      "peak_mv": 0.030184995344129106,
+      "max_spread_mv": 0.0031449681115577827,
+      "salt_rmse_mol_m3": 0.19567152579593372,
+      "max_inventory_drift_mol_m3": 1.7109869077103212e-10
+    }
+  ],
+  "review_stress_discharge": [
+    {
+      "parameters": {
+        "method_version": "1.0",
+        "initial_soc": 0.55,
+        "temperature_c": 15.0,
+        "log_ratios": [
+          -0.5,
+          -0.5,
+          0.5,
+          0.5
+        ],
+        "stack": {
+          "negative_porosity": 0.15,
+          "separator_porosity": 0.25,
+          "positive_porosity": 0.2,
+          "separator_thickness_m": 3e-05
+        }
+      },
+      "duration_s": 600,
+      "packets": 1,
+      "weights_sha256": "aacfaf013f7e590d90d208289cb402e463bba1e1bf3e0d14bf80837bddc750d9",
+      "seam_max_v": 0.0,
+      "voltage_rmse_mv": 8.975216389399888,
+      "peak_mv": 9.90699055250266,
+      "max_spread_mv": 0.3935928397839118,
+      "salt_rmse_mol_m3": 249.87131889569903,
+      "max_inventory_drift_mol_m3": 2.0236257114447653e-10
+    }
+  ]
+}
