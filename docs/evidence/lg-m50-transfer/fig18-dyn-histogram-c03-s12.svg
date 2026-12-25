@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="320" viewBox="0 0 520 320" role="img" aria-label="Residual distribution">
+<style>
+  text { font-family: Helvetica, Arial, sans-serif; fill: #111827; }
+  .axis { font-size: 16px; }
+  .tick { font-size: 13px; fill: #111827; }
+  .legend { font-size: 13px; }
+  .panel { font-size: 13px; font-weight: 600; }
+</style>
+<rect width="520" height="320" fill="#ffffff"/>
+<rect x="78.0" y="28.0" width="422.0" height="222.0" fill="#ffffff" stroke="#111827"/>
+<line x1="78.00" y1="250.0" x2="78.00" y2="255.0" stroke="#111827"/>
+<text class="tick" x="78.00" y="270.0" text-anchor="middle">-7.28</text>
+<line x1="183.50" y1="250.0" x2="183.50" y2="255.0" stroke="#111827"/>
+<text class="tick" x="183.50" y="270.0" text-anchor="middle">-5.28</text>
+<line x1="289.00" y1="250.0" x2="289.00" y2="255.0" stroke="#111827"/>
+<text class="tick" x="289.00" y="270.0" text-anchor="middle">-3.28</text>
+<line x1="394.50" y1="250.0" x2="394.50" y2="255.0" stroke="#111827"/>
+<text class="tick" x="394.50" y="270.0" text-anchor="middle">-1.29</text>
+<line x1="500.00" y1="250.0" x2="500.00" y2="255.0" stroke="#111827"/>
+<text class="tick" x="500.00" y="270.0" text-anchor="middle">0.71</text>
+<line x1="73.0" y1="250.00" x2="78.0" y2="250.00" stroke="#111827"/>
+<text class="tick" x="70.0" y="254.00" text-anchor="end">0</text>
+<line x1="73.0" y1="194.50" x2="78.0" y2="194.50" stroke="#111827"/>
+<text class="tick" x="70.0" y="198.50" text-anchor="end">2</text>
+<line x1="73.0" y1="139.00" x2="78.0" y2="139.00" stroke="#111827"/>
+<text class="tick" x="70.0" y="143.00" text-anchor="end">4</text>
+<line x1="73.0" y1="83.50" x2="78.0" y2="83.50" stroke="#111827"/>
+<text class="tick" x="70.0" y="87.50" text-anchor="end">6</text>
+<line x1="73.0" y1="28.00" x2="78.0" y2="28.00" stroke="#111827"/>
+<text class="tick" x="70.0" y="32.00" text-anchor="end">8</text>
+<text class="axis" x="289.00" y="292.0" text-anchor="middle">Residual [mV]</text>
+<text class="axis" transform="translate(26.00 139.00) rotate(-90)" text-anchor="middle">Sample count</text>
+<rect x="81.52" y="112.11" width="28.13" height="137.89" fill="#009E73"/>
+<rect x="116.68" y="139.69" width="28.13" height="110.31" fill="#009E73"/>
+<rect x="151.85" y="112.11" width="28.13" height="137.89" fill="#009E73"/>
+<rect x="187.02" y="139.69" width="28.13" height="110.31" fill="#009E73"/>
+<rect x="222.18" y="167.27" width="28.13" height="82.73" fill="#009E73"/>
+<rect x="257.35" y="139.69" width="28.13" height="110.31" fill="#009E73"/>
+<rect x="292.52" y="167.27" width="28.13" height="82.73" fill="#009E73"/>
+<rect x="327.68" y="167.27" width="28.13" height="82.73" fill="#009E73"/>
+<rect x="362.85" y="194.84" width="28.13" height="55.16" fill="#009E73"/>
+<rect x="398.02" y="167.27" width="28.13" height="82.73" fill="#009E73"/>
+<rect x="433.18" y="222.42" width="28.13" height="27.58" fill="#009E73"/>
+<rect x="468.35" y="56.96" width="28.13" height="193.04" fill="#009E73"/>
+</svg>

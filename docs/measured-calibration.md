@@ -57,6 +57,8 @@ turn. In each rotation both other cells beat both controls at 0.5 and 2.5 A.
 The 12 in-range comparisons reuse three cells and two protocols. They
 are not independent replicates. See the [primary report](evidence/measured-calibration.json)
 for every error, bias, peak error, resolved SOC and fitted coefficient.
+The [transfer voltage figures](lg-m50-transfer.md) overlay those held-out
+measurements against the frozen cell 02 prediction.
 
 ## Method and limits
 
