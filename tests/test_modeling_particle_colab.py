@@ -160,6 +160,43 @@ class ParticleColabTests(unittest.TestCase):
             [c[3] for c in self.commands if c[1] == "stop"],
         )
 
+    def test_salvage_ambiguous_execution_and_resume(self) -> None:
+        from benchmarks.particle_session import Disconnected, Managed
+
+        policy = Managed(self.data / "run.jsonl", 10, 9)
+        log = []
+
+        def interrupt(command: str, args: tuple[str, ...], deadline: float) -> None:
+            log.append(command)
+            if command == "exec" and log.count("exec") == 2:
+                raise Disconnected("before write")
+            self.invoke(
+                ["colab", command, "-s", policy.session, *args],
+                stdin=subprocess.DEVNULL,
+                timeout=60,
+            )
+            if command == "exec":
+                raise Disconnected("after write")
+
+        with (
+            patch("benchmarks.particle_session.idle_balance", return_value=20),
+            patch.object(policy, "run", side_effect=interrupt),
+        ):
+            with self.assertRaisesRegex(Disconnected, "prior checkpoint"):
+                host.launch(*self.args, max_steps=6, sync_every=3, managed=policy, execute=True)
+            checkpoint = self.out / "job-00.checkpoint"
+            self.assertEqual(worker.read_checkpoint(checkpoint)[1].completed, 3)
+            self.assertEqual(policy.remaining, 3)
+            host.launch(
+                *self.args, max_steps=3, sync_every=3, managed=policy, execute=True, resume=True
+            )
+        self.assertEqual(log.count("exec"), 3)
+        self.assertEqual(policy.remaining, 0)
+        expected, _ = fit(self.spec, *self.inputs)
+        with np.load(self.out / "job-00" / "operator-000.npz", allow_pickle=False) as saved:
+            for k in expected:
+                np.testing.assert_array_equal(saved[k], expected[k])
+
     def test_schedule_checks_frozen_weights(self) -> None:
         from benchmarks.particle_schedule import inspect_job
 

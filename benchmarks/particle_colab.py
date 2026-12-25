@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 from pathlib import Path
+from subprocess import CalledProcessError
 from tempfile import TemporaryDirectory
 from time import monotonic
 from uuid import uuid4
@@ -17,6 +18,7 @@ import numpy as np
 from battery.ml.particle_checkpoint import Snapshot
 from benchmarks import particle_colab_fit
 from benchmarks.particle_queue import scheduled
+from benchmarks.particle_session import Disconnected, Managed
 from benchmarks.particle_worker import (
     _identity,
     progress,
@@ -171,14 +173,26 @@ def _session(
     limit: int,
     sync: int,
     seconds: int,
+    managed: Managed | None = None,
 ) -> tuple[dict, Snapshot]:
     """Stop only our named runtime, even if startup, upload or verification fails."""
-    _check_balance()
     session = "particle-" + uuid4().hex[:12]
+    script = Path(particle_colab_fit.__file__)
+    if managed:
+        from benchmarks.particle_gpu import build_script
+
+        build_script(script, root / "profiled.py")
+        script = root / "profiled.py"
+        managed.begin(session, seconds)
+    else:
+        _check_balance()
     print(f"Session {session}. To stop manually, run colab stop -s {session}", flush=True)
     deadline = monotonic() + seconds
 
     def call(command: str, *args: str) -> None:
+        if managed and command != "stop":
+            managed.run(command, args, deadline)
+            return
         remaining = deadline - monotonic()
         if command != "stop" and remaining <= 0:
             raise TimeoutError("Colab session time limit reached")
@@ -207,23 +221,41 @@ def _session(
                 index += 1
         while completed < target:
             steps = min(sync, target - completed)
-            call(
-                "exec",
-                "--timeout",
-                "600",
-                "--env",
-                f"PARTICLE_CODE={digest(code)}",
-                "--env",
-                f"PARTICLE_TRAIN={contract['bundle_sha256']}",
-                "--env",
-                f"PARTICLE_PRIOR={prior}",
-                "--env",
-                f"PARTICLE_STEPS={steps}",
-                "-f",
-                str(Path(particle_colab_fit.__file__)),
-            )
+            if managed:
+                managed.issue(steps, completed, deadline)
+            interrupted = False
+            try:
+                call(
+                    "exec",
+                    "--timeout",
+                    "600",
+                    "--env",
+                    f"PARTICLE_CODE={digest(code)}",
+                    "--env",
+                    f"PARTICLE_TRAIN={contract['bundle_sha256']}",
+                    "--env",
+                    f"PARTICLE_PRIOR={prior}",
+                    "--env",
+                    f"PARTICLE_STEPS={steps}",
+                    "-f",
+                    str(script),
+                )
+            except Disconnected:
+                # An interrupted command may already have saved its result. Only
+                # download, never send an ambiguous update a second time.
+                interrupted = True
             incoming = root / "incoming.checkpoint"
-            call("download", "particle.checkpoint", str(incoming))
+            try:
+                call("download", "particle.checkpoint", str(incoming))
+            except CalledProcessError as exc:
+                missing = (
+                    "[colab] Download failed: File or directory not found: particle.checkpoint"
+                )
+                if interrupted and prior == "new" and missing in str(exc.stdout).splitlines():
+                    raise Disconnected("no first checkpoint") from exc
+                raise
+            if interrupted and digest(incoming) == prior:
+                raise Disconnected("remote still at prior checkpoint")
             identity, state = _verify(incoming, contract)
             if state.completed != completed + steps:
                 raise ValueError("unexpected remote update count")
@@ -237,12 +269,21 @@ def _session(
                     raise ValueError("remote runtime or recorded history changed")
             os.replace(incoming, checkpoint)
             prior = digest(checkpoint)
+            if managed:
+                managed.saved(
+                    state.completed,
+                    steps,
+                    prior,
+                    state.elapsed_s - (previous.elapsed_s if previous else 0),
+                )
             previous = state
             completed = state.completed
             print(f"Saved {completed} updates locally, SHA-256 {prior}", flush=True)
         return identity, state
     finally:
         call("stop")
+        if managed:
+            managed.finish()
 
 
 def launch(
@@ -256,6 +297,7 @@ def launch(
     max_seconds: int = 900,
     execute: bool = False,
     expected_completed: int | None = None,
+    managed: Managed | None = None,
 ) -> dict:
     if any(
         type(v) is not int or not 1 <= v <= upper
@@ -291,7 +333,7 @@ def launch(
             )
         if completed < total:
             identity, state = _session(
-                root, checkpoint, contract, state, max_steps, sync_every, max_seconds
+                root, checkpoint, contract, state, max_steps, sync_every, max_seconds, managed
             )
         assert state is not None
         result = progress(checkpoint, state.completed, total, state.elapsed_s, None)
