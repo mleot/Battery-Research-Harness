@@ -104,6 +104,16 @@ current knot. Arrays are rounded to nine significant digits. For extrema
 and heat totals use full-resolution summaries, since short peaks can occur
 between displayed points. Heat arrays are null for isothermal controls.
 
+## Inspect the recorded simulation
+
+Run `python -m benchmarks.thermal_inspector thermal.html` and open the
+resulting file in a browser. The offline viewer checks both committed
+evidence files against their SHA-256 digests. It requires only Python's
+standard library. Select two cases and a signal, then tap a chart or move
+the slider to compare the same timestamp. The air temperature is an
+assumption. Heat generation and cooling curves are available for the
+lumped controls only.
+
 ## Sources and scope
 
 The mechanism choices follow [O’Kane et al. (2022)](https://doi.org/10.1039/D2CP00417H)
