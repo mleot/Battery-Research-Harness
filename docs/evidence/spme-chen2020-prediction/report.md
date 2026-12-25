@@ -2,6 +2,11 @@
 
 This report records one synthetic Chen2020 SPMe voltage prediction on the packaged rest / −1 A / rest recipe, compared with a DFN solve of the same recipe.
 
+## Review
+
+Open the phone-preview JPEG figures in this package, read each caption and units,
+and check the recorded scores. Review is inspection of those files.
+
 ## What ran
 
 1. **Load recipe.** Used the packaged Chen2020 current from examples/prediction.json: rest, 60 samples at −1 A, then rest, at 40% initial SOC and 25 °C.
@@ -55,51 +60,75 @@ This report records one synthetic Chen2020 SPMe voltage prediction on the packag
 
 ### Applied current protocol
 
-![Applied current protocol](fig01-protocol-current.svg)
+![Applied current protocol](fig01-protocol-current.jpg)
 
 Figure 1. Charging-positive current in A versus time in s for the Chen2020 rest, −1 A discharge and rest recipe. No samples were excluded.
+
+Units: s, A.
 
 Applicability: Synthetic explicit current recipe. Current is charging-positive.
 
 ### Terminal voltage overlay
 
-![Terminal voltage overlay](fig02-voltage-overlay.svg)
+![Terminal voltage overlay](fig02-voltage-overlay.jpg)
 
 Figure 2. SPMe prediction and DFN reference terminal voltage in V versus time in s on the shared 81-point grid. DFN is a model reference, not a measurement.
+
+Units: s, V.
 
 Applicability: Chen2020 physics at 25 °C and 40% initial SOC. No measured voltage is plotted.
 
 ### Voltage residual versus time
 
-![Voltage residual versus time](fig03-voltage-residual.svg)
+![Voltage residual versus time](fig03-voltage-residual.jpg)
 
 Figure 3. Voltage residual in mV, defined as 1000 × (V_SPMe − V_DFN), versus time in s. Positive residual means SPMe voltage is higher than DFN.
+
+Units: s, mV.
 
 Applicability: Residuals use the shared prediction grid. DFN is the higher-fidelity reference.
 
 ### Residual distribution
 
-![Residual distribution](fig04-residual-histogram.svg)
+![Residual distribution](fig04-residual-histogram.jpg)
 
 Figure 4. Histogram of the 81 voltage residuals in mV. The vertical axis is sample count on the prediction grid.
+
+Units: mV, count.
 
 Applicability: All 81 grid samples are included. This is not a measured-error distribution.
 
 ### End-of-discharge concentration profiles
 
-![End-of-discharge concentration profiles](fig05-concentration-end-discharge.svg)
+![End-of-discharge concentration profiles](fig05-concentration-end-discharge.jpg)
 
-Figure 5. Through-thickness concentration in mol/m³ at the last discharge sample for five named fields. The region coordinate is the uniform cell-center index scaled to a fraction of region thickness.
+Figure 5. Through-thickness concentration in mol/m³ versus through-cell position x in µm at the last discharge sample. Vertical lines mark the anode, separator, and cathode.
+
+Units: µm, mol/m³.
 
 Applicability: SPMe particle-surface fields are through-thickness averages and appear flat. DFN resolves an electrode-thickness gradient.
 
+![fig05a-anode-particle.jpg](fig05a-anode-particle.jpg)
+
+![fig05b-cathode-particle.jpg](fig05b-cathode-particle.jpg)
+
+![fig05c-electrolyte.jpg](fig05c-electrolyte.jpg)
+
 ### Region-mean concentration versus time
 
-![Region-mean concentration versus time](fig06-concentration-region-means.svg)
+![Region-mean concentration versus time](fig06-concentration-region-means.jpg)
 
-Figure 6. Region-mean concentration in mol/m³ versus time in s for the same five fields. Means average the 20 reported cell centers.
+Figure 6. Region-mean concentration in mol/m³ versus time in s for the same five fields. Means average the 20 reported cell centers. Solid, dashed, and dotted traces are the anode, separator, and cathode.
+
+Units: s, mol/m³.
 
 Applicability: Means hide through-thickness structure that Figure 5 shows at one time.
+
+![fig06a-anode-particle-mean.jpg](fig06a-anode-particle-mean.jpg)
+
+![fig06b-cathode-particle-mean.jpg](fig06b-cathode-particle-mean.jpg)
+
+![fig06c-electrolyte-means.jpg](fig06c-electrolyte-means.jpg)
 
 ## Applicability
 

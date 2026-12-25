@@ -13,9 +13,12 @@ from battery.tools.run_report import (
     MissingFigureError,
     PredictionRunReport,
     detect_code_revision,
+    inspection_preview_files,
     load_report,
+    render_concentration_end_discharge,
     render_protocol_current,
     require_produced_figures,
+    verify_inspection_previews,
     verify_report_directory,
     voltage_comparison,
 )
@@ -87,12 +90,34 @@ class RunReportContractTests(unittest.TestCase):
         self.assertIn("report.json", text)
         self.assertIn("not produced", text)
         self.assertIn("Do not invent", text)
+        self.assertIn("phone-preview", text)
+        self.assertIn("opening the phone-preview", text)
 
     def test_protocol_svg_records_units(self) -> None:
         svg = render_protocol_current((0.0, 15.0, 30.0), (0.0, -1.0, 0.0))
         self.assertIn("<svg", svg)
-        self.assertIn("Time (s)", svg)
-        self.assertIn("Current (A, charging-positive)", svg)
+        self.assertIn("Time [s]", svg)
+        self.assertIn("Current [A]", svg)
+        self.assertIn('width="520"', svg)
+        self.assertNotIn('class="title"', svg)
+        self.assertIn("font-size: 14px", svg)
+        self.assertIn("font-size: 12px", svg)
+
+    def test_concentration_figure_uses_through_cell_x(self) -> None:
+        row = tuple(float(index) for index in range(20))
+        fields = {
+            "Negative particle surface concentration [mol.m-3]": (row,),
+            "Positive particle surface concentration [mol.m-3]": (row,),
+            "Negative electrolyte concentration [mol.m-3]": (row,),
+            "Separator electrolyte concentration [mol.m-3]": (row,),
+            "Positive electrolyte concentration [mol.m-3]": (row,),
+        }
+        svg = render_concentration_end_discharge(fields, fields, 0)
+        self.assertIn("x [µm]", svg)
+        self.assertIn("Anode", svg)
+        self.assertIn("Cathode", svg)
+        self.assertNotIn("Region coordinate", svg)
+        self.assertNotIn('class="title"', svg)
 
     def test_committed_snapshot_satisfies_the_report_contract(self) -> None:
         report = verify_report_directory(SNAPSHOT)
@@ -108,11 +133,22 @@ class RunReportContractTests(unittest.TestCase):
         with self.assertRaises(MissingFigureError):
             require_produced_figures(report, [*produced, "measured-voltage-overlay"])
         markdown = (SNAPSHOT / "report.md").read_text(encoding="utf-8")
+        checklist = (SNAPSHOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("What ran", markdown)
+        self.assertIn("Review means opening the phone-preview", checklist)
+        self.assertIn("0.2816 mV", checklist)
+        self.assertIn("3.627572 V / 3.627426 V", checklist)
+        verify_inspection_previews(SNAPSHOT, report)
+        for name in inspection_preview_files(report):
+            self.assertTrue((SNAPSHOT / name).is_file())
+            self.assertIn(name, markdown)
+            self.assertIn(name, checklist)
         for figure in report.figures:
-            self.assertIn(figure.filename, markdown)
             self.assertIn(figure.x_unit, figure.caption)
             self.assertIn(figure.y_unit, figure.caption)
+        self.assertAlmostEqual(report.results["rmse_mv"], 0.2816234209964951, places=12)
+        self.assertAlmostEqual(report.results["bias_mv"], -0.19422011566148392, places=12)
+        self.assertAlmostEqual(report.results["max_absolute_mv"], 0.39968492616315743, places=12)
 
     def test_verify_rejects_a_claimed_file_that_is_absent(self) -> None:
         report = load_report(SNAPSHOT / "report.json")

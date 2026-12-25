@@ -14,6 +14,47 @@ example request uses learned `corrected` mode. This report path uses physics
 No catalog dataset is read. No measured cell voltage is used. DFN residuals
 are model-to-model differences.
 
+## Review the committed snapshot
+
+Review means opening the phone-preview images, captions, units, and recorded
+scores in
+[`docs/evidence/spme-chen2020-prediction/`](evidence/spme-chen2020-prediction/).
+Start with [`README.md`](evidence/spme-chen2020-prediction/README.md). That
+page lists every JPEG a reviewer should open, including the concentration
+panel previews. Figure style follows the [figure guidance](figure-guidance.md).
+
+Recorded snapshot scores, using the rounding in `report.md`:
+
+- Voltage RMSE: 0.2816 mV
+- Voltage bias: −0.1942 mV
+- Peak absolute residual: 0.3997 mV
+- End voltage, SPMe / DFN: 3.627572 V / 3.627426 V
+
+## Figures
+
+| Figure | Phone preview to open | Content |
+| --- | --- | --- |
+| 1 | `fig01-protocol-current.jpg` | Charging-positive current [A] versus time [s] |
+| 2 | `fig02-voltage-overlay.jpg` | SPMe and DFN terminal voltage [V] versus time [s] |
+| 3 | `fig03-voltage-residual.jpg` | `1000 × (V_SPMe − V_DFN)` in mV versus time [s] |
+| 4 | `fig04-residual-histogram.jpg` | Residual distribution in mV |
+| 5 | `fig05-concentration-end-discharge.jpg` and `fig05a`–`fig05c` panel previews | Concentration [mol/m³] versus through-cell `x [µm]` at 900 s |
+| 6 | `fig06-concentration-region-means.jpg` and `fig06a`–`fig06c` panel previews | Region-mean concentration [mol/m³] versus time [s] |
+
+Each figure spec in `report.json` carries a caption, axis units, and an
+applicability note. SPMe particle-surface concentrations are through-thickness
+averages, so those profiles are flat. DFN shows the electrode-thickness
+gradient. SVG files remain the source plots. Review uses the phone-preview
+images.
+
+## Narrative skill
+
+[`skills/prediction-run-report/SKILL.md`](../skills/prediction-run-report/SKILL.md)
+tells an agent how to write the narrative from the report package. The agent
+opens the phone-preview figures, quotes numbers from `report.json`, and cites only
+figures marked `produced`. A claim for a figure that was not produced is
+refused.
+
 ## Generate a report
 
 Install the simulation extra. Choose an empty output directory.
@@ -38,26 +79,4 @@ the package checkout’s Git HEAD, or the installed package version outside a ch
 The historical snapshot calls 900 s the end of discharge. New reports distinguish
 that last full-load knot from the end of the ramp at 915 s. Voltage scores
 should match the snapshot when the pinned PyBaMM solver is unchanged.
-
-## Figures
-
-| Figure | File | Content |
-| --- | --- | --- |
-| 1 | `fig01-protocol-current.svg` | Charging-positive current (A) versus time (s) |
-| 2 | `fig02-voltage-overlay.svg` | SPMe and DFN terminal voltage (V) versus time (s) |
-| 3 | `fig03-voltage-residual.svg` | `1000 × (V_SPMe − V_DFN)` in mV versus time (s) |
-| 4 | `fig04-residual-histogram.svg` | Residual distribution in mV |
-| 5 | `fig05-concentration-end-discharge.svg` | Five concentration fields (mol/m³) at 900 s under −1 A load |
-| 6 | `fig06-concentration-region-means.svg` | Region-mean concentration (mol/m³) versus time (s) |
-
-Each figure spec in `report.json` carries a caption, axis units, and an
-applicability note. SPMe particle-surface concentrations are through-thickness
-averages, so those profiles are flat. DFN shows the electrode-thickness
-gradient.
-
-## Narrative skill
-
-[`skills/prediction-run-report/SKILL.md`](../skills/prediction-run-report/SKILL.md)
-tells an agent how to write the narrative from the report package. The agent
-quotes numbers from `report.json` and cites only figures marked `produced`.
-A claim for a figure that was not produced is refused.
+Phone-preview JPEG inspection files for review live with the committed snapshot.
