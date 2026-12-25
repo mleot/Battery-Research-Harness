@@ -227,6 +227,8 @@ style follows the [figure guidance](docs/figure-guidance.md). Review the committ
 snapshot by opening the phone-preview images in
 [`docs/evidence/spme-chen2020-prediction/`](docs/evidence/spme-chen2020-prediction/).
 Narrate that package with [`skills/prediction-run-report/SKILL.md`](skills/prediction-run-report/SKILL.md).
+The [TU Berlin drive figures](docs/tu-berlin-drives.md) commit current, voltage and
+residual plots for the eight held-out LG M50LT drives.
 
 The [December 14 pilot](docs/briefings/2026-12-14.md) now runs end to end. See the
 [modeling guide and results](docs/modeling.md) for the PyBaMM catalog, current replay,

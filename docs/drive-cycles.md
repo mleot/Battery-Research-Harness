@@ -12,7 +12,8 @@ Technische Universität Berlin, 2024. The [publisher](https://depositonce.tu-ber
 licenses the data under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 The study selects short segments and derives calibration coefficients and
 summary scores. The [evidence](evidence/drive-cycles.json) includes source
-digests. No raw measurement files are distributed here.
+digests. The figure snapshot includes 300 s measured excerpts from each
+held-out drive. The source CSV files remain in the publisher’s archive.
 
 - Fit once on cell NMC063 and its four drives BCDC, LA92, HHDDT and IM.
   Freeze the coefficients before reading labels from NMC068 and NMC069.
@@ -85,6 +86,10 @@ split measurements and central directory. It opens only the named CSV
 members in a temporary sparse archive. Omit `--download` to use the
 verified local cache. A server ignoring the exact requested range or
 a changed digest stops the run.
+
+The committed current, voltage and residual figures for the eight held-out
+drives are in [`evidence/tu-berlin-drives/`](evidence/tu-berlin-drives/).
+See [`tu-berlin-drives.md`](tu-berlin-drives.md).
 
 ## Replay the measured traces
 
