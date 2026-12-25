@@ -7,10 +7,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
+import re
 import subprocess
 from collections.abc import Sequence
 from hashlib import sha256
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Literal, Self
 
 from pydantic import Field, JsonValue, model_validator
@@ -29,6 +32,22 @@ FIGURE_FILES = {
     "concentration-end-discharge": "fig05-concentration-end-discharge.svg",
     "concentration-region-means": "fig06-concentration-region-means.svg",
 }
+PANEL_PREVIEWS = {
+    "concentration-end-discharge": (
+        "fig05a-anode-particle.jpg",
+        "fig05b-cathode-particle.jpg",
+        "fig05c-electrolyte.jpg",
+    ),
+    "concentration-region-means": (
+        "fig06a-anode-particle-mean.jpg",
+        "fig06b-cathode-particle-mean.jpg",
+        "fig06c-electrolyte-means.jpg",
+    ),
+}
+# Nominal Chen2020 through-cell thicknesses used by this report path.
+CHEN2020_LN_UM = 85.2
+CHEN2020_LS_UM = 12.0
+CHEN2020_LP_UM = 75.6
 CONCENTRATION_FIELDS = (
     "Negative particle surface concentration [mol.m-3]",
     "Positive particle surface concentration [mol.m-3]",
@@ -60,9 +79,11 @@ REQUIRED_REPORT_FIELDS = (
     "exclusions",
     "provenance",
 )
-SPME_COLOR = "#0072B2"
-DFN_COLOR = "#D55E00"
-CURRENT_COLOR = "#009E73"
+SPME_COLOR = "#000000"
+DFN_COLOR = "#D00000"
+CURRENT_COLOR = "#0033A0"
+BOUNDARY_COLOR = "#808080"
+LINE_WIDTH = "1.5"
 
 
 class MissingFigureError(ValueError):
@@ -219,12 +240,57 @@ def load_report(path: Path) -> PredictionRunReport:
     return PredictionRunReport.model_validate_json(path.read_text(encoding="utf-8"))
 
 
+def inspection_preview_name(figure: FigureSpec) -> str:
+    """Return the phone-preview filename a reviewer opens for a produced figure."""
+    return Path(figure.filename).with_suffix(".jpg").name
+
+
+def inspection_preview_files(report: PredictionRunReport) -> tuple[str, ...]:
+    """List full-figure and panel phone-preview files for produced figures."""
+    names: list[str] = []
+    for figure in report.figures:
+        if not figure.produced:
+            continue
+        names.append(inspection_preview_name(figure))
+        names.extend(PANEL_PREVIEWS.get(figure.figure_id, ()))
+    return tuple(names)
+
+
+def _check_paths(directory: Path) -> None:
+    """Check every registered slot, including missing, excluded or dangling links."""
+    if directory.is_symlink():
+        raise ValueError("report package must not use symbolic links")
+    names = ["report.json", "report.md", *FIGURE_FILES.values()]
+    names.extend(Path(name).with_suffix(".jpg").name for name in FIGURE_FILES.values())
+    names.extend(name for panels in PANEL_PREVIEWS.values() for name in panels)
+    for name in names:
+        target = directory / name
+        if target.is_symlink():
+            raise ValueError("report package must not use symbolic links")
+        if target.exists() and not target.is_file():
+            raise ValueError(f"expected a regular file for {name}")
+
+
+def verify_inspection_previews(directory: Path, report: PredictionRunReport) -> None:
+    """Require phone-preview figures a reviewer can open without reading SVG markup."""
+    _check_paths(directory)
+    markdown = (directory / "report.md").read_text(encoding="utf-8")
+    for name in inspection_preview_files(report):
+        target = directory / name
+        if not target.is_file():
+            raise ValueError(f"phone-preview image is missing: {name}")
+        with target.open("rb") as stream:
+            if stream.read(3) != bytes.fromhex("ffd8ff"):
+                raise ValueError(f"expected a JPEG header in {name}")
+        if not re.search(r"!\[[^\]\n]*\]\(" + re.escape(name) + r"\)", markdown):
+            raise ValueError(f"report.md does not embed phone-preview image {name}")
+
+
 def verify_report_directory(directory: Path) -> PredictionRunReport:
     """Check required files, figure artifacts, and the report contract."""
     report_path = directory / "report.json"
     markdown_path = directory / "report.md"
-    if directory.is_symlink() or report_path.is_symlink() or markdown_path.is_symlink():
-        raise ValueError("report package must not use symbolic links")
+    _check_paths(directory)
     if not report_path.is_file() or not markdown_path.is_file():
         raise ValueError("report directory must contain report.json and report.md")
     report = load_report(report_path)
@@ -234,8 +300,6 @@ def verify_report_directory(directory: Path) -> PredictionRunReport:
         raise ValueError("report is missing fields: " + ", ".join(missing_fields))
     for figure in report.figures:
         target = directory / figure.filename
-        if target.is_symlink():
-            raise ValueError("figure must not be a symbolic link")
         if figure.produced:
             if not target.is_file() or target.stat().st_size == 0:
                 raise ValueError(f"produced figure file is missing: {figure.filename}")
@@ -248,6 +312,8 @@ def verify_report_directory(directory: Path) -> PredictionRunReport:
                 raise ValueError(f"figure {figure.figure_id} is missing an SVG or unit caption")
         elif target.exists():
             raise ValueError(f"unproduced figure still has a file: {figure.filename}")
+    if any((directory / name).exists() for name in inspection_preview_files(report)):
+        verify_inspection_previews(directory, report)
     return report
 
 
@@ -279,12 +345,42 @@ def _polyline(points: Sequence[tuple[float, float]]) -> str:
     return " ".join(f"{x:.2f},{y:.2f}" for x, y in points)
 
 
+def _nice_step(span: float, max_ticks: int) -> float:
+    raw = span / max(max_ticks - 1, 1)
+    if raw <= 0:
+        return 1.0
+    magnitude = 10 ** math.floor(math.log10(raw))
+    for factor in (1.0, 2.0, 2.5, 5.0, 10.0):
+        step = factor * magnitude
+        if step >= raw:
+            return step
+    return 10.0 * magnitude
+
+
 def _ticks(domain: tuple[float, float], count: int = 5) -> tuple[float, ...]:
     start, stop = domain
-    if count < 2:
-        return (start, stop)
-    step = (stop - start) / (count - 1)
-    return tuple(start + index * step for index in range(count))
+    if stop < start:
+        start, stop = stop, start
+    if stop == start:
+        return (start,)
+    step = _nice_step(stop - start, count)
+    tolerance = step * 1e-9
+    tick = math.ceil((start - tolerance) / step) * step
+    values: list[float] = []
+    # Tiny residual spans or a step below one ULP must not stall a redraw.
+    for _ in range(max(count, 2)):
+        if tick > stop + tolerance:
+            break
+        values.append(0.0 if abs(tick) < tolerance else tick)
+        tick += step
+    return tuple(values) or (start, stop)
+
+
+def _tick_text(value: float) -> str:
+    if abs(value - round(value)) < 1e-9:
+        return str(round(value))
+    text = f"{value:.4f}".rstrip("0").rstrip(".")
+    return text
 
 
 def _svg_open(width: int, height: int, label: str) -> list[str]:
@@ -292,11 +388,11 @@ def _svg_open(width: int, height: int, label: str) -> list[str]:
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
         f'viewBox="0 0 {width} {height}" role="img" aria-label="{_xml(label)}">',
         "<style>",
-        "  text { font-family: Helvetica, Arial, sans-serif; fill: #1f2937; }",
-        "  .title { font-size: 16px; font-weight: 600; }",
-        "  .axis { font-size: 12px; }",
-        "  .tick { font-size: 11px; fill: #4b5563; }",
-        "  .legend { font-size: 12px; }",
+        '  text { font-family: "DejaVu Sans", "Liberation Sans", sans-serif; fill: #000000; }',
+        "  .axis { font-size: 14px; }",
+        "  .tick { font-size: 12px; fill: #000000; }",
+        "  .legend { font-size: 13px; }",
+        "  .region { font-size: 11px; fill: #000000; }",
         "</style>",
         f'<rect width="{width}" height="{height}" fill="#ffffff"/>',
     ]
@@ -310,40 +406,41 @@ def _axes(
     y_domain: tuple[float, float],
     x_label: str,
     y_label: str,
-    x_digits: int = 0,
-    y_digits: int = 2,
+    x_ticks: int = 6,
+    y_ticks: int = 6,
+    y_label_offset: float = 52.0,
 ) -> None:
     left, top, right, bottom = box
     parts.append(
         f'<rect x="{left}" y="{top}" width="{right - left}" height="{bottom - top}" '
-        'fill="#f8fafc" stroke="#cbd5e1"/>'
+        'fill="#ffffff" stroke="#000000" stroke-width="1"/>'
     )
-    for tick in _ticks(x_domain):
+    for tick in _ticks(x_domain, x_ticks):
         x = _scale(tick, x_domain, (left, right))
         parts.append(
-            f'<line x1="{x:.2f}" y1="{bottom}" x2="{x:.2f}" y2="{bottom + 5}" stroke="#64748b"/>'
+            f'<line x1="{x:.2f}" y1="{bottom}" x2="{x:.2f}" y2="{bottom + 4}" stroke="#000000"/>'
         )
         parts.append(
-            f'<text class="tick" x="{x:.2f}" y="{bottom + 18}" text-anchor="middle">'
-            f"{tick:.{x_digits}f}</text>"
+            f'<text class="tick" x="{x:.2f}" y="{bottom + 16}" text-anchor="middle">'
+            f"{_tick_text(tick)}</text>"
         )
-    for tick in _ticks(y_domain):
+    for tick in _ticks(y_domain, y_ticks):
         y = _scale(tick, y_domain, (bottom, top))
         parts.append(
-            f'<line x1="{left - 5}" y1="{y:.2f}" x2="{left}" y2="{y:.2f}" stroke="#64748b"/>'
+            f'<line x1="{left - 4}" y1="{y:.2f}" x2="{left}" y2="{y:.2f}" stroke="#000000"/>'
         )
         parts.append(
-            f'<text class="tick" x="{left - 8}" y="{y + 4:.2f}" text-anchor="end">'
-            f"{tick:.{y_digits}f}</text>"
+            f'<text class="tick" x="{left - 6}" y="{y + 4:.2f}" text-anchor="end">'
+            f"{_tick_text(tick)}</text>"
         )
     parts.append(
-        f'<text class="axis" x="{(left + right) / 2:.2f}" y="{bottom + 38}" '
+        f'<text class="axis" x="{(left + right) / 2:.2f}" y="{bottom + 36}" '
         f'text-anchor="middle">{_xml(x_label)}</text>'
     )
     if y_label:
         parts.append(
-            f'<text class="axis" transform="translate({left - 58:.2f} {(top + bottom) / 2:.2f}) '
-            f'rotate(-90)" text-anchor="middle">{_xml(y_label)}</text>'
+            f'<text class="axis" transform="translate({left - y_label_offset:.2f} '
+            f'{(top + bottom) / 2:.2f}) rotate(-90)" text-anchor="middle">{_xml(y_label)}</text>'
         )
 
 
@@ -356,32 +453,33 @@ def _line_series(
     x_domain: tuple[float, float],
     y_domain: tuple[float, float],
     color: str,
+    dash: str = "",
 ) -> None:
     left, top, right, bottom = box
     points = [
         (_scale(x, x_domain, (left, right)), _scale(y, y_domain, (bottom, top)))
         for x, y in zip(xs, ys, strict=True)
     ]
+    dash_attr = f' stroke-dasharray="{dash}"' if dash else ""
     parts.append(
-        f'<polyline fill="none" stroke="{color}" stroke-width="2" points="{_polyline(points)}"/>'
+        f'<polyline fill="none" stroke="{color}" stroke-width="{LINE_WIDTH}"{dash_attr} '
+        f'points="{_polyline(points)}"/>'
     )
 
 
 def render_protocol_current(time_s: Sequence[float], current_a: Sequence[float]) -> str:
-    width, height = 760, 420
-    box = (80.0, 50.0, 720.0, 330.0)
+    width, height = 520, 300
+    box = (78.0, 28.0, 500.0, 230.0)
     x_domain = (time_s[0], time_s[-1])
     y_domain = _domain([*current_a, 0.0])
     parts = _svg_open(width, height, "Applied current protocol")
-    parts.append('<text class="title" x="80" y="32">Applied current protocol</text>')
     _axes(
         parts,
         box=box,
         x_domain=x_domain,
         y_domain=y_domain,
-        x_label="Time (s)",
-        y_label="Current (A, charging-positive)",
-        y_digits=2,
+        x_label="Time [s]",
+        y_label="Current [A]",
     )
     _line_series(
         parts,
@@ -399,33 +497,40 @@ def render_protocol_current(time_s: Sequence[float], current_a: Sequence[float])
 def render_voltage_overlay(
     time_s: Sequence[float], spme_v: Sequence[float], dfn_v: Sequence[float]
 ) -> str:
-    width, height = 760, 420
-    box = (80.0, 50.0, 720.0, 330.0)
+    width, height = 520, 300
+    box = (78.0, 28.0, 500.0, 230.0)
     x_domain = (time_s[0], time_s[-1])
     y_domain = _domain([*spme_v, *dfn_v])
     parts = _svg_open(width, height, "SPMe and DFN terminal voltage")
-    parts.append('<text class="title" x="80" y="32">Terminal voltage</text>')
     _axes(
         parts,
         box=box,
         x_domain=x_domain,
         y_domain=y_domain,
-        x_label="Time (s)",
-        y_label="Voltage (V)",
-        y_digits=3,
+        x_label="Time [s]",
+        y_label="Voltage [V]",
     )
     _line_series(
         parts, time_s, spme_v, box=box, x_domain=x_domain, y_domain=y_domain, color=SPME_COLOR
     )
     _line_series(
-        parts, time_s, dfn_v, box=box, x_domain=x_domain, y_domain=y_domain, color=DFN_COLOR
+        parts,
+        time_s,
+        dfn_v,
+        box=box,
+        x_domain=x_domain,
+        y_domain=y_domain,
+        color=DFN_COLOR,
+        dash="6 3",
     )
     parts.extend(
         [
-            f'<line x1="500" y1="70" x2="530" y2="70" stroke="{SPME_COLOR}" stroke-width="2"/>',
-            '<text class="legend" x="536" y="74">SPMe prediction</text>',
-            f'<line x1="500" y1="90" x2="530" y2="90" stroke="{DFN_COLOR}" stroke-width="2"/>',
-            '<text class="legend" x="536" y="94">DFN reference</text>',
+            f'<line x1="360" y1="44" x2="384" y2="44" stroke="{SPME_COLOR}" '
+            f'stroke-width="{LINE_WIDTH}"/>',
+            '<text class="legend" x="390" y="48">SPMe</text>',
+            f'<line x1="430" y1="44" x2="454" y2="44" stroke="{DFN_COLOR}" '
+            f'stroke-width="{LINE_WIDTH}" stroke-dasharray="6 3"/>',
+            '<text class="legend" x="460" y="48">DFN</text>',
             "</svg>",
         ]
     )
@@ -433,20 +538,18 @@ def render_voltage_overlay(
 
 
 def render_voltage_residual(time_s: Sequence[float], residual_mv: Sequence[float]) -> str:
-    width, height = 760, 420
-    box = (80.0, 50.0, 720.0, 330.0)
+    width, height = 520, 300
+    box = (78.0, 28.0, 500.0, 230.0)
     x_domain = (time_s[0], time_s[-1])
     y_domain = _domain([*residual_mv, 0.0])
     parts = _svg_open(width, height, "SPMe minus DFN voltage residual")
-    parts.append('<text class="title" x="80" y="32">Voltage residual, SPMe − DFN</text>')
     _axes(
         parts,
         box=box,
         x_domain=x_domain,
         y_domain=y_domain,
-        x_label="Time (s)",
-        y_label="Residual (mV)",
-        y_digits=2,
+        x_label="Time [s]",
+        y_label="Residual [mV]",
     )
     zero_y = _scale(0.0, y_domain, (box[3], box[1]))
     parts.append(
@@ -467,8 +570,8 @@ def render_voltage_residual(time_s: Sequence[float], residual_mv: Sequence[float
 
 
 def render_residual_histogram(residual_mv: Sequence[float]) -> str:
-    width, height = 760, 420
-    box = (80.0, 50.0, 720.0, 330.0)
+    width, height = 520, 300
+    box = (78.0, 28.0, 500.0, 230.0)
     bins = 12
     low, high = min(residual_mv), max(residual_mv)
     if low == high:
@@ -482,16 +585,13 @@ def render_residual_histogram(residual_mv: Sequence[float]) -> str:
     x_domain = (low, high)
     y_domain = (0.0, max(counts) * 1.15 or 1.0)
     parts = _svg_open(width, height, "Voltage residual histogram")
-    parts.append('<text class="title" x="80" y="32">Residual distribution</text>')
     _axes(
         parts,
         box=box,
         x_domain=x_domain,
         y_domain=y_domain,
-        x_label="Residual (mV)",
+        x_label="Residual [mV]",
         y_label="Sample count",
-        x_digits=2,
-        y_digits=0,
     )
     left, top, right, bottom = box
     bar_w = (right - left) / bins * 0.8
@@ -506,8 +606,54 @@ def render_residual_histogram(residual_mv: Sequence[float]) -> str:
     return "\n".join(parts) + "\n"
 
 
-def _region_index() -> tuple[float, ...]:
-    return tuple((index + 0.5) / 20 for index in range(20))
+def _cell_centers_um(start_um: float, thickness_um: float, count: int = 20) -> tuple[float, ...]:
+    step = thickness_um / count
+    return tuple(start_um + (index + 0.5) * step for index in range(count))
+
+
+def _through_cell_x_um() -> dict[str, tuple[float, ...]]:
+    anode = _cell_centers_um(0.0, CHEN2020_LN_UM)
+    separator = _cell_centers_um(CHEN2020_LN_UM, CHEN2020_LS_UM)
+    cathode = _cell_centers_um(CHEN2020_LN_UM + CHEN2020_LS_UM, CHEN2020_LP_UM)
+    return {
+        "negative": anode,
+        "separator": separator,
+        "positive": cathode,
+        "electrolyte": anode + separator + cathode,
+    }
+
+
+def _mark_cell_regions(
+    parts: list[str],
+    box: tuple[float, float, float, float],
+    x_domain: tuple[float, float],
+) -> None:
+    left, top, right, bottom = box
+    boundaries = (CHEN2020_LN_UM, CHEN2020_LN_UM + CHEN2020_LS_UM)
+    for boundary in boundaries:
+        x = _scale(boundary, x_domain, (left, right))
+        parts.append(
+            f'<line x1="{x:.2f}" y1="{top}" x2="{x:.2f}" y2="{bottom}" '
+            f'stroke="{BOUNDARY_COLOR}" stroke-width="1"/>'
+        )
+    labels = (
+        (CHEN2020_LN_UM / 2, "Anode"),
+        (CHEN2020_LN_UM + CHEN2020_LS_UM / 2, "Sep."),
+        (CHEN2020_LN_UM + CHEN2020_LS_UM + CHEN2020_LP_UM / 2, "Cathode"),
+    )
+    for x_um, label in labels:
+        x = _scale(x_um, x_domain, (left, right))
+        parts.append(
+            f'<text class="region" x="{x:.2f}" y="{top + 12}" text-anchor="middle">{label}</text>'
+        )
+
+
+def _concat_electrolyte(fields: dict[str, Sequence[float]]) -> list[float]:
+    return [
+        *fields["Negative electrolyte concentration [mol.m-3]"],
+        *fields["Separator electrolyte concentration [mol.m-3]"],
+        *fields["Positive electrolyte concentration [mol.m-3]"],
+    ]
 
 
 def render_concentration_end_discharge(
@@ -515,47 +661,75 @@ def render_concentration_end_discharge(
     dfn_fields: dict[str, Sequence[Sequence[float]]],
     sample_index: int,
 ) -> str:
-    width, height = 1040, 640
-    parts = _svg_open(width, height, "Through-thickness concentrations at 900 s under −1 A load")
-    parts.append(
-        '<text class="title" x="78" y="28">Through-thickness concentration at 900 s under −1 A load</text>'
-    )
-    xs = _region_index()
+    width, height = 780, 280
+    parts = _svg_open(width, height, "Through-cell concentrations at 900 s under −1 A load")
+    x_um = _through_cell_x_um()
+    x_domain = (0.0, CHEN2020_LN_UM + CHEN2020_LS_UM + CHEN2020_LP_UM)
     panels = (
-        (78.0, 55.0, 350.0, 250.0),
-        (400.0, 55.0, 672.0, 250.0),
-        (722.0, 55.0, 994.0, 250.0),
-        (239.0, 335.0, 511.0, 530.0),
-        (561.0, 335.0, 833.0, 530.0),
+        (
+            (68.0, 28.0, 236.0, 214.0),
+            "Anode particle [mol.m-3]",
+            x_um["negative"],
+            list(spme_fields["Negative particle surface concentration [mol.m-3]"][sample_index]),
+            list(dfn_fields["Negative particle surface concentration [mol.m-3]"][sample_index]),
+        ),
+        (
+            (328.0, 28.0, 496.0, 214.0),
+            "Cathode particle [mol.m-3]",
+            x_um["positive"],
+            list(spme_fields["Positive particle surface concentration [mol.m-3]"][sample_index]),
+            list(dfn_fields["Positive particle surface concentration [mol.m-3]"][sample_index]),
+        ),
+        (
+            (588.0, 28.0, 756.0, 214.0),
+            "Electrolyte [mol.m-3]",
+            x_um["electrolyte"],
+            _concat_electrolyte(
+                {name: spme_fields[name][sample_index] for name in CONCENTRATION_FIELDS[2:]}
+            ),
+            _concat_electrolyte(
+                {name: dfn_fields[name][sample_index] for name in CONCENTRATION_FIELDS[2:]}
+            ),
+        ),
     )
-    for field, short, panel in zip(CONCENTRATION_FIELDS, SHORT_FIELDS, panels, strict=True):
-        left, top, right, bottom = panel
-        spme = list(spme_fields[field][sample_index])
-        dfn = list(dfn_fields[field][sample_index])
-        y_domain = _domain([*spme, *dfn])
-        parts.append(f'<text class="legend" x="{left}" y="{top - 8}">{_xml(short)} (mol/m³)</text>')
+    particle_values = [
+        value for _box, _label, _xs, spme, dfn in panels[:2] for value in (*spme, *dfn)
+    ]
+    particle_domain = _domain(particle_values)
+    for index, (box, y_label, xs, spme, dfn) in enumerate(panels):
+        y_domain = particle_domain if index < 2 else _domain([*spme, *dfn])
         _axes(
             parts,
-            box=panel,
-            x_domain=(0.0, 1.0),
+            box=box,
+            x_domain=x_domain,
             y_domain=y_domain,
-            x_label="Region coordinate",
-            y_label="",
-            x_digits=1,
-            y_digits=0,
+            x_label="x [µm]",
+            y_label=y_label,
+            x_ticks=5,
+            y_label_offset=50.0,
+        )
+        _mark_cell_regions(parts, box, x_domain)
+        _line_series(
+            parts, xs, spme, box=box, x_domain=x_domain, y_domain=y_domain, color=SPME_COLOR
         )
         _line_series(
-            parts, xs, spme, box=panel, x_domain=(0.0, 1.0), y_domain=y_domain, color=SPME_COLOR
-        )
-        _line_series(
-            parts, xs, dfn, box=panel, x_domain=(0.0, 1.0), y_domain=y_domain, color=DFN_COLOR
+            parts,
+            xs,
+            dfn,
+            box=box,
+            x_domain=x_domain,
+            y_domain=y_domain,
+            color=DFN_COLOR,
+            dash="6 3",
         )
     parts.extend(
         [
-            f'<line x1="78" y1="610" x2="108" y2="610" stroke="{SPME_COLOR}" stroke-width="2"/>',
-            '<text class="legend" x="114" y="614">SPMe</text>',
-            f'<line x1="178" y1="610" x2="208" y2="610" stroke="{DFN_COLOR}" stroke-width="2"/>',
-            '<text class="legend" x="214" y="614">DFN</text>',
+            f'<line x1="68" y1="14" x2="92" y2="14" stroke="{SPME_COLOR}" '
+            f'stroke-width="{LINE_WIDTH}"/>',
+            '<text class="legend" x="98" y="18">SPMe</text>',
+            f'<line x1="140" y1="14" x2="164" y2="14" stroke="{DFN_COLOR}" '
+            f'stroke-width="{LINE_WIDTH}" stroke-dasharray="6 3"/>',
+            '<text class="legend" x="170" y="18">DFN</text>',
             "</svg>",
         ]
     )
@@ -567,44 +741,77 @@ def render_concentration_region_means(
     spme_fields: dict[str, Sequence[Sequence[float]]],
     dfn_fields: dict[str, Sequence[Sequence[float]]],
 ) -> str:
-    width, height = 1040, 640
+    width, height = 520, 620
     parts = _svg_open(width, height, "Region-mean concentrations versus time")
-    parts.append('<text class="title" x="78" y="28">Region-mean concentration</text>')
-    panels = (
-        (78.0, 55.0, 350.0, 250.0),
-        (400.0, 55.0, 672.0, 250.0),
-        (722.0, 55.0, 994.0, 250.0),
-        (239.0, 335.0, 511.0, 530.0),
-        (561.0, 335.0, 833.0, 530.0),
-    )
     x_domain = (time_s[0], time_s[-1])
-    for field, short, panel in zip(CONCENTRATION_FIELDS, SHORT_FIELDS, panels, strict=True):
-        left, top, _right, _bottom = panel
-        spme = [sum(row) / len(row) for row in spme_fields[field]]
-        dfn = [sum(row) / len(row) for row in dfn_fields[field]]
-        y_domain = _domain([*spme, *dfn])
-        parts.append(f'<text class="legend" x="{left}" y="{top - 8}">{_xml(short)} (mol/m³)</text>')
+    panels = (
+        (
+            (78.0, 36.0, 500.0, 178.0),
+            "Anode particle [mol.m-3]",
+            CONCENTRATION_FIELDS[:1],
+        ),
+        (
+            (78.0, 236.0, 500.0, 378.0),
+            "Cathode particle [mol.m-3]",
+            CONCENTRATION_FIELDS[1:2],
+        ),
+        (
+            (78.0, 436.0, 500.0, 578.0),
+            "Electrolyte [mol.m-3]",
+            CONCENTRATION_FIELDS[2:],
+        ),
+    )
+    dash = {
+        CONCENTRATION_FIELDS[0]: "",
+        CONCENTRATION_FIELDS[1]: "5 3",
+        CONCENTRATION_FIELDS[2]: "",
+        CONCENTRATION_FIELDS[3]: "5 3",
+        CONCENTRATION_FIELDS[4]: "1.5 2",
+    }
+    panel_series = []
+    for box, y_label, fields in panels:
+        means = []
+        series = []
+        for field in fields:
+            spme = [sum(row) / len(row) for row in spme_fields[field]]
+            dfn = [sum(row) / len(row) for row in dfn_fields[field]]
+            means.extend([*spme, *dfn])
+            series.append((field, spme, dfn))
+        panel_series.append((box, y_label, means, series))
+    particle_domain = _domain([*panel_series[0][2], *panel_series[1][2]])
+    for index, (box, y_label, means, series) in enumerate(panel_series):
+        y_domain = particle_domain if index < 2 else _domain(means)
         _axes(
             parts,
-            box=panel,
+            box=box,
             x_domain=x_domain,
             y_domain=y_domain,
-            x_label="Time (s)",
-            y_label="",
-            y_digits=0,
+            x_label="Time [s]",
+            y_label=y_label,
         )
-        _line_series(
-            parts, time_s, spme, box=panel, x_domain=x_domain, y_domain=y_domain, color=SPME_COLOR
-        )
-        _line_series(
-            parts, time_s, dfn, box=panel, x_domain=x_domain, y_domain=y_domain, color=DFN_COLOR
-        )
+        left, top, right, bottom = box
+        for field, spme, dfn in series:
+            for values, color in ((spme, SPME_COLOR), (dfn, DFN_COLOR)):
+                points = [
+                    (
+                        _scale(x, x_domain, (left, right)),
+                        _scale(y, y_domain, (bottom, top)),
+                    )
+                    for x, y in zip(time_s, values, strict=True)
+                ]
+                dash_attr = f' stroke-dasharray="{dash[field]}"' if dash[field] else ""
+                parts.append(
+                    f'<polyline fill="none" stroke="{color}" stroke-width="{LINE_WIDTH}"'
+                    f'{dash_attr} points="{_polyline(points)}"/>'
+                )
     parts.extend(
         [
-            f'<line x1="78" y1="610" x2="108" y2="610" stroke="{SPME_COLOR}" stroke-width="2"/>',
-            '<text class="legend" x="114" y="614">SPMe</text>',
-            f'<line x1="178" y1="610" x2="208" y2="610" stroke="{DFN_COLOR}" stroke-width="2"/>',
-            '<text class="legend" x="214" y="614">DFN</text>',
+            f'<line x1="300" y1="18" x2="324" y2="18" stroke="{SPME_COLOR}" '
+            f'stroke-width="{LINE_WIDTH}"/>',
+            '<text class="legend" x="330" y="22">SPMe</text>',
+            f'<line x1="370" y1="18" x2="394" y2="18" stroke="{DFN_COLOR}" '
+            f'stroke-width="{LINE_WIDTH}"/>',
+            '<text class="legend" x="400" y="22">DFN</text>',
             "</svg>",
         ]
     )
@@ -661,10 +868,11 @@ def figure_catalog(
         (
             "concentration-end-discharge",
             "Concentration at the last full-load knot",
-            "Figure 5. Through-thickness concentration in mol/m³ at the last −1 A knot "
-            "(900 s). The ramp to zero ends at 915 s. The region coordinate is the uniform cell-center "
-            "index scaled to a fraction of region thickness.",
-            "fraction",
+            "Figure 5. Through-thickness concentration in mol/m³ versus through-cell "
+            "position x in µm at the last −1 A knot (900 s). The ramp to zero ends at 915 s. "
+            "The first two panels show particle surface concentrations. Vertical lines "
+            "mark the boundaries between the anode, separator and cathode.",
+            "µm",
             "mol/m³",
             "SPMe particle-surface fields are through-thickness averages and appear flat. "
             "DFN resolves an electrode-thickness gradient.",
@@ -672,8 +880,11 @@ def figure_catalog(
         (
             "concentration-region-means",
             "Region-mean concentration versus time",
-            "Figure 6. Region-mean concentration in mol/m³ versus time in s for the same "
-            "five fields. Means average the 20 reported cell centers.",
+            "Figure 6. Mean concentration in mol/m³ versus time in s across 20 cell centers per region. "
+            "Both models use solid lines for anode particle surfaces and dashed lines for "
+            "cathode particle surfaces. Black denotes SPMe and red denotes DFN. "
+            "In the electrolyte panel, solid, dashed and dotted traces identify the anode, "
+            "separator and cathode, respectively.",
             "s",
             "mol/m³",
             "Means hide through-thickness structure that Figure 5 shows at one time.",
@@ -698,12 +909,17 @@ def figure_catalog(
     return tuple(figures)
 
 
-def render_report_markdown(report: PredictionRunReport) -> str:
+def render_report_markdown(report: PredictionRunReport, directory: Path | None = None) -> str:
     """Render a human-readable report that cites only produced figures."""
     lines = [
         f"# {report.title}",
         "",
         report.results.get("summary", ""),
+        "",
+        "## Review",
+        "",
+        "Open the produced figure files in this package, read each caption and units,",
+        "and check the recorded scores. Review is inspection of those files.",
         "",
         "## What ran",
         "",
@@ -767,18 +983,30 @@ def render_report_markdown(report: PredictionRunReport) -> str:
     lines.extend(["", "## Figures", ""])
     for figure in report.figures:
         if figure.produced:
+            preview_name = inspection_preview_name(figure)
+            image_name = (
+                preview_name
+                if directory is not None and (directory / preview_name).is_file()
+                else figure.filename
+            )
             lines.extend(
                 [
                     f"### {figure.title}",
                     "",
-                    f"![{figure.title}]({figure.filename})",
+                    f"![{figure.title}]({image_name})",
                     "",
                     figure.caption,
+                    "",
+                    f"Units: {figure.x_unit}, {figure.y_unit}.",
                     "",
                     f"Applicability: {figure.applicability}",
                     "",
                 ]
             )
+            if directory is not None:
+                for panel in PANEL_PREVIEWS.get(figure.figure_id, ()):
+                    if (directory / panel).is_file():
+                        lines.extend([f"![{panel}]({panel})", ""])
         else:
             lines.extend(
                 [
@@ -808,6 +1036,7 @@ def build_prediction_report(
     output_dir: Path, *, code_revision: str | None = None
 ) -> PredictionRunReport:
     """Run the packaged SPMe prediction, DFN reference, figures, and report files."""
+    _check_paths(output_dir)
     if output_dir.exists() and any(output_dir.iterdir()):
         raise ValueError(f"output directory is not empty: {output_dir}")
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -1005,11 +1234,47 @@ def build_prediction_report(
         },
         trajectories=trajectories,
     )
-    markdown = render_report_markdown(report)
+    markdown = render_report_markdown(report, output_dir)
     (output_dir / "report.json").write_text(
         report.model_dump_json(indent=2) + "\n", encoding="utf-8"
     )
     (output_dir / "report.md").write_text(markdown, encoding="utf-8")
+    return report
+
+
+def redraw_figures_from_report(directory: Path) -> PredictionRunReport:
+    """Redraw SVG figures from a recorded report without changing scores or trajectories."""
+    _check_paths(directory)
+    report = load_report(directory / "report.json")
+    data = report.trajectories
+    # Only read inputs for figures declared produced. Render the complete batch
+    # before touching existing plots so an incomplete record cannot mix revisions.
+    render = {
+        "protocol-current": lambda: render_protocol_current(data["time_s"], data["current_a"]),
+        "voltage-overlay": lambda: render_voltage_overlay(
+            data["time_s"], data["spme_voltage_v"], data["dfn_voltage_v"]
+        ),
+        "voltage-residual": lambda: render_voltage_residual(data["time_s"], data["residual_mv"]),
+        "residual-histogram": lambda: render_residual_histogram(data["residual_mv"]),
+        "concentration-end-discharge": lambda: render_concentration_end_discharge(
+            data["spme_concentrations_mol_m3"],
+            data["dfn_concentrations_mol_m3"],
+            _last_load_index(data["current_a"]),
+        ),
+        "concentration-region-means": lambda: render_concentration_region_means(
+            data["time_s"], data["spme_concentrations_mol_m3"], data["dfn_concentrations_mol_m3"]
+        ),
+    }
+    try:
+        figures = {f.filename: render[f.figure_id]() for f in report.figures if f.produced}
+    except (KeyError, IndexError, TypeError) as exc:
+        raise ValueError("missing trajectory inputs for a produced figure") from exc
+    # Replace entries instead of writing through links to existing files.
+    with TemporaryDirectory(dir=directory) as temporary:
+        for name, svg in figures.items():
+            (Path(temporary) / name).write_text(svg, encoding="utf-8")
+        for name in figures:
+            (Path(temporary) / name).replace(directory / name)
     return report
 
 

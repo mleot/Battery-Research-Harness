@@ -10,7 +10,11 @@ SIM = importlib.util.find_spec("pybamm") is not None
 if SIM:
     from battery.ml.adaptive import Prediction, PredictionSpec
     from battery.ml.replay import VoltageSamples, score_voltage
+    from battery.simulation.models import ModelSpec, build_model
     from battery.tools.run_report import (
+        CHEN2020_LN_UM,
+        CHEN2020_LP_UM,
+        CHEN2020_LS_UM,
         CONCENTRATION_FIELDS,
         FIGURE_FILES,
         MissingFigureError,
@@ -133,3 +137,12 @@ class PredictionReportRunTests(unittest.TestCase):
                 expected = score_voltage(samples, t, tuple(report.trajectories["spme_voltage_v"]))
                 for k, value in expected.model_dump().items():
                     self.assertAlmostEqual(report.results[k], value)
+
+    def test_micrometer_axes_match_pinned_stack(self) -> None:
+        _, values = build_model(ModelSpec())
+        for name, microns in (
+            ("Negative electrode", CHEN2020_LN_UM),
+            ("Separator", CHEN2020_LS_UM),
+            ("Positive electrode", CHEN2020_LP_UM),
+        ):
+            self.assertAlmostEqual(values[f"{name} thickness [m]"] * 1e6, microns)
