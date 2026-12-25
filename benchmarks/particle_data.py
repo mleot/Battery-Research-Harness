@@ -46,7 +46,7 @@ def prepare(root: Path, labels: int, virtual: int, measured: Path | None) -> Non
             test[name + "_field"] = np.stack(list(pool.map(reference_field, currents)))
     manifest = {
         "version": "1.0",
-        "pybamm": "26.12.0.0",
+        "pybamm": "26.12.1.0",
         "labels_per_scale": labels,
         "virtual_per_scale": virtual,
         "cell03": HASHES["03"] if measured else None,

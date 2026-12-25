@@ -16,7 +16,7 @@ include = ["battery", "battery.*"]
 [project.optional-dependencies]
 dev = ["ruff==0.15.0"]
 mcp = ["mcp>=2.3,<3"]
-simulation = ["pybamm==26.12.0.0", "numpy>=1.26,<3", "scipy>=1.13,<2"]
+simulation = ["pybamm==26.12.1.0", "pybammsolvers==0.14.1", "numpy>=1.26,<3", "scipy>=1.13,<2"]
 api = ["battery-research[simulation]", "fastapi>=0.115,<1", "uvicorn>=0.30,<1", "httpx>=0.27,<1"]
 ml = ["battery-research[simulation]", "torch>=2.5,<3"]
 
