@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="360" viewBox="0 0 520 360" role="img" aria-label="Voltage residual against measured voltage">
+<style>
+  text { font-family: Helvetica, Arial, sans-serif; fill: #111827; }
+  .axis { font-size: 16px; }
+  .tick { font-size: 13px; fill: #111827; }
+  .legend { font-size: 13px; }
+  .panel { font-size: 13px; font-weight: 600; }
+</style>
+<rect width="520" height="360" fill="#ffffff"/>
+<rect x="78.0" y="20.0" width="422.0" height="222.0" fill="#ffffff" stroke="#111827"/>
+<line x1="78.00" y1="242.0" x2="78.00" y2="247.0" stroke="#111827"/>
+<text class="tick" x="78.00" y="262.0" text-anchor="middle">0</text>
+<line x1="183.50" y1="242.0" x2="183.50" y2="247.0" stroke="#111827"/>
+<text class="tick" x="183.50" y="262.0" text-anchor="middle">295</text>
+<line x1="289.00" y1="242.0" x2="289.00" y2="247.0" stroke="#111827"/>
+<text class="tick" x="289.00" y="262.0" text-anchor="middle">591</text>
+<line x1="394.50" y1="242.0" x2="394.50" y2="247.0" stroke="#111827"/>
+<text class="tick" x="394.50" y="262.0" text-anchor="middle">886</text>
+<line x1="500.00" y1="242.0" x2="500.00" y2="247.0" stroke="#111827"/>
+<text class="tick" x="500.00" y="262.0" text-anchor="middle">1181</text>
+<line x1="73.0" y1="242.00" x2="78.0" y2="242.00" stroke="#111827"/>
+<text class="tick" x="70.0" y="246.00" text-anchor="end">-13.5</text>
+<line x1="73.0" y1="186.50" x2="78.0" y2="186.50" stroke="#111827"/>
+<text class="tick" x="70.0" y="190.50" text-anchor="end">-9.7</text>
+<line x1="73.0" y1="131.00" x2="78.0" y2="131.00" stroke="#111827"/>
+<text class="tick" x="70.0" y="135.00" text-anchor="end">-5.9</text>
+<line x1="73.0" y1="75.50" x2="78.0" y2="75.50" stroke="#111827"/>
+<text class="tick" x="70.0" y="79.50" text-anchor="end">-2.1</text>
+<line x1="73.0" y1="20.00" x2="78.0" y2="20.00" stroke="#111827"/>
+<text class="tick" x="70.0" y="24.00" text-anchor="end">1.8</text>
+<text class="axis" x="289.00" y="284.0" text-anchor="middle">Time [s]</text>
+<text class="axis" transform="translate(26.00 131.00) rotate(-90)" text-anchor="middle">Residual [mV]</text>
+<line x1="78.0" y1="45.65" x2="500.0" y2="45.65" stroke="#6b7280" stroke-dasharray="4 4"/>
+<polyline fill="none" stroke="#009E73" stroke-width="2.2" points="78.00,115.60 78.56,82.02 80.69,122.54 84.19,97.94 89.12,87.26 95.48,90.19 103.68,97.73 114.19,109.07 124.91,121.57 135.62,126.37 146.34,133.42 157.06,129.98 167.78,130.13 178.49,124.48 189.21,113.57 199.93,104.90 210.64,94.28 221.36,83.22 232.08,72.84 242.79,62.82 253.51,55.44 264.23,42.63 274.94,41.13 285.66,35.31 296.38,38.45 307.10,37.84 317.81,36.57 328.53,44.70 339.25,52.22 349.96,58.89 360.68,69.12 371.40,78.33 382.11,89.37 392.83,97.62 403.55,111.61 414.26,120.97 424.98,132.92 435.70,137.05 446.42,141.86 457.13,145.65 467.85,151.23 478.57,146.78 489.28,149.64 500.00,139.31"/>
+<polyline fill="none" stroke="#0072B2" stroke-width="2.2" points="78.00,120.39 78.56,89.81 80.69,162.33 84.19,188.15 89.12,212.58 95.48,226.69 103.68,224.10 114.19,202.89 124.91,170.79 135.62,125.55 146.34,100.91 157.06,99.13 167.78,102.19 178.49,101.27 189.21,97.18 199.93,97.43 210.64,94.58 221.36,88.32 232.08,84.59 242.79,83.11 253.51,85.95 264.23,84.70 274.94,89.81 285.66,81.42 296.38,82.98 307.10,81.90 317.81,81.28 328.53,90.83 339.25,95.25 349.96,90.77 360.68,90.58 371.40,89.96 382.11,91.80 392.83,91.32 403.55,97.00 414.26,98.47 424.98,103.06 435.70,100.17 446.42,98.27 457.13,95.50 467.85,99.44 478.57,100.63 489.28,109.36 500.00,105.07"/>
+<line x1="78.0" y1="338.0" x2="100.0" y2="338.0" stroke="#009E73" stroke-width="2.4"/>
+<text class="legend" x="106.0" y="342.0">Frozen residual</text>
+<line x1="242.0" y1="338.0" x2="264.0" y2="338.0" stroke="#0072B2" stroke-width="2.4"/>
+<text class="legend" x="270.0" y="342.0">Calibrated SPMe</text>
+</svg>

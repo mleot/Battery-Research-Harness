@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from itertools import groupby
 from pathlib import Path
 
 import numpy as np
@@ -32,6 +33,18 @@ def evaluate(root: Path, data: Path) -> dict:
             surface = archive[name + "_field"][:, -1]
             for j, (drive, ref) in enumerate(zip(inputs, surface, strict=True)):
                 profiles.append(dict(group=name, number=j + 1, current=drive, reference=ref))
+    return score_profiles(root, report, profiles, initial, groups)
+
+
+def score_profiles(
+    root: Path, report: dict, profiles: list[dict], initial: float, groups: tuple[str, ...]
+) -> dict:
+    """Verify frozen weights and compare against all provided SPM holdout profiles."""
+    # The viewer joins profiles and prediction traces by index.
+    order = tuple(name for name, _ in groupby(p["group"] for p in profiles))
+    if not groups or len(set(groups)) != len(groups) or order != groups:
+        raise ValueError("holdout profiles must follow scoring group order")
+    validation = groups[-1]
     for i, trial in enumerate(report["trials"]):
         name = f"operator-{i:03d}.npz"
         if trial["artifact"] != name or digest(root / name) != trial["sha256"]:

@@ -179,7 +179,7 @@ function child(parent,tag,txt){
  return node;
 }
 function chart(id,x,series,cursor,limits,log=false){
- const svg=$(id), w=Math.max(245,svg.clientWidth), left=56, width=w-left-13, h=id==='current'?102:154;
+ const svg=$(id), w=Math.max(245,svg.clientWidth), left=56, width=w-left-26, h=id==='current'?102:154;
  const points=series.flatMap(s=>s.y.filter(v=>v!==null&&(!log||v>0)));
  const units=v=>log?Math.log10(v):v;
  let [low,high]=limits||[units(Math.min(...points)),units(Math.max(...points))];
@@ -249,7 +249,7 @@ function checkpoint(){
  }
 }
 function curves(){
- const data=historyRows(),x=data.map(r=>r.step),names=Object.keys(data[0].losses);
+ const data=historyRows(),x=data.map(r=>r.step+1),names=Object.keys(data[0].losses);
  $('legend').replaceChildren();
  for(const n of names)child($('legend'),'span',terms[n]).style.setProperty('--color',colors[n]);
  chart('trend',x,names.map(n=>({y:data.map(r=>r[$('metric').value][n]),color:colors[n]})),'stepRange',null,true);
@@ -259,7 +259,7 @@ function curves(){
 function display(){
  const t=trial(),s=t.spec,names=Object.keys(t.active_weights);
  const points=t.active_weights.pde||t.active_weights.boundary?s.points:0;
- put('setup',countLabels(t)+' labeled profiles · '+points+' collocation points · width '+s.width+' · seed '+s.seed+' · temporal scale '+s.time_std+' · '+s.steps+' updates. Horizontal axes show completed updates.');
+ put('setup',countLabels(t)+' labeled profiles · '+points+' collocation points · width '+s.width+' · seed '+s.seed+' · temporal scale '+s.time_std+' · '+s.steps+' updates. Training charts show values just before each sampled update.');
  const source=!t.active_weights.data?'Only physical constraints drive this run. No reference concentrations enter its training loss.':names.length===1?'Only the labeled concentration fields drive this run. There is no physical residual penalty.':methods[s.method][1];
  put('methodInfo',methods[s.method][0]+' · '+source);
  const previous=$('pair').value;
