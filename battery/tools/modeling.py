@@ -278,7 +278,7 @@ def register_modeling(
         ),
         (
             "calibrate_cell",
-            "Fit a Chen2020 SPMe calibration from two full LG M50 discharges near C/10 and C/2. Return the curve for predict_cell and replay_cell.",
+            "Fit a Chen2020 SPMe calibration from two full LG M50 discharges near −0.5 and −2.5 A (negative discharge, seconds, volts, gaps ≤60 s). Try python -m battery.tools.predict --calibration-example. Check status and diagnostics before using curve in predict_cell or replay_cell.",
             CalibrationRequest,
             CalibrationResult,
             lambda r: calibrate_cell(r, code_revision=code_revision),
