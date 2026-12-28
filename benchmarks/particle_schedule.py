@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -28,6 +29,52 @@ class Budget:
                 raise ValueError("positive integer budget required")
         if self.session_seconds > 3600:
             raise ValueError("each T4 session can run commands for up to 3600 seconds")
+
+    def announce(self) -> None:
+        print(
+            f"Authorized at most {self.steps} total updates across {self.sessions} sessions, "
+            f"{self.session_seconds} seconds per session",
+            file=sys.stderr,
+            flush=True,
+        )
+
+
+def add_limits(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--execute",
+        action="store_true",
+        help="Authorize bounded Colab execution. Default is read-only.",
+    )
+    parser.add_argument("--sessions", type=int, action="append", help="Maximum number of sessions")
+    parser.add_argument(
+        "--total-steps",
+        "--steps",
+        dest="steps",
+        type=int,
+        action="append",
+        help="Total optimizer update budget across all jobs and sessions",
+    )
+    parser.add_argument(
+        "--session-seconds",
+        type=int,
+        action="append",
+        help="Command time limit per session in seconds (maximum 3600)",
+    )
+
+
+def execution_budget(parser: argparse.ArgumentParser, args: argparse.Namespace) -> Budget | None:
+    limits = (args.sessions, args.steps, args.session_seconds)
+    if not args.execute:
+        if any(v is not None for v in limits):
+            parser.error("budget options require --execute")
+        return None
+    if any(v is None or len(v) != 1 for v in limits):
+        parser.error("specify --sessions, --total-steps and --session-seconds exactly once")
+    try:
+        budget = Budget(args.sessions[0], args.steps[0], args.session_seconds[0])
+    except ValueError as exc:
+        parser.error(str(exc))
+    return budget
 
 
 def inspect_job(out: Path, index: int, design: dict) -> dict:
@@ -158,21 +205,15 @@ def schedule(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("data", type=Path)
     parser.add_argument("out", type=Path)
     parser.add_argument("--order", nargs="+", type=int, default=ORDER)
-    parser.add_argument("--execute", action="store_true")
-    parser.add_argument("--sessions", type=int)
-    parser.add_argument("--steps", type=int)
-    parser.add_argument("--session-seconds", type=int)
+    add_limits(parser)
     args = parser.parse_args()
-    limits = (args.sessions, args.steps, args.session_seconds)
-    if args.execute and None in limits:
-        parser.error("execution requires --sessions, --steps and --session-seconds")
-    if not args.execute and any(v is not None for v in limits):
-        parser.error("budget options require --execute")
-    budget = Budget(*limits) if args.execute else None
+    budget = execution_budget(parser, args)
+    if budget:
+        budget.announce()
     print(
         json.dumps(
             schedule(args.data, args.out, tuple(args.order), budget=budget),

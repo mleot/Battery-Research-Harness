@@ -10,6 +10,30 @@ of the [particle study](particle-study.md) holds capacity, label count,
 optimizer schedule, collocation points, Fourier scale and paired seeds
 constant across training distributions.
 
+## Preview the work
+
+Previously a high-capacity fit with no step count silently requested 4,500,000
+updates. It now prints the plan and exits with code 2. Preview either preset
+without data files, output writes or training. These commands need the ML extra.
+
+```sh
+python -m benchmarks.application_mixtures fit DATA OUT --dry-run
+python -m benchmarks.application_mixtures fit DATA OUT --high-capacity --dry-run
+python -m benchmarks.application_mixtures fit DATA OUT --high-capacity --steps-per-fit 20 --dry-run
+```
+
+Expect 10,800, 4,500,000 and 180 updates respectively. Remove `--dry-run`
+to train on prepared archives. The plan goes to stderr during execution.
+Use `--steps-per-fit 500000` or Python `run(data, out, high_capacity=True, steps=500000)`
+to explicitly restore the former full run. Call
+`benchmarks.application_mixtures.plan(high_capacity=True, steps=20).total_updates`
+to inspect the count in Python. Counts exclude preparation and scoring.
+
+The old `--steps` spelling still means updates **per fit** here. In
+`benchmarks.particle_campaign` and `benchmarks.particle_schedule` it means
+`--total-steps` across all jobs and sessions. Those commands remain read-only
+without `--execute`. Supply each budget only once.
+
 ## Reproduce the CPU pilot
 
 With the ML extra installed, use two unused directories.
@@ -44,7 +68,7 @@ models with repeated irregular switching between rest and both polarities.
 
 ```sh
 python -m benchmarks.application_mixtures prepare build/mix-large-data --high-capacity
-python -m benchmarks.application_mixtures fit build/mix-large-data build/mix-large --high-capacity
+python -m benchmarks.application_mixtures fit build/mix-large-data build/mix-large --high-capacity --steps-per-fit 1200
 ```
 
 The [larger CPU comparison](evidence/application-large-1225/README.md)
