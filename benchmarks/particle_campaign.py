@@ -7,8 +7,15 @@ from pathlib import Path
 from time import sleep
 
 from benchmarks.particle_colab import launch
-from benchmarks.particle_schedule import Budget, schedule
+from benchmarks.particle_schedule import Budget, add_limits, execution_budget, schedule
 from benchmarks.particle_session import Disconnected, Managed
+
+
+def validate_limits(reserve: float, budget: Budget) -> None:
+    if not math.isfinite(reserve) or reserve < 1 or budget.session_seconds < 300:
+        raise ValueError(
+            "require reserve of at least 1 compute unit and at least 300 session seconds"
+        )
 
 
 def campaign(
@@ -20,8 +27,7 @@ def campaign(
     reserve: float = 10.0,
 ) -> dict:
     """Never grant fresh budget after an ambiguous step. Each session counts on reservation."""
-    if not math.isfinite(reserve) or reserve < 1 or budget.session_seconds < 300:
-        raise ValueError("expected positive reserve and at least 300 session seconds")
+    validate_limits(reserve, budget)
 
     def progress() -> list[dict]:
         return schedule(data, out, order)["progress"]
@@ -149,23 +155,30 @@ def main() -> None:
     parser.add_argument("data", type=Path)
     parser.add_argument("out", type=Path)
     parser.add_argument("--order", type=int, nargs="+", required=True)
-    parser.add_argument("--execute", action="store_true")
+    add_limits(parser)
     parser.add_argument("--journal", type=Path)
-    parser.add_argument("--sessions", type=int)
-    parser.add_argument("--steps", type=int)
-    parser.add_argument("--session-seconds", type=int)
-    parser.add_argument("--reserve", type=float, default=10.0)
+    parser.add_argument(
+        "--reserve",
+        type=float,
+        default=10.0,
+        help="Minimum compute unit balance before launch (default 10, minimum 1). Sessions require 300–3600 seconds.",
+    )
     args = parser.parse_args()
-    limits = (args.sessions, args.steps, args.session_seconds)
+    if args.execute and not args.journal:
+        parser.error("execution requires --journal")
+    budget = execution_budget(parser, args)
+    if budget:
+        try:
+            validate_limits(args.reserve, budget)
+        except ValueError as exc:
+            parser.error(str(exc))
+        budget.announce()
     order = tuple(args.order)
-    if args.execute:
-        if not args.journal or None in limits:
-            parser.error("explicit --journal, --sessions, --steps and --session-seconds required")
-        result = campaign(args.data, args.out, order, Budget(*limits), args.journal, args.reserve)
-    else:
-        if any(k is not None for k in limits):
-            parser.error("budgets apply only with --execute")
-        result = schedule(args.data, args.out, order)
+    result = (
+        campaign(args.data, args.out, order, budget, args.journal, args.reserve)
+        if budget
+        else schedule(args.data, args.out, order)
+    )
     if args.journal:
         result["telemetry"] = summary(args.journal)
     print(json.dumps(result, indent=2, allow_nan=False))

@@ -3,8 +3,9 @@
 import argparse
 import hashlib
 import json
+import sys
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import asdict, replace
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -87,6 +88,51 @@ def settings(
     return base
 
 
+@dataclass(frozen=True)
+class FitPlan:
+    steps_per_fit: int
+    fits: int
+    total_updates: int
+    collocation_points_per_profile: int
+    width: int
+    method: str
+    data_weight: float
+    device: str
+
+
+def plan(
+    *,
+    high_capacity: bool = False,
+    method: str = "fixed",
+    steps: int | None = None,
+    data_weight: float | None = None,
+    device: str = "cpu",
+) -> FitPlan:
+    """Resolve the preset without reading archives, building tensors or fitting."""
+    if device not in ("cpu", "cuda"):
+        raise ValueError("expected cpu or cuda")
+    labels, virtual = (1000, 10000) if high_capacity else (120, 1200)
+    spec = settings(labels, virtual, high_capacity, method, steps, data_weight)
+    count = len(study.REGIMES) * len(study.SEEDS)
+    return FitPlan(
+        spec.steps,
+        count,
+        spec.steps * count,
+        spec.points,
+        spec.width,
+        spec.method,
+        spec.data_weight,
+        device,
+    )
+
+
+def require_budget(high_capacity: bool, steps: int | None) -> None:
+    if high_capacity and steps is None:
+        raise ValueError(
+            "high capacity requires explicit steps per fit (--steps-per-fit N). Use --dry-run to preview."
+        )
+
+
 def run(
     data: Path,
     out: Path,
@@ -98,6 +144,7 @@ def run(
     device: str = "cpu",
 ) -> dict:
     """Freeze all nine networks before loading the holdout tensors."""
+    require_budget(high_capacity, steps)
     import torch
 
     from battery.ml.particle import operator_field
@@ -208,31 +255,73 @@ def main() -> None:
     generate.add_argument("data", type=Path)
     generate.add_argument("--workers", type=int, default=4)
     generate.add_argument("--high-capacity", action="store_true")
-    train = actions.add_parser("fit")
+    train = actions.add_parser(
+        "fit",
+        allow_abbrev=False,
+        description="Train 3 regimes × 3 seeds. Preview without reading data using --dry-run.",
+    )
     train.add_argument("data", type=Path)
     train.add_argument("out", type=Path)
-    train.add_argument("--high-capacity", action="store_true")
-    train.add_argument("--steps", type=int)
-    train.add_argument("--method", default="fixed")
-    train.add_argument("--data-weight", type=float)
-    train.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
+    train.add_argument(
+        "--high-capacity",
+        action="store_true",
+        help="Width 200 and 5000 collocation points per profile. Preview defaults to 500000 updates per fit. Execution requires explicit steps.",
+    )
+    train.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Print the JSON work plan and exit before archive access or training.",
+    )
+    train.add_argument(
+        "--steps-per-fit",
+        "--steps",
+        dest="steps",
+        action="append",
+        type=int,
+        help="Optimizer updates per model (default 1200, 10800 total).",
+    )
+    train.add_argument("--method", default="fixed", help="Loss balancing method (default fixed).")
+    train.add_argument(
+        "--data-weight",
+        type=float,
+        help="Positive labeled loss multiplier (default 1, high capacity 1000).",
+    )
+    train.add_argument(
+        "--device", choices=("cpu", "cuda"), default="cpu", help="Training device (default cpu)."
+    )
     args = parser.parse_args()
     if args.action == "prepare":
         labels, virtual = (1000, 10000) if args.high_capacity else (120, 1200)
         prepare(args.data, labels, virtual, args.workers)
     else:
-        import torch
-
-        torch.set_num_threads(1)
-        result = run(
-            args.data,
-            args.out,
+        if args.steps is not None:
+            if len(args.steps) != 1:
+                train.error("specify steps only once")
+            args.steps = args.steps[0]
+        options = dict(
             high_capacity=args.high_capacity,
             method=args.method,
             steps=args.steps,
             data_weight=args.data_weight,
             device=args.device,
         )
+        try:
+            work = plan(**options)
+            print(
+                json.dumps(asdict(work)),
+                file=sys.stdout if args.dry_run else sys.stderr,
+                flush=True,
+            )
+            if args.dry_run:
+                return
+            require_budget(args.high_capacity, args.steps)
+        except ValueError as exc:
+            train.error(str(exc))
+
+        import torch
+
+        torch.set_num_threads(1)
+        result = run(args.data, args.out, **options)
         print(json.dumps(result["summary"], indent=2))
 
 
