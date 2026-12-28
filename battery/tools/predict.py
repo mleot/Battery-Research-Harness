@@ -14,6 +14,7 @@ from battery.tools.cell import (
     ReplayRequest,
     calibrate_cell,
     calibrated_example,
+    calibration_example,
     describe_predictor,
     fit_particle_radii,
     predict_cell,
@@ -49,6 +50,11 @@ def main() -> int:
         "--calibrate",
         metavar="FILE",
         help="Fit a curve from two full LG M50 discharges, or - for stdin",
+    )
+    group.add_argument(
+        "--calibration-example",
+        action="store_true",
+        help="Print synthetic discharge inputs for --calibrate (negative A, seconds, volts)",
     )
     group.add_argument(
         "--calibrated-example",
@@ -105,6 +111,9 @@ def main() -> int:
         return 0
     if args.particle_example:
         print(PARTICLE_EXAMPLE.model_dump_json(exclude_unset=True))
+        return 0
+    if args.calibration_example:
+        print(calibration_example().model_dump_json(exclude_unset=True))
         return 0
     if args.calibrated_example:
         print(calibrated_example().model_dump_json(exclude_unset=True))

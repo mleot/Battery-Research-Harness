@@ -140,10 +140,40 @@ because it was fitted against nominal SPMe.
 
 | Operation | Python / MCP | HTTP | CLI |
 | --- | --- | --- | --- |
-| Discover example | `describe_predictor` | GET `/v1/predictor` | `--calibrated-example` |
+| Discover prediction example | `describe_predictor` | GET `/v1/predictor` | `--calibrated-example` |
+| Discover fit inputs | Python `calibration_example()` | POST example in `/docs` | `--calibration-example` |
 | Fit | `calibrate_cell` | POST `/v1/calibrations` | `--calibrate FILE` |
 | Predict | `predict_cell` | POST `/v1/predictions` | `--request FILE` |
 | Score | `replay_cell` | POST `/v1/replays` | `--replay FILE` |
+
+### Try a fit without measurement files
+
+Previously `--calibrated-example` gave a **prediction** using an existing curve.
+To create a curve, use the new **fit** example. The synthetic inputs represent
+a 5 Ah cell discharged at −0.5 and −2.5 A with samples every 60 seconds.
+The example digest covers the canonical JSON of the two synthetic traces.
+
+```sh
+python -m battery.tools.predict --calibration-example | python -m battery.tools.predict --calibrate -
+```
+
+```python
+from battery.tools.cell import calibrate_cell, calibration_example
+
+result = calibrate_cell(calibration_example())
+if result.status == "success":
+    print(result.curve.capacity_ah)  # 5.0
+else:
+    print(result.diagnostics)
+```
+
+Send the same input JSON to the HTTP route or the modeling-enabled MCP tool.
+A positive discharge sample is invalid (CLI exit 2, HTTP 422, MCP tool error).
+Halving the slow trace times gives an implausible capacity. Expect
+`not_applicable`, a null curve and `calibration_failed` (CLI exit 1,
+HTTP 200, MCP structured result). Check status before reusing a curve.
+For predictions, `partial` can include a usable fallback. Check diagnostics
+and the model actually used.
 
 Fit requests contain `cell_id`, `source_sha256`, `slow`, `fast` and optional
 `grid_points`. Each trace contains aligned `time_s` from zero, `current_a`,
