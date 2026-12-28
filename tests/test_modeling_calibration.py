@@ -1,10 +1,14 @@
 """Measured calibration, independent-cell scoring and interface regression checks."""
 
 import importlib.util
+import io
 import json
+import sys
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from pydantic import ValidationError
 
@@ -20,9 +24,11 @@ if SIM:
     )
     from battery.tools.cell import (
         CalibrationRequest,
+        CalibrationResult,
         PredictionRequest,
         calibrate_cell,
         calibrated_example,
+        calibration_example,
         predict_cell,
     )
     from benchmarks.m50_data import HASHES, read_cell
@@ -46,6 +52,63 @@ def fixture() -> dict:
 
 @unittest.skipUnless(SIM, "install simulation extra")
 class CalibrationTests(unittest.TestCase):
+    @unittest.skipUnless(importlib.util.find_spec("fastapi"), "install api extra")
+    def test_calibration_example_contract(self) -> None:
+        from fastapi.testclient import TestClient
+
+        from battery.tools.api import app
+        from battery.tools.predict import main
+
+        def cli(*flags: str, payload: dict | None = None) -> tuple[int, str]:
+            with (
+                patch.object(sys, "argv", ["predict", *flags]),
+                patch.object(sys, "stdin", io.StringIO(json.dumps(payload))),
+                redirect_stdout(io.StringIO()) as stdout,
+                redirect_stderr(io.StringIO()),
+            ):
+                return main(), stdout.getvalue()
+
+        path = "/v1/calibrations"
+        request = calibration_example()
+        payload = request.model_dump(mode="json", exclude_unset=True)
+        code, example = cli("--calibration-example")
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(example), payload)
+        with TestClient(app) as client:
+            post = client.get("/openapi.json").json()["paths"][path]["post"]
+            media = post["requestBody"]["content"]["application/json"]
+            self.assertEqual(media["examples"]["synthetic"]["value"], payload)
+            for applicable in (True, False):
+                if not applicable:
+                    payload["slow"]["time_s"] = [t / 2 for t in request.slow.time_s]
+                sdk = calibrate_cell(CalibrationRequest.model_validate(payload))
+                code, raw = cli("--calibrate", "-", payload=payload)
+                self.assertEqual(code, 0 if applicable else 1)
+                http = client.post(path, json=payload)
+                self.assertEqual(http.status_code, 200)
+                for result in (
+                    CalibrationResult.model_validate_json(raw),
+                    CalibrationResult.model_validate(http.json()),
+                ):
+                    self.assertEqual(
+                        result.provenance.resolved_config_sha256,
+                        sdk.provenance.resolved_config_sha256,
+                    )
+                    self.assertEqual(result.status, "success" if applicable else "not_applicable")
+                    if applicable:
+                        self.assertAlmostEqual(result.curve.capacity_ah, 5)
+                        np.testing.assert_allclose(
+                            result.curve.quasi_ocv_v, sdk.curve.quasi_ocv_v, atol=1e-9
+                        )
+                    else:
+                        self.assertIsNone(result.curve)
+                        self.assertEqual(result.diagnostics[0].code, "calibration_failed")
+            payload["slow"]["current_a"][0] = 0.5
+            self.assertEqual(client.post(path, json=payload).status_code, 422)
+            with self.assertRaises(SystemExit) as error:
+                cli("--calibrate", "-", payload=payload)
+            self.assertEqual(error.exception.code, 2)
+
     def test_units_and_sign(self) -> None:
         np.testing.assert_allclose(withdrawn_ah((0, 1800, 3600), (-1, -2, -1)), [0, 0.75, 1.5])
         with self.assertRaises(ValueError):

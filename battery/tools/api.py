@@ -18,6 +18,7 @@ from battery.tools.cell import (
     ReplayResult,
     calibrate_cell,
     calibrated_example,
+    calibration_example,
     describe_predictor,
     fit_particle_radii,
     predict_cell,
@@ -229,6 +230,21 @@ def fit_radii(
 @app.post(
     "/v1/calibrations", tags=["Cell calibration"], summary="Fit a measured LG M50 discharge curve"
 )
-def create_calibration(request: CalibrationRequest) -> CalibrationResult:
-    """Use two full constant discharges near 0.5 and 2.5 A. Pass the returned curve to cell_calibration.curve in a prediction or replay."""
+def create_calibration(
+    request: Annotated[
+        CalibrationRequest,
+        Body(
+            openapi_examples={
+                "synthetic": {
+                    "summary": "Synthetic 5 Ah cell at −0.5 and −2.5 A",
+                    "value": calibration_example().model_dump(mode="json", exclude_unset=True),
+                }
+            }
+        ),
+    ],
+) -> CalibrationResult:
+    """Supply two full discharges near −0.5 and −2.5 A, sampled at most 60 s apart.
+
+    On success pass curve to cell_calibration.curve in a prediction or replay.
+    For not_applicable inspect diagnostics. Invalid inputs return HTTP 422."""
     return calibrate_cell(request)

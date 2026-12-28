@@ -7,6 +7,7 @@ from typing import Self
 from pydantic import Field, JsonValue, model_validator
 
 from battery.domain.diagnostics import AnalysisWarning
+from battery.domain.provenance import canonical_config_sha256
 from battery.ml.adaptive import (
     ENVELOPE,
     TRANSPORT,
@@ -24,7 +25,7 @@ from battery.ml.adaptive import (
 )
 from battery.ml.radii import RadiusResult, RadiusSpec, recover_radii
 from battery.ml.replay import VoltageSamples, VoltageScore, score_voltage
-from battery.simulation.calibration import CalibrationSpec, CellCurve, calibrate
+from battery.simulation.calibration import CalibrationSpec, CellCurve, Discharge, calibrate
 from battery.tools.ensemble import load_ensemble, load_transport
 from battery.tools.measured import EXAMPLE as MEASURED_EXAMPLE
 from battery.tools.measured import MeasuredRequest
@@ -317,6 +318,34 @@ def fit_particle_radii(request: RadiusRequest, *, code_revision: str = "0.1.0") 
 
 class CalibrationRequest(CalibrationSpec, ToolRequest):
     """Measured current (charging positive), terminal voltage and rest anchor for two full discharges."""
+
+
+def calibration_example() -> CalibrationRequest:
+    """Synthetic 5 Ah, 40 mΩ fixture for testing the fitting interface."""
+
+    def discharge(load_a: float) -> Discharge:
+        duration = int(18000 / load_a)
+        times = tuple(range(0, duration + 1, 60))
+        return Discharge(
+            time_s=times,
+            current_a=(-load_a,) * len(times),
+            voltage_v=tuple(
+                round(2.54 + 1.64 * (1 - t / duration) ** 0.5 - 0.04 * load_a, 6) for t in times
+            ),
+            temperature_c=25,
+            rested_voltage_v=4.18,
+            rest_s=7200,
+        )
+
+    slow, fast = discharge(0.5), discharge(2.5)
+    return CalibrationRequest(
+        cell_id="synthetic-5ah",
+        source_sha256=canonical_config_sha256(
+            {"slow": slow.model_dump(mode="json"), "fast": fast.model_dump(mode="json")}
+        ),
+        slow=slow,
+        fast=fast,
+    )
 
 
 class CalibrationResult(AnalysisToolResult):

@@ -254,6 +254,30 @@ class ModelingToolsTests(unittest.TestCase):
                 self.assertFalse(result.is_error, result.content)
                 self.assertEqual(len(result.structured_content["voltage_v"]), 5)
                 self.assertTrue({"describe_predictor", "predict_cell"} <= names)
+                from battery.domain.provenance import serialize_resolved_config
+                from battery.tools.cell import CalibrationResult, calibration_example
+
+                request = calibration_example()
+                payload = request.model_dump(mode="json", exclude_unset=True)
+                fitted = await session.call_tool("calibrate_cell", payload)
+                self.assertFalse(fitted.is_error)
+                curve_result = CalibrationResult.model_validate(fitted.structured_content)
+                self.assertEqual(json.loads(fitted.content[0].text), fitted.structured_content)
+                self.assertEqual(curve_result.status, "success")
+                self.assertAlmostEqual(curve_result.curve.capacity_ah, 5)
+                self.assertEqual(
+                    curve_result.provenance.resolved_config_sha256,
+                    serialize_resolved_config(request)[1],
+                )
+                payload["slow"]["time_s"] = [t / 2 for t in request.slow.time_s]
+                failed = await session.call_tool("calibrate_cell", payload)
+                self.assertFalse(failed.is_error)
+                failure = CalibrationResult.model_validate(failed.structured_content)
+                self.assertEqual(failure.status, "not_applicable")
+                self.assertIsNone(failure.curve)
+                self.assertEqual(failure.diagnostics[0].code, "calibration_failed")
+                payload["slow"]["current_a"][0] = 0.5
+                self.assertTrue((await session.call_tool("calibrate_cell", payload)).is_error)
                 card = await session.call_tool("describe_predictor", {})
                 self.assertFalse(card.is_error, card.content)
                 particle = await session.call_tool(

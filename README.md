@@ -310,6 +310,7 @@ HTTP and MCP. Both paths leave existing prediction defaults unchanged.
 [Measured LG M50 calibration](docs/measured-calibration.md) fits a capacity,
 quasi-OCV and effective resistance curve from two full discharges, estimates
 initial SOC from rested voltage, and tests transfer on two other cells.
+[Fit a synthetic example](docs/measured-calibration.md#try-a-fit-without-measurement-files) with `--calibration-example`.
 Try `python -m battery.tools.predict --calibrated-example | python -m battery.tools.predict --request -`.
 The [transfer voltage figures](docs/lg-m50-transfer.md) overlay measured
 cells 03 and 04 against that frozen calibration and the recorded residual.
