@@ -1,5 +1,14 @@
 # Inspecting physics and data training
 
+[Research index](research-index.md) · [Method coverage](research.md)
+
+Build the searchable offline view from the repository root with
+`python -m scripts.research_dashboard build/research.html`.
+Open the file directly. The Training Lab link expects the hosted sibling
+`index.html`. Paper links and repository records require network access.
+The page embeds only the catalog, evidence filenames and two archived summary tables.
+
+
 When does improving voltage hide a worse electrolyte prediction? Compare the objectives,
 simulate a new drive and inspect the errors in physical units. These experiments extend
 the [particle study](particle-study.md) inspired by [Brendel et al.](https://doi.org/10.1007/s13218-026-00943-x)
