@@ -12,6 +12,7 @@ from battery.data.adapters.bda import BdaFaradaySource
 from battery.data.adapters.parquet import LocalArtifactStore, LocalParquetRepository
 from battery.data.repository import ArtifactStore, BatteryRepository, RemoteDatasetSource
 from battery.tools.registry import RegisteredTool, ToolRegistry
+from battery.tools.research import ResearchResult
 from battery.tools.review import analysis_review
 from battery.tools.runtime import build_default_registry
 from battery.tools.schemas import CapacityResult, DCRResult, ToolResult
@@ -135,6 +136,17 @@ def create_mcp_server(
                 from mcp.types import TextContent
 
                 response.content.insert(0, TextContent(type="text", text=analysis_review(result)))
+            if isinstance(result, ResearchResult):
+                from mcp.types import TextContent
+
+                summary = "\n\n".join(f"**{m.id}** · {m.difference}" for m in result.methods)
+                response.content.insert(
+                    0,
+                    TextContent(
+                        type="text",
+                        text=summary or "Unknown research ID. Call research with {} to list IDs.",
+                    ),
+                )
             return response
 
     mcp_tools = []

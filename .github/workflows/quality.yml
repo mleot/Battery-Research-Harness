@@ -34,7 +34,8 @@ jobs:
         id: tests
         run: python -m scripts.review_tests
       - name: Import installed package
-        run: python -I -c "import battery"
+        run: python -I -c "from battery.tools.research import research; assert research('brendel').methods"
+      - run: python -m scripts.research_index
 
   mcp_quality:
     name: MCP integration

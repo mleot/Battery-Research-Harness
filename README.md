@@ -2,6 +2,8 @@
 
 A Python platform for battery measurements, electrochemical analysis, and reproducible workflows. Scientific code runs directly from Python. The tool and MCP interfaces sit above it so clients and agents can be replaced independently.
 
+[Research index](docs/research-index.md) · [Citing research and API examples](docs/research.md) · [BibTeX](docs/research.bib)
+
 ## Repository layout
 
 | Path | Responsibility |
@@ -215,6 +217,8 @@ The wire contracts are documented in the [Skills specification](https://skills.e
 and [Files draft](https://github.com/modelcontextprotocol/experimental-ext-file-uploads/blob/main/specification/draft/file-uploads.md).
 
 ## Modeling and ML roadmap
+
+Track method origins and remaining attribution gaps in the [coverage audit](docs/research.md).
 
 Use the [experiment index](docs/experiment-index.md) to identify the inputs,
 learning targets, validation data and known failure cases for each study.

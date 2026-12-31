@@ -1,0 +1,481 @@
+{
+  "version": 1,
+  "papers": [
+    {
+      "id": "brendel",
+      "title": "Hybrid Operator Learning for Lithium-Ion Battery Models Combining Physics-Informed Training and Data Supervision",
+      "authors": [
+        "Brendel, Philipp",
+        "Singh, Yash R.",
+        "Straub, Christopher",
+        "Rosskopf, Andreas",
+        "Lorentz, Vincent",
+        "Dietrich, Felix"
+      ],
+      "year": 2026,
+      "url": "https://doi.org/10.1007/s13218-026-00943-x"
+    },
+    {
+      "id": "P003",
+      "title": "Lithium-ion battery dataset with impedance measurements at every cycle under high current conditions",
+      "authors": [
+        "Ciani, Lorenzo",
+        "Patrizi, Gabriele"
+      ],
+      "year": 2026,
+      "url": "https://doi.org/10.1038/s41597-026-08948-9"
+    },
+    {
+      "id": "okane",
+      "title": "Lithium-ion battery degradation: how to model it",
+      "authors": [
+        "O'Kane, Simon E. J.",
+        "Ai, Weilong",
+        "Madabattula, Ganesh",
+        "Alonso-Alvarez, Diego",
+        "Timms, Robert",
+        "Sulzer, Valentin",
+        "Edge, Jacqueline Sophie",
+        "Wu, Billy",
+        "Offer, Gregory J.",
+        "Marinescu, Monica"
+      ],
+      "year": 2022,
+      "url": "https://doi.org/10.1039/d2cp00417h"
+    },
+    {
+      "id": "devie",
+      "title": "Intrinsic Variability in the Degradation of a Batch of Commercial 18650 Lithium-Ion Cells",
+      "authors": [
+        "Devie, Arnaud",
+        "Baure, George",
+        "Dubarry, Matthieu"
+      ],
+      "year": 2018,
+      "url": "https://doi.org/10.3390/en11051031"
+    },
+    {
+      "id": "preger",
+      "title": "Degradation of Commercial Lithium-Ion Cells as a Function of Chemistry and Cycling Conditions",
+      "authors": [
+        "Preger, Yuliya",
+        "Barkholtz, Heather M.",
+        "Fresquez, Armando",
+        "Campbell, Daniel L.",
+        "Juba, Benjamin W.",
+        "Romàn-Kustas, Jessica",
+        "Ferreira, Summer R.",
+        "Chalamala, Babu"
+      ],
+      "year": 2020,
+      "url": "https://doi.org/10.1149/1945-7111/abae37"
+    },
+    {
+      "id": "chen",
+      "title": "Development of Experimental Techniques for Parameterization of Multi-scale Lithium-ion Battery Models",
+      "authors": [
+        "Chen, Chang-Hui",
+        "Brosa Planella, Ferran",
+        "O’Regan, Kieran",
+        "Gastol, Dominika",
+        "Widanage, W. Dhammika",
+        "Kendrick, Emma"
+      ],
+      "year": 2020,
+      "url": "https://doi.org/10.1149/1945-7111/ab9050"
+    },
+    {
+      "id": "gradnorm-paper",
+      "title": "GradNorm: Gradient Normalization for Adaptive Loss Balancing in Deep Multitask Networks",
+      "authors": [
+        "Chen, Zhao",
+        "Badrinarayanan, Vijay",
+        "Lee, Chen-Yu",
+        "Rabinovich, Andrew"
+      ],
+      "year": 2017,
+      "url": "https://arxiv.org/abs/1711.02257"
+    },
+    {
+      "id": "wang",
+      "title": "Understanding and mitigating gradient pathologies in physics-informed neural networks",
+      "authors": [
+        "Wang, Sifan",
+        "Teng, Yujun",
+        "Perdikaris, Paris"
+      ],
+      "year": 2020,
+      "url": "https://arxiv.org/abs/2001.04536"
+    },
+    {
+      "id": "relobralo-paper",
+      "title": "Multi-Objective Loss Balancing for Physics-Informed Deep Learning",
+      "authors": [
+        "Bischof, Rafael",
+        "Kraus, Michael"
+      ],
+      "year": 2021,
+      "url": "https://arxiv.org/abs/2110.09813"
+    },
+    {
+      "id": "yu",
+      "title": "Gradient Surgery for Multi-Task Learning",
+      "authors": [
+        "Yu, Tianhe",
+        "Kumar, Saurabh",
+        "Gupta, Abhishek",
+        "Levine, Sergey",
+        "Hausman, Karol",
+        "Finn, Chelsea"
+      ],
+      "year": 2020,
+      "url": "https://arxiv.org/abs/2001.06782"
+    },
+    {
+      "id": "conformal",
+      "title": "A Gentle Introduction to Conformal Prediction and Distribution-Free Uncertainty Quantification",
+      "authors": [
+        "Angelopoulos, Anastasios N.",
+        "Bates, Stephen"
+      ],
+      "year": 2021,
+      "url": "https://arxiv.org/abs/2107.07511"
+    },
+    {
+      "id": "P001",
+      "title": "Surrogate-accelerated parameterisation of physics-based Li-ion battery models",
+      "authors": [
+        "Gumrukcuoglu, A. Emir",
+        "Pearson, Josh",
+        "Foster, Jamie M.",
+        "Burridge, James"
+      ],
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2609.10341v2"
+    },
+    {
+      "id": "P004",
+      "title": "A Physics-Informed Generalizable Estimator for Cross-Chemistry State-of-Health and Remaining-Useful-Life Prognostics of Heterogeneous Lithium-Ion Cells",
+      "authors": [
+        "Tanveer, Mohad",
+        "Kim, Heung Soo"
+      ],
+      "year": 2026,
+      "url": "https://doi.org/10.3390/math14234424"
+    }
+  ],
+  "resources": [
+    {
+      "kind": "software",
+      "id": "pybamm",
+      "title": "PyBaMM",
+      "url": "https://docs.pybamm.org/en/stable/"
+    },
+    {
+      "kind": "dataset",
+      "id": "m50",
+      "title": "Chen LG M50 validation",
+      "url": "https://doi.org/10.5281/zenodo.4032561"
+    },
+    {
+      "kind": "dataset",
+      "id": "bak",
+      "title": "BAK impedance v5",
+      "url": "https://doi.org/10.6084/m9.figshare.32578461.v5"
+    },
+    {
+      "kind": "dataset",
+      "id": "hnei-data",
+      "title": "BatteryLife v10 HNEI",
+      "url": "https://doi.org/10.5281/zenodo.18646655"
+    },
+    {
+      "kind": "dataset",
+      "id": "berlin",
+      "title": "Yao LG M50LT drives",
+      "url": "https://doi.org/10.14279/depositonce-21133"
+    },
+    {
+      "kind": "dataset",
+      "id": "bda",
+      "title": "Battery Data Alliance v0.2.0",
+      "url": "https://doi.org/10.5281/zenodo.22230066"
+    },
+    {
+      "kind": "dataset",
+      "id": "sandia",
+      "title": "Sandia via BEEP",
+      "url": "https://www.batteryarchive.org/snl_study.html"
+    },
+    {
+      "kind": "simulation",
+      "id": "gaussian",
+      "title": "Chen2020 SPM Gaussian currents",
+      "url": "docs/particle-study.md"
+    },
+    {
+      "kind": "simulation",
+      "id": "applications",
+      "title": "Chen2020 SPM mixed and switching currents",
+      "url": "docs/application-mixtures.md"
+    }
+  ],
+  "methods": [
+    {
+      "id": "particle",
+      "relationship": "adaptation",
+      "papers": [
+        "brendel",
+        "chen"
+      ],
+      "resources": [
+        "gaussian",
+        "pybamm"
+      ],
+      "implementation": "battery/ml/particle.py",
+      "evidence": [
+        "docs/evidence/particle-study.json",
+        "docs/evidence/particle-control.json",
+        "docs/evidence/particle-switching.json",
+        "docs/evidence/long-control/report.md"
+      ],
+      "difference": "§3.3 tests transfer beyond Gaussian currents. We reproduce the Eq. 14 surface metric in a reduced 600 s sweep with validation-selected weights and a separate Fourier-scale control. Raw and recovered trajectories must be scored separately."
+    },
+    {
+      "id": "mixed-current",
+      "relationship": "extension",
+      "papers": [
+        "brendel",
+        "chen"
+      ],
+      "resources": [
+        "applications",
+        "pybamm"
+      ],
+      "implementation": "battery/ml/application_mixtures.py",
+      "evidence": [
+        "docs/evidence/application-mixtures/report.md",
+        "docs/evidence/application-large-1225/report.md"
+      ],
+      "difference": "Appendix B Fig. 11 favors rougher Gaussian training at 1,000 labels. Our CPU pilot adds mixed currents at 120 labels. Median application surface NMAPE fell from 5.27% smooth to 3.86% rough and 1.61% mixed. Direction agrees. Different budgets and profiles prevent a numerical replication claim. At width 200 and 1,000 labels, the local 1,200-update run scored 5.70%, 4.58% and 2.37% in the same order."
+    },
+    {
+      "id": "gradnorm",
+      "relationship": "adaptation",
+      "papers": [
+        "gradnorm-paper"
+      ],
+      "resources": [],
+      "implementation": "battery/ml/balancing.py",
+      "evidence": [
+        "docs/evidence/training-lab.json",
+        "docs/evidence/hnei-holdout/report.json",
+        "docs/evidence/matched-spme/report.json",
+        "docs/evidence/parameter-gradients.json"
+      ],
+      "difference": "Exponent 1.5 with frozen targets and bounded multiplier steps. Local objectives and evaluation splits differ from the paper."
+    },
+    {
+      "id": "annealing",
+      "relationship": "adaptation",
+      "papers": [
+        "wang"
+      ],
+      "resources": [],
+      "implementation": "battery/ml/balancing.py",
+      "evidence": [
+        "docs/evidence/training-lab.json",
+        "docs/evidence/hnei-holdout/report.json",
+        "docs/evidence/matched-spme/report.json"
+      ],
+      "difference": "First physics loss anchors peak-to-mean ratios with 0.1 smoothing weight. Local objectives and evaluation splits differ from the paper."
+    },
+    {
+      "id": "relobralo",
+      "relationship": "adaptation",
+      "papers": [
+        "relobralo-paper"
+      ],
+      "resources": [],
+      "implementation": "battery/ml/balancing.py",
+      "evidence": [
+        "docs/evidence/training-lab.json",
+        "docs/evidence/hnei-holdout/report.json",
+        "docs/evidence/matched-spme/report.json"
+      ],
+      "difference": "Temperature 1, smoothing 0.9 and 1% random lookback. Local objectives and evaluation splits differ from the paper."
+    },
+    {
+      "id": "pcgrad",
+      "relationship": "adaptation",
+      "papers": [
+        "yu"
+      ],
+      "resources": [],
+      "implementation": "battery/ml/balancing.py",
+      "evidence": [
+        "docs/evidence/training-lab.json",
+        "docs/evidence/hnei-holdout/report.json",
+        "docs/evidence/matched-spme/report.json",
+        "docs/evidence/parameter-gradients.json"
+      ],
+      "difference": "Seeded projection of conflicting weighted gradients. Local objectives and evaluation splits differ from the paper."
+    },
+    {
+      "id": "transport-confidence",
+      "relationship": "adaptation",
+      "papers": [
+        "conformal",
+        "chen"
+      ],
+      "resources": [
+        "pybamm"
+      ],
+      "implementation": "battery/ml/transport_confidence.py",
+      "evidence": [
+        "docs/evidence/transport-confidence.json"
+      ],
+      "difference": "Split calibration for simulated transport errors after validation selection. The guard does not establish coverage on measured cells."
+    },
+    {
+      "id": "thermal-aging",
+      "relationship": "adaptation",
+      "papers": [
+        "okane"
+      ],
+      "resources": [
+        "pybamm"
+      ],
+      "implementation": "battery/simulation/thermal_aging.py",
+      "evidence": [
+        "docs/evidence/thermal-aging.json"
+      ],
+      "difference": "Local 90-minute SPMe pulse comparison with OKane2022 and varied cooling. Peak temperature fell from 35.08 to 31.17 °C. No lifetime comparison."
+    },
+    {
+      "id": "impedance-aging",
+      "relationship": "adaptation",
+      "papers": [
+        "P004",
+        "P003"
+      ],
+      "resources": [
+        "bak"
+      ],
+      "implementation": "battery/ml/aging.py",
+      "evidence": [
+        "docs/evidence/physics-learning-cpu.json",
+        "docs/evidence/physics-learning-t4.json",
+        "docs/evidence/physics-learning-cli.json"
+      ],
+      "difference": "SAGE recurrent constraints on six BAK cells from the impedance study. Single-protocol holdout cannot test cross-chemistry transfer."
+    },
+    {
+      "id": "inversion",
+      "relationship": "inspiration",
+      "papers": [
+        "P001",
+        "chen"
+      ],
+      "resources": [
+        "pybamm"
+      ],
+      "implementation": "benchmarks/physics_learning.py",
+      "evidence": [
+        "docs/evidence/physics-learning-cli.json"
+      ],
+      "difference": "Artiphy motivates surrogate inference. Our four log ratios and tangent-preserving voltage correction use a local SPMe design and different targets."
+    },
+    {
+      "id": "chen2020",
+      "relationship": "parameterization",
+      "papers": [
+        "chen"
+      ],
+      "resources": [
+        "pybamm"
+      ],
+      "implementation": "battery/tools/cell.py",
+      "evidence": [
+        "docs/evidence/spme-chen2020-prediction/report.md"
+      ],
+      "difference": "Use Chen2020 parameters for local simulations and surrogates. Solver comparisons measure simulation error only."
+    },
+    {
+      "id": "m50-calibration",
+      "relationship": "extension",
+      "papers": [
+        "chen"
+      ],
+      "resources": [
+        "m50",
+        "pybamm"
+      ],
+      "implementation": "benchmarks/m50_validation.py",
+      "evidence": [
+        "docs/evidence/measured-calibration.json",
+        "docs/evidence/measured-dynamics.json",
+        "docs/evidence/lg-m50-transfer/report.md"
+      ],
+      "difference": "Fit and evaluate local voltage corrections on validation traces. Shared parameter origins limit independence."
+    },
+    {
+      "id": "drives",
+      "relationship": "original",
+      "papers": [
+        "chen"
+      ],
+      "resources": [
+        "berlin",
+        "pybamm"
+      ],
+      "implementation": "benchmarks/drive_cycles.py",
+      "evidence": [
+        "docs/evidence/tu-berlin-drives/report.md",
+        "docs/evidence/drive-scale/report.md"
+      ],
+      "difference": "Compare frozen corrections with nominal SPMe on held-out measured drive windows. These are different cells from the parameter study."
+    },
+    {
+      "id": "cell-holdout",
+      "relationship": "extension",
+      "papers": [
+        "devie"
+      ],
+      "resources": [
+        "hnei-data"
+      ],
+      "implementation": "battery/ml/cell_holdout.py",
+      "evidence": [
+        "docs/evidence/hnei-holdout/report.md"
+      ],
+      "difference": "Predict processed voltage windows without test-cell measurements. The training mean won on all three unseen cells. The source study examines degradation variability."
+    },
+    {
+      "id": "capacity-trend",
+      "relationship": "extension",
+      "papers": [
+        "preger"
+      ],
+      "resources": [
+        "sandia"
+      ],
+      "implementation": "battery/tools/aging_report.py",
+      "evidence": [
+        "docs/evidence/snl-lfp-aging/report.md"
+      ],
+      "difference": "Single LFP sample and comparable cycle groups instead of the full chemistry matrix."
+    },
+    {
+      "id": "remote-capacity",
+      "relationship": "original",
+      "papers": [],
+      "resources": [
+        "bda"
+      ],
+      "implementation": "benchmarks/measured_remote_capacity.py",
+      "evidence": [],
+      "difference": "Local selection and capacity checks. No paper attribution or archived score assigned."
+    }
+  ]
+}

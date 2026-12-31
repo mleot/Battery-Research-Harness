@@ -2,7 +2,8 @@
 
 from typing import Annotated
 
-from fastapi import Body, FastAPI
+from fastapi import Body, FastAPI, HTTPException
+from pydantic import ValidationError
 
 from battery.tools.cell import (
     EXAMPLE,
@@ -29,6 +30,7 @@ from battery.tools.measured import EXAMPLE as MEASURED_EXAMPLE
 from battery.tools.measured import MeasuredRequest, MeasuredResult, predict_measured
 from battery.tools.particle import EXAMPLE as PARTICLE_EXAMPLE
 from battery.tools.particle import ParticleRequest, ParticleResult, predict_particle
+from battery.tools.research import ResearchResult, research
 from battery.tools.transport_confidence import EXAMPLE as CONFIDENCE_EXAMPLE
 from battery.tools.transport_confidence import (
     ConfidenceRequest,
@@ -248,3 +250,12 @@ def create_calibration(
     On success pass curve to cell_calibration.curve in a prediction or replay.
     For not_applicable inspect diagnostics. Invalid inputs return HTTP 422."""
     return calibrate_cell(request)
+
+
+@app.get("/v1/research", tags=["Research"])
+def lookup_research(id: str | None = None) -> ResearchResult:
+    """List the catalog or return directly related methods and sources."""
+    try:
+        return research(id)
+    except ValidationError as error:
+        raise HTTPException(422, "Expected a nonblank research ID") from error
