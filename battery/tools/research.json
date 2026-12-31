@@ -162,6 +162,32 @@
       ],
       "year": 2026,
       "url": "https://doi.org/10.3390/math14234424"
+    },
+    {
+      "id": "cho",
+      "title": "Mechanism-aware cycle skipping with discrepancy correction for Bayesian calibration of lithium-ion battery degradation models",
+      "authors": [
+        "Cho, Kyeongeun",
+        "Kim, Kyunghyun",
+        "Choi, Jung-Il"
+      ],
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2612.44188v1"
+    },
+    {
+      "id": "hassanaly",
+      "title": "Neural posterior estimation for scalable and accurate inverse parameter inference in Li-ion batteries",
+      "authors": [
+        "Hassanaly, Malik",
+        "Randall, Corey R.",
+        "Weddle, Peter J.",
+        "Gasper, Paul J.",
+        "Kelly, Conlain",
+        "Tanim, Tanvir R.",
+        "Smith, Kandler"
+      ],
+      "year": 2026,
+      "url": "https://doi.org/10.1016/j.est.2026.123823"
     }
   ],
   "resources": [
@@ -476,6 +502,37 @@
       "implementation": "benchmarks/measured_remote_capacity.py",
       "evidence": [],
       "difference": "Local selection and capacity checks. No paper attribution or archived score assigned."
+    },
+    {
+      "id": "cycle-skipping",
+      "relationship": "adaptation",
+      "papers": [
+        "cho",
+        "okane"
+      ],
+      "resources": [
+        "pybamm"
+      ],
+      "implementation": "battery/simulation/cycle_skipping.py",
+      "evidence": [
+        "docs/evidence/accelerated-inference/report.md"
+      ],
+      "difference": "Solvent-limited SEI only, with fixed anchors and a three-node voltage correction in place of iterative posterior updates."
+    },
+    {
+      "id": "aging-posterior",
+      "relationship": "adaptation",
+      "papers": [
+        "hassanaly"
+      ],
+      "resources": [
+        "pybamm"
+      ],
+      "implementation": "battery/ml/aging_posterior.py",
+      "evidence": [
+        "docs/evidence/accelerated-inference/report.md"
+      ],
+      "difference": "Single log diffusivity and a conditional histogram trained on simulated voltages. Synthetic current transfer only."
     }
   ]
 }
