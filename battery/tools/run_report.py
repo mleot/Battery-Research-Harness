@@ -20,8 +20,9 @@ from pydantic import Field, JsonValue, model_validator
 
 from battery.domain.base import DomainModel, NonBlankText
 from battery.domain.diagnostics import AnalysisWarning
-from battery.domain.provenance import AnalysisProvenance
+from battery.domain.provenance import AnalysisProvenance, Citation
 from battery.science.voltage import VoltageScore, voltage_residuals_mv
+from battery.tools.citations import references
 
 REPORT_SCHEMA = "prediction-run-report.v1"
 FIGURE_FILES = {
@@ -147,6 +148,7 @@ class VoltageComparison(VoltageScore):
 class PredictionRunReport(DomainModel):
     """Human- and agent-readable record of one modeling prediction run."""
 
+    citations: tuple[Citation, ...] = ()
     schema_version: Literal["prediction-run-report.v1"] = REPORT_SCHEMA
     run_id: NonBlankText
     title: NonBlankText
@@ -1023,7 +1025,7 @@ def render_report_markdown(report: PredictionRunReport, directory: Path | None =
     lines.extend(["", "## Provenance", "", "```json"])
     lines.append(json.dumps(report.provenance, indent=2, sort_keys=True))
     lines.extend(["```", ""])
-    return "\n".join(str(line) for line in lines)
+    return "\n".join(str(line) for line in lines) + references(report.citations)
 
 
 def _provenance_dump(provenance: AnalysisProvenance | None) -> dict[str, JsonValue]:
@@ -1142,6 +1144,14 @@ def build_prediction_report(
         produced[figure_id] = True
     results["summary"] = " ".join(notes)
     report = PredictionRunReport(
+        citations=tuple(
+            dict.fromkeys(
+                c
+                for r in (spme_result, dfn_result)
+                if r.prediction and r.provenance
+                for c in r.provenance.citations
+            )
+        ),
         run_id=sha256(
             json.dumps(
                 {"recipe": recipe, "code_revision": revision},

@@ -110,6 +110,7 @@ class ApplicationMixtureTests(unittest.TestCase):
                 )
             )
             result = run(root, root / "fit", steps=1)
+            self.assertEqual([c["paper_id"] for c in result["citations"]], ["brendel", "chen"])
             self.assertEqual(len(result["runs"]), 9)
             self.assertTrue(all(len(r["profiles"]["switching"]) == 24 for r in result["runs"]))
             (root / "test.npz").write_bytes(b"changed")

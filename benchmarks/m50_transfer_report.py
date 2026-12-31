@@ -18,8 +18,10 @@ import numpy as np
 from pydantic import Field, JsonValue, model_validator
 
 from battery.domain.base import DomainModel, NonBlankText
+from battery.domain.provenance import Citation
 from battery.science.voltage import voltage_residuals_mv
 from battery.simulation.calibration import FULL, CellCurve, Discharge, withdrawn_ah
+from battery.tools.citations import citations, references
 from battery.tools.run_report import detect_code_revision
 from benchmarks.m50_data import DOI, HASHES, read_cell
 
@@ -104,6 +106,7 @@ class FigureSpec(DomainModel):
 class TransferReport(DomainModel):
     """Human- and agent-readable record of the LG M50 transfer comparison."""
 
+    citations: tuple[Citation, ...] = ()
     schema_version: Literal["lg-m50-transfer-report.v1"] = REPORT_SCHEMA
     run_id: NonBlankText
     title: NonBlankText
@@ -960,7 +963,7 @@ def render_report_markdown(report: TransferReport) -> str:
     lines.extend(["", "## Provenance", "", "```json"])
     lines.append(json.dumps(report.provenance, indent=2, sort_keys=True))
     lines.extend(["```", ""])
-    return "\n".join(str(line) for line in lines)
+    return "\n".join(str(line) for line in lines) + references(report.citations)
 
 
 def build_transfer_report(
@@ -1160,6 +1163,7 @@ def build_transfer_report(
 
     unique_diagnostics = tuple(dict.fromkeys(diagnostics))
     report = TransferReport(
+        citations=citations("m50-calibration"),
         run_id=sha256(
             json.dumps(
                 {"cells": TRANSFER_CELLS, "steps": TRANSFER_STEPS, "code_revision": revision},

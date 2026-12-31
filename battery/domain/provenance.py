@@ -37,9 +37,19 @@ class ArtifactRef(DomainModel):
     schema_version: NonBlankText | None = None
 
 
+class Citation(DomainModel):
+    """A source snapshot outside the resolved scientific configuration."""
+
+    paper_id: NonBlankText
+    title: NonBlankText
+    url: str = Field(pattern=r"^https://(doi\.org/10\.|arxiv\.org/abs/)\S+$")
+    methods: tuple[NonBlankText, ...] = Field(min_length=1)
+
+
 class AnalysisProvenance(DomainModel):
     """Immutable record of what inputs, resolved settings, code, and environment ran."""
 
+    citations: tuple[Citation, ...] = ()
     analysis_id: NonBlankText
     tool_name: NonBlankText | None = None
     tool_version: NonBlankText | None = None

@@ -14,6 +14,7 @@ from battery.ml.matched_study import control_summary, fresh_profiles
 from battery.ml.spme_design import inputs, reference
 from battery.ml.study_metrics import Drive, aggregate
 from battery.simulation.spme_operator import cell
+from battery.tools.citations import balance_sources, citation_records
 from benchmarks.lab_report import load_runs
 from benchmarks.state_fit import digest
 from benchmarks.training_lab import launch, prepare
@@ -93,6 +94,9 @@ def run(data: Path, out: Path, reference_runs: list[Path] | None = None) -> dict
         for trial, result, model in zip(plan["trials"], meta["results"], models, strict=True):
             records.append(
                 dict(
+                    citations=citation_records(
+                        "chen2020", *balance_sources(trial["method"], Trial(**trial).weights())
+                    ),
                     config=trial,
                     labels_seen=result["labels_seen"],
                     virtual_seen=result["virtual_seen"],

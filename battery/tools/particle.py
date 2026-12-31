@@ -9,6 +9,7 @@ import numpy as np
 from battery.domain.diagnostics import AnalysisWarning
 from battery.ml.particle_prediction import ParticlePrediction, ParticleSpec, predict
 from battery.simulation.solver import SimulationError
+from battery.tools.citations import attributed
 from battery.tools.model_provenance import model_provenance
 from battery.tools.schemas import AnalysisToolResult, ToolRequest
 
@@ -79,7 +80,7 @@ def predict_particle(request: ParticleRequest, *, code_revision: str = "0.1.0") 
     }
     return ParticleResult(
         status="partial" if result.fallback_reasons else "success",
-        provenance=provenance,
+        provenance=attributed(provenance, "chen2020" if result.used == "spm" else "particle"),
         prediction=result,
         weights_sha256=digest,
         temporal_std=std,

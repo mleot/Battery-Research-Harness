@@ -10,6 +10,7 @@ import numpy as np
 from battery.simulation import thermal_aging
 from battery.simulation.models import ModelSpec
 from battery.simulation.thermal_aging import Inventory, ThermalResult, ThermalStudy, run_thermal
+from battery.tools.citations import citation_records
 
 
 def compact(results: dict[str, ThermalResult], digest: str) -> dict:
@@ -34,6 +35,7 @@ def compact(results: dict[str, ThermalResult], digest: str) -> dict:
         cases[key] = case
     return dict(
         schema_version="thermal-dashboard.v1",
+        citations=citation_records("thermal-aging"),
         simulated=True,
         model="SPMe",
         parameters="OKane2022",
@@ -71,6 +73,7 @@ def run(dashboard: Path | None = None) -> dict:
         with dashboard.open("x", encoding="utf-8") as file:
             file.write(data + "\n")
     return dict(
+        citations=citation_records("thermal-aging"),
         simulated=True,
         model="SPMe",
         pybamm=ModelSpec().backend_version,

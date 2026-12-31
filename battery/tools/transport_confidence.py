@@ -26,6 +26,7 @@ from battery.ml.transport_confidence import (
     select,
     support_rejection,
 )
+from battery.tools.citations import attributed
 from battery.tools.ensemble import TRANSPORT_SHA256, load_transport
 from battery.tools.model_provenance import model_provenance
 from battery.tools.schemas import AnalysisToolResult, ToolRequest
@@ -167,6 +168,9 @@ def predict_confident(
             message=f"Used {result.used} on the entire profile due to {reason.replace('_', ' ')}.",
         )
         for reason in result.fallback_reasons
+    )
+    metadata["provenance"] = attributed(
+        provenance, "transport-confidence" if not result.fallback_reasons else "chen2020"
     )
     return ConfidenceResult(
         **metadata,

@@ -23,6 +23,7 @@ from battery.data.adapters.battery_archive import BatteryArchiveSource
 from battery.data.repository import DatasetPreparationError
 from battery.domain.base import DomainModel, NonBlankText
 from battery.domain.diagnostics import AnalysisWarning
+from battery.domain.provenance import Citation
 from battery.science.capacity import CapacitySpec
 from battery.science.snl_aging import (
     CHECK_CURRENT_MAX_A,
@@ -33,6 +34,7 @@ from battery.science.snl_aging import (
     endpoint_comparison,
     fitted_capacity_ah,
 )
+from battery.tools.citations import citations, references
 from battery.tools.handlers import analyze_cycle_capacity
 from battery.tools.run_report import detect_code_revision
 from battery.tools.schemas import CapacityRequest, CycleCapacityRecord
@@ -125,6 +127,7 @@ class CycleScore(DomainModel):
 class AgingRunReport(DomainModel):
     """Inspectable snapshot of one SNL LFP aging-capacity run."""
 
+    citations: tuple[Citation, ...] = ()
     schema_version: Literal["snl-lfp-aging-report.v1"] = REPORT_SCHEMA
     run_id: NonBlankText
     title: NonBlankText
@@ -721,7 +724,7 @@ def render_report_markdown(report: AgingRunReport) -> str:
     lines.extend(["", "## Provenance", "", "```json"])
     lines.append(json.dumps(report.provenance, indent=2, sort_keys=True))
     lines.extend(["```", ""])
-    return "\n".join(lines)
+    return "\n".join(lines) + references(report.citations)
 
 
 def write_aging_report(
@@ -940,6 +943,7 @@ def write_aging_report(
         )
     )
     report = AgingRunReport(
+        citations=citations("capacity-trend"),
         run_id=uuid4().hex[:16],
         title="SNL LFP aging capacity fade",
         what_ran=(

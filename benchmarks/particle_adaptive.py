@@ -11,6 +11,7 @@ import torch
 from battery.ml import balancing, particle, particle_adaptive, particle_training
 from battery.ml.balancing import METHODS
 from battery.ml.particle_adaptive import Trial, fit, score
+from battery.tools.citations import balance_sources, citation_records
 from benchmarks.state_fit import digest
 
 
@@ -53,6 +54,9 @@ def run(root: Path, output: Path, length: float, trials: list[Trial], device: st
         report["trials"].append(
             dict(
                 spec=asdict(spec),
+                citations=citation_records(
+                    "particle", *balance_sources(spec.method, spec.weights())
+                ),
                 active_weights=spec.weights(),
                 artifact=path.name,
                 sha256=digest(path),

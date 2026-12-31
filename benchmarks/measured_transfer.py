@@ -9,6 +9,7 @@ import numpy as np
 
 from battery.ml.field_constraints import FieldOptions
 from battery.ml.measured_transfer import evaluate_window
+from battery.tools.citations import citation_records
 from benchmarks.hybrid_weights import load_ensemble
 from benchmarks.measured_dcr import FZJ_HPPC_SHA256, RELEASE_DOI
 from benchmarks.state_fit import digest
@@ -37,6 +38,7 @@ def run(source: Path, weights: Path, options: FieldOptions) -> dict:
             evaluate_window(start, t - t[0], current, v, release, models, options).model_dump()
         )
     return dict(
+        citations=citation_records("chen2020"),
         doi=RELEASE_DOI,
         source=FZJ_HPPC_SHA256,
         checkpoint=digest(weights),

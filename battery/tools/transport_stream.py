@@ -4,6 +4,7 @@ from battery.domain.diagnostics import AnalysisWarning
 from battery.ml.adaptive import Transport
 from battery.ml.transport_stream import StreamTrace, TransportState, Window, advance, summarize
 from battery.simulation.transport_parameters import TransportParameters
+from battery.tools.citations import attributed
 from battery.tools.ensemble import load_transport
 from battery.tools.model_provenance import model_provenance
 from battery.tools.schemas import AnalysisToolResult, ToolRequest
@@ -50,7 +51,7 @@ def advance_cell(request: StreamRequest, *, code_revision: str = "0.1.0") -> Str
         else:
             return StreamResult(
                 status="partial",
-                provenance=provenance,
+                provenance=attributed(provenance, "chen2020"),
                 trace=summarize(segment, request.include_electrolyte),
                 checkpoint=segment.state,
                 weights_sha256=digest,

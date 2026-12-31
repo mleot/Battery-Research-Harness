@@ -61,6 +61,8 @@ class ParticleReportTests(unittest.TestCase):
             self.assertAlmostEqual(trace["error"], expected, places=5)
         record["device"] = "</script><script>alert(1)</script>"
         html = render(record)
+        self.assertIn("Research sources across trials", html)
+        self.assertIn("10.1007/s13218-026-00943-x", html)
         self.assertNotIn(record["device"], html)
         self.assertNotIn("__PARTICLE_JSON__", html)
         self.assertNotIn("<script src=", html)

@@ -129,6 +129,7 @@ class ConfidenceSDKTests(unittest.TestCase):
                 self.assertEqual(result.prediction.used, load_policy().selected[objective])
                 self.assertEqual(result.prediction.uncertainty.calibration_count, 79)
                 self.assertEqual(result.policy_sha256, POLICY_SHA256)
+                self.assertIn("conformal", [c.paper_id for c in result.provenance.citations])
                 self.assertEqual(
                     result, ConfidenceResult.model_validate_json(result.model_dump_json())
                 )
@@ -159,6 +160,7 @@ class ConfidenceSDKTests(unittest.TestCase):
             self.assertEqual(out.status, "partial")
             self.assertIn(reason, out.prediction.fallback_reasons)
             self.assertEqual(out.prediction.used, "spme")
+            self.assertEqual([c.paper_id for c in out.provenance.citations], ["chen"])
             ref = predict(req.profile("spme"))
             np.testing.assert_allclose(out.prediction.voltage_v, ref.voltage_v)
             for k, field in ref.concentrations_mol_m3.items():

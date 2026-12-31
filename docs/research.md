@@ -27,3 +27,13 @@ Run `python -m scripts.research_index --write`, review both exports and run `pyt
 * Physics learning preserves P001 Artiphy, P003 impedance and P004 SAGE. The proposed R001 is not a paper. No other library numbers are inferred.
 * Thermal aging and transport confidence have mechanism and calibration sources. Measured calibration, holdout, drive and capacity experiments distinguish the original study from the data release.
 * The experiment index and evidence directory also contain local controls, recovery, active sampling, state, derivative, DFN and replay studies. Unmapped records remain unassigned pending source review. Historical reports are unchanged. Current coverage is by linked experiment, not every run or fitted weight. Source links identify records, without granting reuse rights.
+
+## Generated results
+
+Read `result.provenance.citations` on predictions. Each entry snapshots the paper ID, title, URL and contributing methods. Resolve each method with `research(method_id)` for the implementation, data and archived comparisons. Execution settings and code revision remain in provenance. The resolved-config digest excludes these annotations.
+
+Citations describe the returned trajectory. A rejected neural estimate that falls back to physics cites the Chen parameterization. Consult diagnostics for the attempted model. Accepted confidence predictions also cite split calibration. A failed prediction has no output citations. Only the packaged LG M50 curve and the measured dynamics path identify the local measured calibration.
+
+For experiment JSON, inspect `citations` at the trial or run level for multi-arm studies and at report level for shared methods. An adaptive paper requires at least two active objectives. The lab and particle inspectors list the union of sources across trials. The SPMe/DFN, transfer, TU Berlin and Sandia reports include Markdown links. Old snapshots load without retroactive attribution.
+
+Keep outstanding particle checkpoints on the source revision that created them. Worker identity includes the runner file. The raw drive-cycle and drive-scale runners are hash-pinned to archived evidence and stay unchanged. Use the drive report and research index for their sources.

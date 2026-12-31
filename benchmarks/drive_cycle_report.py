@@ -20,11 +20,13 @@ from zipfile import ZipFile
 from pydantic import Field, JsonValue, model_validator
 
 from battery.domain.base import DomainModel, NonBlankText
+from battery.domain.provenance import Citation
 from battery.ml import drive_cycles
 from battery.ml.drive_cycles import HORIZON_S, INITIAL_STEP_S, DriveCalibration, predict_holdout
 from battery.ml.replay import score_voltage
 from battery.science.voltage import voltage_residuals_mv
 from battery.simulation.calibration import FULL
+from battery.tools.citations import citations, references
 from battery.tools.run_report import detect_code_revision
 from benchmarks import drive_cycles as adapter
 from benchmarks.drive_cycles import DOI, PARTS, PROFILES, URL, read, verified_range
@@ -106,6 +108,7 @@ class FigureSpec(DomainModel):
 class DriveReport(DomainModel):
     """Human- and agent-readable record of the TU Berlin drive comparison."""
 
+    citations: tuple[Citation, ...] = ()
     schema_version: Literal["tu-berlin-drive-report.v1"] = REPORT_SCHEMA
     run_id: NonBlankText
     title: NonBlankText
@@ -602,7 +605,7 @@ def render_report_markdown(report: DriveReport) -> str:
     lines.extend(["", "## Provenance", "", "```json"])
     lines.append(json.dumps(report.provenance, indent=2))
     lines.extend(["```", ""])
-    return "\n".join(lines)
+    return "\n".join(lines) + references(report.citations)
 
 
 def build_drive_report(
@@ -731,6 +734,7 @@ def build_drive_report(
                 )
     revision = detect_code_revision(code_revision)
     report = DriveReport(
+        citations=citations("drives"),
         run_id=sha256(f"{revision}:{study['method_sha256']}".encode()).hexdigest()[:32],
         title="TU Berlin LG M50LT held-out drive voltage",
         what_ran=(

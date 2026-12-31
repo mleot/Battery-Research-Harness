@@ -22,6 +22,7 @@ from battery.simulation.parameters import Coordinate
 from battery.simulation.sensitivities import SensitivityResult, SensitivitySpec, screen
 from battery.simulation.solver import SimulationError, Simulator
 from battery.tools.capabilities import ToolCapability
+from battery.tools.citations import attributed
 from battery.tools.model_provenance import model_provenance
 from battery.tools.registry import RegisteredTool, ToolRegistry
 from battery.tools.schemas import AnalysisToolResult, ToolRequest, ToolResult
@@ -148,7 +149,7 @@ def simulate_cell(
         reference=sim.reference,
         sensitivity=sensitivity,
         artifacts=artifacts,
-        provenance=provenance,
+        provenance=attributed(provenance, "chen2020"),
     )
 
 
@@ -166,7 +167,7 @@ def fit_cell(request: FitRequest, *, code_revision: str) -> FitResult:
         status=status if fit.estimates else "not_applicable",
         fit=fit,
         diagnostics=fit.diagnostics,
-        provenance=provenance,
+        provenance=attributed(provenance, "chen2020") if fit.estimates else provenance,
     )
 
 
