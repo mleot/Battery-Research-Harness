@@ -15,4 +15,6 @@ class ResearchDashboardTests(unittest.TestCase):
             report = json.loads((Path("docs/evidence") / folder / "report.json").read_text())
             self.assertEqual(data["scores"][key], report["summary"])
             self.assertNotIn(folder, data["gaps"])
+        self.assertNotIn("lg-m50-transfer", data["packets"])
+        self.assertIn("application-mixtures", data["packets"])
         self.assertIn("active-sampling.json", data["gaps"])

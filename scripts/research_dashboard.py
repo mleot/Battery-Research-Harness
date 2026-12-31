@@ -21,8 +21,10 @@ def render() -> str:
         for p in Path("docs/evidence").iterdir()
         if p.name not in linked and not p.name.startswith(".")
     )
+    packets = sorted(p.parent.name for p in Path("docs/evidence").glob("*/README.md"))
     payload = json.dumps(
-        dict(**data.model_dump(mode="json"), scores=scores, gaps=gaps), allow_nan=False
+        dict(**data.model_dump(mode="json"), packets=packets, scores=scores, gaps=gaps),
+        allow_nan=False,
     ).replace("<", "\\u003c")
     return Path(__file__).with_suffix(".html").read_text().replace("__DATA__", payload)
 

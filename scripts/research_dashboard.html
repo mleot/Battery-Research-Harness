@@ -26,7 +26,7 @@ summary{cursor:pointer}.links{display:flex;gap:8px;flex-wrap:wrap}.links button{
 <details id="gaps"><summary>Coverage gaps</summary><p>Library IDs P001, P003 and P004 are confirmed. Other legacy IDs remain unassigned. Fixed weights and the local curriculum have no separate paper. Architecture internals and unlinked historical runs await attribution review.</p><ul></ul></details>
 </main>
 <script>
-const {papers,methods,resources,scores,gaps}=__DATA__;
+const {papers,methods,resources,packets,scores,gaps}=__DATA__;
 const repo="https://github.com/mleot/Battery-Research-Harness/blob/main/";
 const $=s=>document.querySelector(s), input=$('input');
 function tag(parent,type,label,cls=''){
@@ -75,11 +75,13 @@ function render(exact=false){
   for(const r of rs)link(sources,r.kind+' · '+r.title,r.url);
   link(sources,m.implementation,m.implementation);
   tag(sources,'h3','Archived results');
+  const viewers={'particle':'review','gradnorm':'matched','annealing':'matched','pcgrad':'matched','relobralo':'matched','thermal-aging':'thermal','m50-calibration':'measured','cell-holdout':'hnei','capacity-trend':'aging','drives':'drive'};
+  if(viewers[m.id])tag(sources,'a','Explore in Training Lab').href=viewers[m.id]+'.html';
   if(!m.evidence.length)tag(sources,'p','No archived score linked.');
   for(const path of m.evidence){
    const name=path.replace('docs/evidence/','');
    link(sources,name,path);
-   if(path.endsWith('/report.md'))link(sources,'Illustrated review · '+name.split('/')[0],path.replace('report.md','README.md'));
+   if(path.endsWith('/report.md') && packets.includes(name.split('/')[0]))link(sources,'Illustrated review · '+name.split('/')[0],path.replace('report.md','README.md'));
   }
  }
  $('#count').textContent=root.children.length+' of '+methods.length+' methods'+(root.children.length?'':' · Try Brendel, PCGrad or M50');
