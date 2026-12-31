@@ -14,6 +14,7 @@ import torch
 
 from battery.ml import balancing
 from battery.ml import cell_holdout as study
+from battery.tools.citations import balance_sources, citation_records
 
 SOURCE = "https://zenodo.org/records/18646655/files/HNEI.zip"
 DIGEST = "622e80d1530ce8979ee629586ea477eb205da82d5ec643dccc2977c5ffcff11f"
@@ -101,7 +102,17 @@ def experiment(archive: ZipFile, out: Path) -> dict:
         for seed in study.SEEDS:
             model = study.fit(train, arm, seed)
             ensemble.append(model.predict())
-            fits.append(dict(method=arm, seed=seed, history=model.history))
+            fits.append(
+                dict(
+                    citations=citation_records(
+                        "cell-holdout",
+                        *balance_sources(arm, {"data": 1, "circuit": int(arm != "data")}),
+                    ),
+                    method=arm,
+                    seed=seed,
+                    history=model.history,
+                )
+            )
             weights.update({f"{arm}.{seed}.{k}": v for k, v in model.weights.items()})
         predictions[arm] = np.mean(ensemble, axis=0)
         print(f"Frozen {arm}", flush=True)

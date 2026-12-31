@@ -17,6 +17,7 @@ from battery.simulation.calibration import (
 from battery.simulation.models import ModelSpec, SimulationSpec
 from battery.simulation.parameters import ParameterSet
 from battery.simulation.solver import Simulator
+from battery.tools.citations import citation_records
 from benchmarks.m50_data import DOI, HASHES, read_cell, training
 from benchmarks.measured_dcr import FZJ_HPPC_SHA256, RELEASE_DOI
 from benchmarks.measured_ensemble import fzj_windows
@@ -102,6 +103,7 @@ def run(directory: Path, *, download: bool = False, fzj: Path | None = None) -> 
             )
     sources = (Path(measured_dynamics.__file__), Path(__file__))
     return dict(
+        citations=citation_records("m50-calibration"),
         method_sha256=sha256(b"".join(path.read_bytes() for path in sources)).hexdigest(),
         model=ModelSpec().model_dump(),
         parameters=ParameterSet().model_dump(),

@@ -16,6 +16,7 @@ from battery.simulation.models import SimulationSpec
 from battery.simulation.solver import Simulator
 from battery.simulation.spme_operator import cell
 from battery.tools.cell import calibrated_example
+from battery.tools.citations import balance_sources, citation_records, linked_html
 from benchmarks.lab_fit import sources
 from benchmarks.m50_data import DOI, HASHES, read_cell
 from benchmarks.state_fit import digest
@@ -50,6 +51,7 @@ def measured_example(directory: Path) -> dict:
         return np.interp(t[keep], times, result.voltage_v + offset).tolist()
 
     return dict(
+        citations=citation_records("m50-calibration"),
         name="LG M50 · cell 03 · 2.5 A discharge",
         source=f"https://doi.org/{DOI}",
         sha256=HASHES["03"],
@@ -67,7 +69,7 @@ def render(record: dict) -> str:
     if template.count("__EXPERIMENT_JSON__") != 1:
         raise ValueError("invalid experiment template")
     payload = json.dumps(record, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
-    return template.replace("__EXPERIMENT_JSON__", payload)
+    return linked_html(template.replace("__EXPERIMENT_JSON__", payload), record)
 
 
 def _profiles(data: Path) -> tuple[list[dict], list[tuple]]:
@@ -184,6 +186,9 @@ def evaluate(data: Path, out: Path, measured: Path | None = None) -> dict:
             dict(
                 **spec,
                 **info,
+                citations=citation_records(
+                    "chen2020", *balance_sources(spec["method"], Trial(**spec).weights())
+                ),
                 name=name,
                 predictions=predictions,
                 metrics=aggregate(predictions[:count]),

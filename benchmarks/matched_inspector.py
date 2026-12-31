@@ -13,6 +13,7 @@ from battery.ml.hybrid_study import ARCHITECTURES, METHODS, Trial
 from battery.ml.matched_study import matched_groups, physical_path, verify_diagnostics
 from battery.ml.study_metrics import Drive
 from battery.simulation.spme_operator import cell
+from battery.tools.citations import linked_html
 from benchmarks.lab_report import evaluate
 from benchmarks.matched_controls import run as run_controls
 from benchmarks.matched_viewer import render, write_snapshot
@@ -114,7 +115,7 @@ def main() -> None:
         record["controls"] = controls["summary"]
         summary["controls"] = controls["summary"]
     write_snapshot(record, args.out / "viewer.json.gz")
-    html = render(record)
+    html = linked_html(render(record), record)
     (args.out / "report.json").write_text(json.dumps(summary, indent=2, allow_nan=False) + "\n")
     (args.out / "index.html").write_text(html)
 

@@ -19,6 +19,7 @@ from battery.ml.transport_confidence import (
     summarize,
     support_rejection,
 )
+from battery.tools.citations import citation_records
 from battery.tools.ensemble import TRANSPORT_SHA256, load_transport
 
 SPLITS = {
@@ -111,6 +112,7 @@ def run(root: Path) -> None:
     test = evaluate(draw("test"))
     stress = evaluate(draw("stress"))
     report = dict(
+        citations=citation_records("transport-confidence"),
         pybamm=version("pybamm"),
         numpy=version("numpy"),
         policy=policy.model_dump(),

@@ -200,6 +200,7 @@ def progress(
 def publish(
     data: Path, destination: Path, identity: dict, arrays: dict, details: dict, result: dict
 ) -> None:
+    from battery.tools.citations import balance_sources, citation_records
     from benchmarks.particle_report import evaluate, render
 
     job = identity["job"]
@@ -217,6 +218,7 @@ def publish(
         np.savez_compressed(path, initial=initial, **arrays)
         trial = dict(
             spec=job["spec"],
+            citations=citation_records("particle", *balance_sources(spec.method, spec.weights())),
             active_weights=spec.weights(),
             artifact=path.name,
             sha256=digest(path),

@@ -22,6 +22,7 @@ from battery.simulation.models import ModelSpec
 from battery.simulation.parameters import COORDINATES
 from battery.simulation.sensitivities import screen
 from battery.simulation.solver import Simulator
+from battery.tools.citations import citation_records
 
 
 def fetch_archive(path: Path) -> None:
@@ -87,6 +88,7 @@ def aging(path: Path, out: Path, spec: AgingSpec, device: str) -> dict:
         "folds": folds,
         "elapsed_s": perf_counter() - start,
     }
+    result["citations"] = citation_records("impedance-aging")
     _write(out / "aging.json", result)
     return result
 
@@ -162,6 +164,7 @@ def inversion(out: Path, spec: OperatorStudy, device: str) -> dict:
         "timing": costs,
         "profiles": profiles,
     }
+    result["citations"] = citation_records("inversion")
     _write(out / "inversion.json", result)
     return result
 

@@ -15,6 +15,7 @@ from battery.ml.particle import (
     switching_currents,
 )
 from battery.ml.particle_prediction import ParticleSpec, assess_candidate
+from battery.tools.citations import citation_records
 from benchmarks.state_fit import digest
 
 
@@ -60,6 +61,7 @@ def evaluate(root: Path) -> dict:
                 )
             )
     return dict(
+        citations=citation_records("particle"),
         challenge=digest(root / "switching.npz"),
         seed=9041,
         count=len(current),

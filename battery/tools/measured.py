@@ -14,6 +14,7 @@ from battery.ml.adaptive import PredictionSpec, predict
 from battery.ml.measured_dynamics import Drive, DynamicsCurve
 from battery.ml.measured_dynamics import predict as predict_dynamics
 from battery.simulation.calibration import FULL
+from battery.tools.citations import attributed
 from battery.tools.model_provenance import model_provenance
 from battery.tools.schemas import AnalysisToolResult, ToolRequest
 
@@ -163,6 +164,9 @@ def predict_measured(request: MeasuredRequest, *, code_revision: str = "0.1.0") 
                 AnalysisWarning(code="physics_failed", severity="error", message=str(exc)),
             ),
         )
+    metadata["provenance"] = attributed(
+        provenance, "m50-calibration" if training and not reasons else "chen2020"
+    )
     return MeasuredResult(
         **metadata,
         status="partial" if reasons else "success",

@@ -21,6 +21,7 @@ from battery.ml.anchored import (
 )
 from battery.ml.parameter_gradients import score, summarize
 from battery.simulation.parameters import COORDINATES
+from battery.tools.citations import balance_sources, citation_records
 from benchmarks.state_fit import digest
 
 PIN = Path(__file__).resolve().parents[1] / "docs/evidence/physics-learning-cpu.json"
@@ -88,6 +89,9 @@ def run(
         trace = out / f"{name}.json"
         trace.write_text(json.dumps(history, allow_nan=False) + "\n")
         trials[name] = dict(
+            citations=citation_records(
+                "chen2020", *balance_sources(name, {"voltage": 1, "derivative": int(enabled)})
+            ),
             elapsed_s=elapsed,
             weights_sha256=digest(weights),
             trace_sha256=digest(trace),

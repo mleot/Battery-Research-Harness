@@ -9,6 +9,7 @@ import numpy as np
 from battery.ml.adaptive import calibrate
 from battery.ml.spme_dynamics import SaltNetwork, rollout
 from battery.simulation.spme_operator import cell
+from battery.tools.citations import citation_records
 from benchmarks.state_fit import digest
 
 
@@ -106,6 +107,7 @@ def evaluate(root: Path) -> dict:
             for key in ("voltage_rmse_mv", "salt_rmse_mol_m3")
         )
     return dict(
+        citations=citation_records("chen2020"),
         design=design,
         training=meta,
         gates=gates,

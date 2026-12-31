@@ -36,3 +36,35 @@ class ResearchTests(unittest.TestCase):
             response = client.get("/v1/research", params={"id": key} if key else {})
             self.assertEqual(response.json(), research(key).model_dump(mode="json"))
         self.assertEqual(client.get("/v1/research", params={"id": " "}).status_code, 422)
+
+    def test_only_active_sources(self) -> None:
+        from datetime import UTC, datetime
+
+        from battery.domain.provenance import AnalysisProvenance, canonical_config_sha256
+        from battery.tools.citations import balance_sources, citations
+
+        for name in ("gradnorm", "annealing", "pcgrad", "relobralo"):
+            self.assertFalse(balance_sources(name, {"pde": 0, "data": 1}))
+            self.assertEqual(balance_sources(name, {"pde": 1, "data": 1}), (name,))
+        for name in ("fixed", "curriculum"):
+            self.assertFalse(balance_sources(name, {"pde": 1, "data": 1}))
+        digest = canonical_config_sha256({})
+        old = AnalysisProvenance(
+            analysis_id="a",
+            method_name="b",
+            method_version="1",
+            code_revision="c",
+            resolved_config={},
+            resolved_config_sha256=digest,
+            environment_sha256=digest,
+            executed_at=datetime.now(UTC),
+        )
+        self.assertFalse(old.citations)
+        from battery.tools.citations import attributed
+
+        updated = attributed(old, "mixed-current", "gradnorm")
+        self.assertEqual(updated.resolved_config_sha256, digest)
+        self.assertEqual(
+            [c.paper_id for c in updated.citations], ["brendel", "chen", "gradnorm-paper"]
+        )
+        self.assertEqual(citations("particle", "particle"), citations("particle"))

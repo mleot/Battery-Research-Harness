@@ -133,6 +133,7 @@ class CalibrationTests(unittest.TestCase):
 
     def test_switches_and_guardrails(self) -> None:
         req = calibrated_example()
+        self.assertEqual(predict_cell(req).provenance.citations[0].methods, ("m50-calibration",))
         options = req.cell_calibration
         curve = options.curve
         base = req.program()
