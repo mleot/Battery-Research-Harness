@@ -6,6 +6,7 @@ from battery.tools.capabilities import (
     DCR_TOOL_CAPABILITY,
     LIST_DATASETS_CAPABILITY,
     PREPARE_DATASET_CAPABILITY,
+    ToolCapability,
 )
 from battery.tools.handlers import (
     analyze_cycle_capacity,
@@ -14,6 +15,7 @@ from battery.tools.handlers import (
     prepare_dataset,
 )
 from battery.tools.registry import RegisteredTool, ToolRegistry
+from battery.tools.research import ResearchRequest, ResearchResult, research
 from battery.tools.schemas import (
     CapacityRequest,
     CapacityResult,
@@ -73,6 +75,20 @@ def build_default_registry(
             request_type=PrepareDatasetRequest,
             result_type=PrepareDatasetResult,
             handler=lambda request: prepare_dataset(request, repo=repo, remote=remote),
+        )
+    )
+    registry.register(
+        RegisteredTool(
+            capability=ToolCapability(
+                name="research",
+                version="1.0",
+                description="List papers and method provenance or resolve an exact ID with linked evidence.",
+                accepted_modalities=(),
+                produces=("research_catalog",),
+            ),
+            request_type=ResearchRequest,
+            result_type=ResearchResult,
+            handler=lambda request: research(request.id),
         )
     )
     if modeling:

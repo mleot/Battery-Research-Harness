@@ -1,8 +1,8 @@
 """Machine-readable tool capability and scientific applicability declarations."""
 
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import Field
+from pydantic import model_validator
 
 from battery.domain.base import DomainModel, NonBlankText
 from battery.domain.dataset import DatasetModality
@@ -34,10 +34,16 @@ class ToolCapability(DomainModel):
     name: NonBlankText
     version: NonBlankText
     description: NonBlankText
-    accepted_modalities: tuple[DatasetModality, ...] = Field(min_length=1)
+    accepted_modalities: tuple[DatasetModality, ...]  # Empty for metadata-only discovery.
     required_columns: tuple[NonBlankText, ...] = ()
     scientific_requirements: tuple[ScientificRequirement, ...] = ()
     produces: tuple[NonBlankText, ...] = ()
+
+    @model_validator(mode="after")
+    def check_modalities(self) -> Self:
+        if not self.accepted_modalities and self.name != "research":
+            raise ValueError("Scientific tools need at least one modality")
+        return self
 
 
 DCR_TOOL_CAPABILITY = ToolCapability(

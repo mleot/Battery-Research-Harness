@@ -111,7 +111,13 @@ class MCPServerTests(unittest.TestCase):
             tools = list_mcp_tools(registry)
             self.assertEqual(
                 [t["name"] for t in tools],
-                ["list_datasets", "analyze_dcr", "analyze_cycle_capacity", "prepare_dataset"],
+                [
+                    "list_datasets",
+                    "analyze_dcr",
+                    "analyze_cycle_capacity",
+                    "prepare_dataset",
+                    "research",
+                ],
             )
             for tool_def in tools:
                 self.assertIn("inputSchema", tool_def)
@@ -251,7 +257,13 @@ class MCPServerTests(unittest.TestCase):
                 registered_tools: dict[str, _FakeTool] = server.tools  # type: ignore[attr-defined]
                 self.assertEqual(
                     set(registered_tools.keys()),
-                    {"list_datasets", "analyze_dcr", "analyze_cycle_capacity", "prepare_dataset"},
+                    {
+                        "list_datasets",
+                        "analyze_dcr",
+                        "analyze_cycle_capacity",
+                        "prepare_dataset",
+                        "research",
+                    },
                 )
 
                 dcr_tool = registered_tools["analyze_dcr"]
@@ -319,6 +331,7 @@ class LiveMCPSmokeTests(unittest.TestCase):
                             "analyze_dcr",
                             "analyze_cycle_capacity",
                             "prepare_dataset",
+                            "research",
                         },
                     )
                     for tool_name, tool in tools.items():
@@ -333,12 +346,23 @@ class LiveMCPSmokeTests(unittest.TestCase):
                         if tool_name in {
                             "list_datasets",
                             "prepare_dataset",
+                            "research",
                             "analyze_cycle_capacity",
                         }:
                             _assert_all_schema_fields_documented(self, schema, tool_name=tool_name)
                         meta = getattr(tool, "meta", None)
                         self.assertIsInstance(meta, Mapping, f"{tool_name} missing capability meta")
 
+                    from battery.tools.research import research
+
+                    for key in ("brendel", "mixed-current", "missing"):
+                        lookup = await session.call_tool("research", {"id": key})
+                        self.assertEqual(
+                            lookup.structured_content, research(key).model_dump(mode="json")
+                        )
+                        self.assertIn(
+                            "Unknown" if key == "missing" else "1.61%", lookup.content[0].text
+                        )
                     catalog_call = await session.call_tool("list_datasets", {})  # type: ignore[attr-defined]
                     self.assertFalse(catalog_call.is_error)
                     catalog = DatasetCatalogResult.model_validate(
