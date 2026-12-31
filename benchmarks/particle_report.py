@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 
 from battery.ml.particle import application_currents, operator_field, surface_nmapes
+from battery.tools.citations import linked_html
 from benchmarks.state_fit import digest
 
 
@@ -119,7 +120,7 @@ def render(record: dict) -> str:
     if template.count("__PARTICLE_JSON__") != 1:
         raise ValueError("invalid particle inspector template")
     payload = json.dumps(record, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
-    return template.replace("__PARTICLE_JSON__", payload)
+    return linked_html(template.replace("__PARTICLE_JSON__", payload), record)
 
 
 def main() -> None:

@@ -26,6 +26,7 @@ from battery.ml.adaptive import (
 from battery.ml.radii import RadiusResult, RadiusSpec, recover_radii
 from battery.ml.replay import VoltageSamples, VoltageScore, score_voltage
 from battery.simulation.calibration import CalibrationSpec, CellCurve, Discharge, calibrate
+from battery.tools.citations import attributed
 from battery.tools.ensemble import load_ensemble, load_transport
 from battery.tools.measured import EXAMPLE as MEASURED_EXAMPLE
 from battery.tools.measured import MeasuredRequest
@@ -205,12 +206,18 @@ def predict_cell(request: PredictionRequest, *, code_revision: str = "0.1.0") ->
                 message="Rested voltage slightly exceeded the fitted endpoint. Initial SOC was capped at full charge.",
             ),
         )
+    calibration = request.cell_calibration
+    method = "chen2020"
+    if applied and calibration:
+        packaged = calibrated_example().cell_calibration
+        if packaged and calibration.curve == packaged.curve:
+            method = "m50-calibration"
     return PredictionResult(
         status="partial" if diagnostics else "success",
         prediction=prediction,
         weights_sha256=digest,
         diagnostics=diagnostics,
-        provenance=provenance,
+        provenance=attributed(provenance, method),
     )
 
 
@@ -268,7 +275,9 @@ def replay_cell(request: ReplayRequest, *, code_revision: str = "0.1.0") -> Repl
         score=score,
         diagnostics=diagnostics,
         weights_sha256=r.weights_sha256,
-        provenance=model_provenance(request, "replay_cell", code_revision),
+        provenance=model_provenance(request, "replay_cell", code_revision).model_copy(
+            update={"citations": r.provenance.citations}
+        ),
     )
 
 

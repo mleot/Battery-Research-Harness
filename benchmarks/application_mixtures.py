@@ -14,6 +14,7 @@ import pybamm
 
 from battery.ml import application_mixtures as study
 from battery.ml.particle import SCALE, diffusion_constants, reference_field
+from battery.tools.citations import balance_sources, citation_records
 
 if TYPE_CHECKING:
     from battery.ml.particle_adaptive import Trial
@@ -210,6 +211,7 @@ def run(
             surface = operator_field(model, initial, test["pulse"][:1], np.array([1.0]))[0, 0, 0]
             trace["predictions_mol_m3"][row["regime"]] = surface.tolist()
     report = dict(
+        citations=citation_records("mixed-current", *balance_sources(base.method, base.weights())),
         surface_metric="100 * mean(abs(prediction - reference)) / ptp(reference) per profile",
         time_s=study.SECONDS.tolist(),
         application_amplitudes_a=[-2.5, -0.5, 0.5, 2.5],

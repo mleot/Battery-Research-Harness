@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from battery.ml.particle import SCALE, application_currents, operator_field, surface_nmapes
+from battery.tools.citations import citation_records
 from benchmarks.state_fit import digest
 
 
@@ -101,6 +102,7 @@ def evaluate(root: Path, time_control: bool = False) -> dict:
             )
     np.savez_compressed(export, **output)
     report = dict(
+        citations=citation_records("particle"),
         design=design,
         training=metadata,
         operators=digest(operators),

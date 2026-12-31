@@ -32,6 +32,8 @@ class PredictionReportRunTests(unittest.TestCase):
             output = Path(directory) / "report"
             report = build_prediction_report(output, code_revision="fixture")
             verified = verify_report_directory(output)
+            self.assertEqual([c.paper_id for c in verified.citations], ["chen"])
+            self.assertIn(verified.citations[0].url, (output / "report.md").read_text())
             self.assertEqual(verified.run_id, report.run_id)
             self.assertEqual(report.code_revision, "fixture")
             self.assertEqual(report.method_settings["primary_mode"], "spme")

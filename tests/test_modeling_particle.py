@@ -113,6 +113,9 @@ class ParticleTests(unittest.TestCase):
                 )
                 self.assertEqual(result.weights_sha256, DIGEST)
                 self.assertEqual(result.prediction.used, mode)
+                self.assertEqual(
+                    [c.paper_id for c in result.provenance.citations], ["brendel", "chen"]
+                )
                 self.assertEqual(len(result.prediction.radius_fraction), 21)
                 np.testing.assert_allclose(result.prediction.field_mol_m3, 15522.2114, atol=0.001)
         reference = predict_particle(EXAMPLE.model_copy(update={"mode": "spm"}))
@@ -124,6 +127,7 @@ class ParticleTests(unittest.TestCase):
             self.assertEqual(result.status, "partial")
             self.assertIn(reason, result.prediction.fallback_reasons)
             self.assertEqual(result.prediction.used, "spm")
+            self.assertEqual([c.paper_id for c in result.provenance.citations], ["chen"])
             np.testing.assert_allclose(
                 result.prediction.surface_mol_m3, reference.prediction.surface_mol_m3
             )

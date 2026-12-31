@@ -12,6 +12,7 @@ import torch
 
 from battery.ml import dfn_operator as dfn
 from battery.simulation import solver
+from battery.tools.citations import citation_records
 from benchmarks.state_fit import digest
 
 
@@ -61,6 +62,7 @@ def run(out: Path) -> dict:
         for k, idx in sets.items()
     }
     record = dict(
+        citations=citation_records("chen2020"),
         version="1.0",
         design=asdict(design),
         torch=str(torch.__version__),

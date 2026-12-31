@@ -29,6 +29,7 @@ from battery.simulation.models import model_catalog
 from battery.simulation.parameters import COORDINATES
 from battery.simulation.sensitivities import screen
 from battery.simulation.solver import Simulator
+from battery.tools.citations import citation_records
 
 
 def _record(store: LocalArtifactStore, name: str, record: DomainModel) -> ArtifactRef:
@@ -156,6 +157,7 @@ def run_pilot(output: Path, spec: PilotSpec, *, screen_only: bool = False) -> di
     sims = {family: Simulator(protocol(family), COORDINATES) for family in ("pulse", "wave")}
     screens = {f: screen_protocol(sim, spec) for f, sim in sims.items()}
     report = dict(
+        citations=citation_records("chen2020"),
         environment=environment,
         provenance=provenance_ref.model_dump(),
         catalog=catalog_ref.model_dump(),

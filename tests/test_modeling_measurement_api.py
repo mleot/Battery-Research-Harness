@@ -42,6 +42,7 @@ class MeasurementInterfaceTests(unittest.TestCase):
             result = predict_measured(request, code_revision="test-build")
             self.assertEqual(result.status, "success")
             self.assertEqual(result.prediction.used, "dynamic")
+            self.assertEqual(result.provenance.citations[0].methods, ("m50-calibration",))
             self.assertEqual(result.provenance.code_revision, "test-build")
             self.assertEqual(result.training, training)
             self.assertEqual(result.curve_sha256, CURVE_SHA256)
@@ -105,6 +106,7 @@ class MeasurementInterfaceTests(unittest.TestCase):
             result = predict_measured(EXAMPLE)
             self.assertEqual(result.prediction.fallback_reasons, ("corrected_voltage_cutoff",))
             self.assertEqual(result.prediction.voltage_v, candidate.spme_v)
+            self.assertEqual(result.provenance.citations[0].methods, ("chen2020",))
         with patch("battery.tools.measured.predict_dynamics", side_effect=ValueError("cutoff")):
             result = predict_measured(EXAMPLE)
             self.assertEqual(result.status, "not_applicable")

@@ -13,6 +13,7 @@ import torch
 from battery.ml.field_constraints import FieldOptions
 from battery.ml.joint_design import SPATIAL
 from battery.ml.transfer import Condition, TransferRow, TransferStudy, evaluate, summarize
+from battery.tools.citations import citation_records
 from benchmarks.hybrid_weights import load_ensemble
 from benchmarks.recovery_reference import source_digest
 from benchmarks.state_fit import digest
@@ -75,6 +76,7 @@ def report(study: TransferStudy, records: list[dict]) -> dict:
             k: float(np.median([r.elapsed_s[k] for r in rows])) for k in rows[0].elapsed_s
         }
     return dict(
+        citations=citation_records("chen2020"),
         completed=len(rows),
         failures=failures,
         checks=stats,
