@@ -287,6 +287,12 @@ The [joint DFN study](docs/joint-dfn.md) adds sensitivity weighting and reconstr
 88.6–93.6% against SPMe at fitted parameters on synthetic tests. Parameter recovery
 missed the target. The study includes a CLI and an offline profile explorer.
 
+The [synthetic SEI pilot](docs/evidence/accelerated-inference/README.md) compares
+five full SPMe anchors against 20 resolved cycles. A neural posterior estimates
+solvent diffusivity from terminal voltage. It missed the two-direction recovery
+target. Run `python -m benchmarks.accelerated_inference build/aging` with the ML
+extra to compare against least squares and Bayesian quadrature on CPU.
+
 The [conservative reconstruction and feedback study](docs/conservative-feedback.md)
 adds [selectable checks](examples/transfer.json) for lithium balance, interfaces,
 operating conditions and optional electrolyte feedback. Feedback passed the synthetic

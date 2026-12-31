@@ -14,7 +14,7 @@ Ciani, Lorenzo / Patrizi, Gabriele
 
 **[okane · Lithium-ion battery degradation: how to model it](https://doi.org/10.1039/d2cp00417h)** (2022)  
 O'Kane, Simon E. J. / Ai, Weilong / Madabattula, Ganesh / Alonso-Alvarez, Diego / Timms, Robert / Sulzer, Valentin / Edge, Jacqueline Sophie / Wu, Billy / Offer, Gregory J. / Marinescu, Monica  
-[thermal-aging](#thermal-aging)
+[thermal-aging](#thermal-aging) · [cycle-skipping](#cycle-skipping)
 
 **[devie · Intrinsic Variability in the Degradation of a Batch of Commercial 18650 Lithium-Ion Cells](https://doi.org/10.3390/en11051031)** (2018)  
 Devie, Arnaud / Baure, George / Dubarry, Matthieu  
@@ -55,6 +55,14 @@ Gumrukcuoglu, A. Emir / Pearson, Josh / Foster, Jamie M. / Burridge, James
 **[P004 · A Physics-Informed Generalizable Estimator for Cross-Chemistry State-of-Health and Remaining-Useful-Life Prognostics of Heterogeneous Lithium-Ion Cells](https://doi.org/10.3390/math14234424)** (2026)  
 Tanveer, Mohad / Kim, Heung Soo  
 [impedance-aging](#impedance-aging)
+
+**[cho · Mechanism-aware cycle skipping with discrepancy correction for Bayesian calibration of lithium-ion battery degradation models](https://arxiv.org/abs/2612.44188v1)** (2026)  
+Cho, Kyeongeun / Kim, Kyunghyun / Choi, Jung-Il  
+[cycle-skipping](#cycle-skipping)
+
+**[hassanaly · Neural posterior estimation for scalable and accurate inverse parameter inference in Li-ion batteries](https://doi.org/10.1016/j.est.2026.123823)** (2026)  
+Hassanaly, Malik / Randall, Corey R. / Weddle, Peter J. / Gasper, Paul J. / Kelly, Conlain / Tanim, Tanvir R. / Smith, Kandler  
+[aging-posterior](#aging-posterior)
 
 ## Methods
 
@@ -209,3 +217,23 @@ Local selection and capacity checks. No paper attribution or archived score assi
 [dataset · Battery Data Alliance v0.2.0](https://doi.org/10.5281/zenodo.22230066)
 
 [benchmarks/measured_remote_capacity.py](../benchmarks/measured_remote_capacity.py)
+
+### cycle-skipping
+
+**adaptation** [okane](https://doi.org/10.1039/d2cp00417h) · [cho](https://arxiv.org/abs/2612.44188v1)
+
+Solvent-limited SEI only, with fixed anchors and a three-node voltage correction in place of iterative posterior updates.
+
+[software · PyBaMM](https://docs.pybamm.org/en/stable/)
+
+[battery/simulation/cycle_skipping.py](../battery/simulation/cycle_skipping.py) · [docs/evidence/accelerated-inference/report.md](../docs/evidence/accelerated-inference/report.md)
+
+### aging-posterior
+
+**adaptation** [hassanaly](https://doi.org/10.1016/j.est.2026.123823)
+
+Single log diffusivity and a conditional histogram trained on simulated voltages. Synthetic current transfer only.
+
+[software · PyBaMM](https://docs.pybamm.org/en/stable/)
+
+[battery/ml/aging_posterior.py](../battery/ml/aging_posterior.py) · [docs/evidence/accelerated-inference/report.md](../docs/evidence/accelerated-inference/report.md)
