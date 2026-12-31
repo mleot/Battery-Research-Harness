@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Research sources · Battery Training Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f8f7;color:#152e36;font:16px/1.55 -apple-system,BlinkMacSystemFont,sans-serif}
+main{max-width:1060px;margin:auto;padding:24px 4% 60px}a{color:#00685f;text-underline-offset:3px}header,.row,.filters{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(2rem,5vw,3.6rem);letter-spacing:-.045em;line-height:1.08;margin:32px 0 14px}
+h2{font-size:1.35rem;letter-spacing:-.02em;margin:0 0 8px}h3{font-size:1rem;margin:20px 0 4px}
+small,label,summary{font-size:.9rem;font-weight:600}small{color:#426166}
+input,button,select{font:inherit;color:inherit;padding:9px 12px;border:1px solid #a4beba;border-radius:9px;background:white;max-width:100%;cursor:pointer}
+input{flex:1;min-width:0;cursor:text}button:hover,button:focus-visible{background:#d8f1ed}
+article,details{margin:14px 0;background:white;border:1px solid #d7e3e2;padding:clamp(16px,3vw,26px);border-radius:15px;overflow-wrap:anywhere}
+summary{cursor:pointer}.links{display:flex;gap:8px;flex-wrap:wrap}.links button{text-align:left;color:#00685f;font-weight:600;font-size:.94rem}
+.chart{background:#10383e;color:white;padding:18px;border-radius:12px;margin:18px 0}.chart small{color:#c9e5e5}
+.bar{display:grid;grid-template-columns:70px auto 68px;gap:10px;align-items:center;margin:12px 0;font-variant-numeric:tabular-nums}.bar b{text-align:right}.bar i{display:block;background:#80c5ce;height:15px;border-radius:3px}.bar:last-child i{background:#ffcb75}
+.chart select{color:#153e44}.sources a{display:block;padding:6px 0}.filters{margin:24px 0 10px}p{margin:.6em 0}li{margin:8px 0}
+@media(max-width:550px){.filters input{flex-basis:100%}.row label{width:100%}.chart{padding:14px}.bar{gap:5px}header small{font-size:.8rem}}
+</style>
+<main>
+<header><a href="index.html">Training Lab</a><small>Battery Research / Sources</small></header>
+<h1>What shaped this model?</h1>
+<p>Trace a method back to its papers, see what changed and open the archived results.</p>
+<div class="filters"><input type="search" aria-label="Search research" placeholder="Paper, author, method, dataset or run"><button id="clear">Show all</button></div>
+<small id="count" aria-live="polite"></small>
+<div id="results"></div>
+<details id="gaps"><summary>Coverage gaps</summary><p>Library IDs P001, P003 and P004 are confirmed. Other legacy IDs remain unassigned. Fixed weights and the local curriculum have no separate paper. Architecture internals and unlinked historical runs await attribution review.</p><ul></ul></details>
+</main>
+<script>
+const {papers,methods,resources,scores,gaps}=__DATA__;
+const repo="https://github.com/mleot/Battery-Research-Harness/blob/main/";
+const $=s=>document.querySelector(s), input=$('input');
+function tag(parent,type,label,cls=''){
+ const node=document.createElement(type);node.textContent=label;node.className=cls;parent.append(node);return node;
+}
+function link(root,label,url){tag(root,'a',label).href=url.startsWith('https:')?url:repo+url}
+function filter(root,id,title){
+ const b=tag(root,'button',title);b.onclick=()=>{location.hash="id="+encodeURIComponent(id);window.scrollTo(0,0)};
+}
+function compare(root){
+ const box=tag(root,'div','','chart');tag(box,'h2','Surface error by training current');
+ tag(box,'small','Median NMAPE across three seeds · lower is better');
+ const controls=tag(box,'div','','row');
+ function pick(title,options){
+  const label=tag(controls,'label',title+' '),s=tag(label,'select','');
+  for(const [key,name] of Object.entries(options))tag(s,'option',name).value=key;
+  s.onchange=draw;return s;
+ }
+ const run=pick('Labels',{'pilot':'120','large':'1,000'}),test=pick('Test',{application:'Applications',switching:'Switching',smooth:'Smooth',rough:'Rough'});
+ const bars=tag(box,'div','');bars.setAttribute('aria-live','polite');
+ function draw(){
+  bars.replaceChildren();const rows=Object.entries(scores[run.value]).map(([k,v])=>[k,v[test.value].median]);
+  for(const [name,value] of rows){
+   const row=tag(bars,'div','','bar');tag(row,'span',name);tag(row,'i','').style.width=(100*value/Math.max(...rows.map(x=>x[1])))+'%';tag(row,'b',value.toFixed(2)+'%');
+  }
+ }
+ draw();tag(box,'small','Simulated SPM · 600 s · 1,200 updates per fit. Width and training settings also change between budgets.');
+}
+function render(exact=false){
+ const q=input.value.trim().toLowerCase(),root=$('#results');root.replaceChildren();
+ const entries=[...methods].sort((a,b)=>Number(b.id==='mixed-current')-Number(a.id==='mixed-current'));
+ for(const m of entries){
+  const ps=papers.filter(p=>m.papers.includes(p.id)),rs=resources.filter(r=>m.resources.includes(r.id));
+  if(exact ? ![m.id,...m.papers,...m.resources].includes(input.value) :
+    !JSON.stringify([m,ps,rs]).toLowerCase().replaceAll('-',' ').includes(q.replaceAll('-',' ')))continue;
+  const card=tag(root,'article','');tag(card,'small',m.relationship.toUpperCase());tag(card,'h2',m.id.replaceAll('-',' '));
+  tag(card,'p',m.difference);if(m.id==='mixed-current')compare(card);
+  if(ps.length)tag(card,'h3','Papers');
+  for(const p of ps){
+   const line=tag(card,'p','');link(line,p.title,p.url);tag(line,'br','');tag(line,'small',p.authors.join(' · ')+' ('+p.year+')');
+  }
+  tag(card,'h3','Find related methods');const nav=tag(card,'div','','links');
+  for(const p of ps)filter(nav,p.id,p.id+' · '+p.authors[0].split(',')[0]);
+  for(const r of rs)filter(nav,r.id,r.title);
+  const sources=tag(card,'div','','sources');tag(sources,'h3','Inputs and implementation');
+  for(const r of rs)link(sources,r.kind+' · '+r.title,r.url);
+  link(sources,m.implementation,m.implementation);
+  tag(sources,'h3','Archived results');
+  if(!m.evidence.length)tag(sources,'p','No archived score linked.');
+  for(const path of m.evidence){
+   const name=path.replace('docs/evidence/','');
+   link(sources,name,path);
+   if(path.endsWith('/report.md'))link(sources,'Illustrated review · '+name.split('/')[0],path.replace('report.md','README.md'));
+  }
+ }
+ $('#count').textContent=root.children.length+' of '+methods.length+' methods'+(root.children.length?'':' · Try Brendel, PCGrad or M50');
+}
+function restore(){
+ const exact=location.hash.startsWith('#id=');
+ try{input.value=decodeURIComponent(location.hash.slice(exact?4:1))}catch{input.value=''}
+ render(exact)
+}
+input.oninput=()=>{history.replaceState(null,'','#'+encodeURIComponent(input.value));render()};
+$('#clear').onclick=()=>{location.hash='';input.value='';render();input.focus()};
+onhashchange=restore;restore();
+for(const gap of gaps)link(tag($('#gaps ul'),'li',''),gap,'docs/evidence/'+gap);
+</script></html>

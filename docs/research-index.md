@@ -72,7 +72,7 @@ Tanveer, Mohad / Kim, Heung Soo
 
 **extension** [brendel](https://doi.org/10.1007/s13218-026-00943-x) · [chen](https://doi.org/10.1149/1945-7111/ab9050)
 
-Appendix B Fig. 11 favors rougher Gaussian training at 1,000 labels. Our CPU pilot adds mixed currents at 120 labels. Median application surface NMAPE fell from 5.27% smooth to 3.86% rough and 1.61% mixed. Direction agrees. Different budgets and profiles prevent a numerical replication claim. At width 200 and 1,000 labels, the local 1,200-update run scored 5.70%, 4.58% and 2.37% in the same order.
+Brendel §3.3 Fig. 7 reports surface NMAPE below 1% only with rough Gaussian training. Appendix B Fig. 11 isolates smoothness. We added mixed currents. At 120 labels our smooth, rough and mixed application medians were 5.27%, 3.86% and 1.61%. At width 200 and 1,000 labels they were 5.70%, 4.58% and 2.37%. Rough beat smooth in both. Different profiles and 1,200 updates versus the paper’s 500,000 rough schedule preclude a direct score comparison.
 
 [software · PyBaMM](https://docs.pybamm.org/en/stable/) · [simulation · Chen2020 SPM mixed and switching currents](../docs/application-mixtures.md)
 
